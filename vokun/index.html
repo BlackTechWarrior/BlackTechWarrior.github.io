@@ -1,0 +1,195 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+  <title>Vokun: Package Bundle Manager for Arch Linux</title>
+  <meta name="description" content="Vokun is a package bundle manager for Arch Linux, written in Bash. Install a curated group of packages for a task with one command, from TOML bundles.">
+  <meta name="author" content="Peter Moses">
+  <link rel="canonical" href="https://p14m.com/vokun/">
+  <meta name="theme-color" media="(prefers-color-scheme: light)" content="#F5F0E6">
+  <meta name="theme-color" media="(prefers-color-scheme: dark)" content="#15130F">
+  <meta property="og:type" content="website">
+  <meta property="og:site_name" content="p14m">
+  <meta property="og:locale" content="en_US">
+  <meta property="og:url" content="https://p14m.com/vokun/">
+  <meta property="og:title" content="Vokun: Package Bundle Manager for Arch Linux">
+  <meta property="og:description" content="Vokun is a package bundle manager for Arch Linux, written in Bash. Install a curated group of packages for a task with one command, from TOML bundles.">
+  <meta property="og:image" content="https://p14m.com/og/home.png">
+  <meta property="og:image:width" content="1200">
+  <meta property="og:image:height" content="630">
+  <meta property="og:image:alt" content="Vokun on p14m.com">
+  <meta name="twitter:card" content="summary_large_image">
+  <meta name="twitter:title" content="Vokun: Package Bundle Manager for Arch Linux">
+  <meta name="twitter:description" content="Vokun is a package bundle manager for Arch Linux, written in Bash. Install a curated group of packages for a task with one command, from TOML bundles.">
+  <meta name="twitter:image" content="https://p14m.com/og/home.png">
+  <link rel="icon" href="/favicon.svg" type="image/svg+xml">
+  <link rel="icon" type="image/png" sizes="48x48" href="/favicon-48.png">
+  <link rel="apple-touch-icon" href="/favicon-48.png">
+  <link rel="preload" href="/fonts/newsreader-latin.woff2" as="font" type="font/woff2" crossorigin>
+  <link rel="preload" href="/fonts/mona-sans-latin.woff2" as="font" type="font/woff2" crossorigin>
+  <link rel="preload" href="/fonts/monaspace-neon-latin.woff2" as="font" type="font/woff2" crossorigin>
+  <link rel="stylesheet" href="/shared.css">
+  <link rel="stylesheet" href="/styles.css">
+  <script src="/lib/site.js" defer></script>
+  <script type="application/ld+json">{"@context":"https://schema.org","@graph":[{"@type":"SoftwareApplication","@id":"https://p14m.com/vokun/#app","name":"Vokun","url":"https://p14m.com/vokun/","description":"Task-oriented package bundle manager for Arch Linux.","applicationCategory":"DeveloperApplication","operatingSystem":"Arch Linux","license":"https://opensource.org/licenses/MIT","programmingLanguage":"Bash","sameAs":["https://github.com/BlackTechWarrior/vokun","https://aur.archlinux.org/packages/vokun"],"author":{"@id":"https://p14m.com/#person"}},{"@type":"Person","@id":"https://p14m.com/#person","name":"Peter Moses","url":"https://p14m.com/","image":"https://p14m.com/peter_moses_image.webp","jobTitle":"Computer Engineering student","affiliation":{"@type":"CollegeOrUniversity","name":"University of Texas at Arlington"},"sameAs":["https://github.com/BlackTechWarrior","https://linkedin.com/in/petamos"]}]}</script>
+  <!-- Google Analytics -->
+  <script async src="https://www.googletagmanager.com/gtag/js?id=G-JTNTDY1XRQ"></script>
+  <script>window.dataLayer=window.dataLayer||[];function gtag(){dataLayer.push(arguments);}gtag('js',new Date());gtag('config','G-JTNTDY1XRQ');</script>
+</head>
+<body class="room">
+<script>
+(function() {
+  var saved = localStorage.getItem('theme');
+  if (saved === 'dark' || (saved !== 'light' && window.matchMedia('(prefers-color-scheme: dark)').matches)) {
+    document.body.classList.add('dark');
+  }
+})();
+</script>
+<a class="skip-link" href="#main">Skip to content</a>
+<header class="masthead">
+  <div class="masthead-bar">
+    <a class="wordmark" href="/" aria-label="p14m home">p14m<span class="wordmark-bit" aria-hidden="true"></span></a>
+    <nav aria-label="Site">
+      <ul class="masthead-links">
+      <li><a href="/#projects">Projects</a></li>
+      <li><a href="/tools/">Tools</a></li>
+      <li><a href="/learn/">Learn</a></li>
+      <li><a href="/resume/">Resume</a></li>
+      </ul>
+    </nav>
+    <button class="theme-toggle" type="button" onclick="toggleTheme()">Dark</button>
+  </div>
+</header>
+<main id="main" class="room-col project">
+  <header class="page-intro">
+    <h1>Vokun</h1>
+    <p class="lede">A task-oriented package bundle manager for Arch Linux and pacman-based distributions such as CachyOS, EndeavourOS and Manjaro. Instead of a list of package names, you install a bundle: a group of packages for a task like Python development or system administration.</p>
+    <ul class="intro-links">
+      <li><a href="https://github.com/BlackTechWarrior/vokun">GitHub</a></li>
+      <li><a href="https://aur.archlinux.org/packages/vokun">AUR</a></li>
+    </ul>
+  </header>
+
+  <section class="room-section" aria-labelledby="what-h">
+    <h2 id="what-h">What it does</h2>
+    <div class="prose">
+      <p>Vokun is a Bash program that wraps <code>pacman</code>, <code>paru</code> and <code>yay</code>. Every operation prints the exact <code>pacman</code> or <code>paru</code> command it runs, and nothing is installed without confirmation. Packages it installs are ordinary system packages, so <code>vokun install</code> and <code>pacman -S</code> mix freely, and <code>vokun sync</code> reconciles the two later.</p>
+      <p>It ships with 25 default bundles for development, system administration, networking, hardware, multimedia, gaming and more, and reads your own bundles from TOML files. Bash, Zsh and Fish completions are included.</p>
+    </div>
+  </section>
+
+  <section class="room-section" aria-labelledby="install-h">
+    <h2 id="install-h">Install</h2>
+    <h3>From the AUR</h3>
+    <pre class="code"><code>paru -S vokun
+yay -S vokun</code></pre>
+    <h3>One-liner</h3>
+    <pre class="code"><code>curl -fsSL https://raw.githubusercontent.com/blacktechwarrior/vokun/main/install.sh | bash</code></pre>
+    <p class="small">Clones the repository to a temporary directory, runs <code>make install</code> into <code>/usr/local</code>, and cleans up.</p>
+    <h3>From source</h3>
+    <pre class="code"><code>git clone https://github.com/blacktechwarrior/vokun.git
+cd vokun
+sudo make install</code></pre>
+    <p class="small">Requires Bash 4+ and pacman. Optional: <code>paru</code> or <code>yay</code> for the AUR, <code>fzf</code> for pickers, <code>jq</code> for state tracking, <code>pacman-contrib</code> for cache management. Run <code>vokun setup</code> after installing to check dependencies.</p>
+  </section>
+
+  <section class="room-section" aria-labelledby="use-h">
+    <h2 id="use-h">First commands</h2>
+    <p>Run with no arguments for an interactive menu; a fresh install starts with a first-run wizard.</p>
+    <pre class="code"><code>vokun                          <span class="c"># interactive mode</span>
+vokun list                     <span class="c"># browse bundles</span>
+vokun info sysadmin            <span class="c"># show a bundle</span>
+vokun install sysadmin         <span class="c"># install after confirming</span>
+vokun install sysadmin --pick  <span class="c"># pick packages</span>
+vokun remove sysadmin          <span class="c"># remove what vokun installed</span>
+vokun rollback                 <span class="c"># undo the last action</span>
+vokun why strace               <span class="c"># bundles that include strace</span></code></pre>
+    <p>Package commands are short aliases for pacman. Each prints the command it runs.</p>
+    <pre class="code"><code>vokun get &lt;pkg&gt;     <span class="c"># pacman -S</span>
+vokun yeet &lt;pkg&gt;    <span class="c"># pacman -Rns</span>
+vokun find &lt;query&gt;  <span class="c"># pacman -Ss</span>
+vokun which &lt;pkg&gt;   <span class="c"># pacman -Qi</span>
+vokun update        <span class="c"># pacman -Syu</span></code></pre>
+    <p>Vokun records which packages a bundle newly installed and which were already on the system. <code>vokun remove</code> removes only the first group; <code>--all</code> removes everything in the bundle and <code>--untrack</code> stops tracking it without removing anything.</p>
+  </section>
+
+  <section class="room-section" aria-labelledby="bundles-h">
+    <h2 id="bundles-h">Bundles</h2>
+    <div class="prose">
+      <p>A bundle is a TOML file. Default bundles live in <code>/usr/share/vokun/bundles/</code> (or <code>/usr/local/share/vokun/bundles/</code>); your own go in <code>~/.config/vokun/bundles/custom/</code> and appear in <code>vokun list</code> as soon as the file is saved.</p>
+    </div>
+    <pre class="code"><code>[meta]
+name = &quot;My Favorite Tools&quot;
+description = &quot;Personal selection of daily-driver utilities&quot;
+tags = [&quot;personal&quot;, &quot;cli&quot;]
+version = &quot;1.0.0&quot;
+extends = &quot;sysadmin&quot;
+
+[packages]
+neovim = &quot;Hyperextensible Vim-based text editor&quot;
+tmux = &quot;Terminal multiplexer for managing multiple sessions&quot;
+
+[packages.aur]
+visual-studio-code-bin = &quot;Microsoft VS Code (prebuilt binary)&quot;
+
+[packages.optional]
+wezterm = &quot;GPU-accelerated terminal emulator with Lua configuration&quot;
+
+[select.editor]
+label = &quot;Terminal Editor&quot;
+neovim = &quot;Hyperextensible Vim-based editor&quot;
+helix = &quot;Post-modern modal editor&quot;
+default = &quot;neovim&quot;
+
+[hooks]
+post_install = [&quot;echo &#x27;Restart your shell to pick up changes.&#x27;&quot;]</code></pre>
+    <dl class="defs">
+      <dt><code>[meta]</code></dt><dd>Name, description, tags for <code>vokun search</code>, and version. <code>extends</code> inherits every package from another bundle, or from several when given an array.</dd>
+      <dt><code>[packages]</code></dt><dd>Packages from the official repositories. Each value is the description shown during install.</dd>
+      <dt><code>[packages.aur]</code></dt><dd>AUR packages. They are flagged during install and need paru or yay; without one they are skipped with a warning.</dd>
+      <dt><code>[packages.optional]</code></dt><dd>Offered during install but not selected by default.</dd>
+      <dt><code>[select.&lt;name&gt;]</code></dt><dd>Pick exactly one of a set of alternatives, such as an editor. <code>vokun select</code> changes the pick later.</dd>
+      <dt><code>[hooks]</code></dt><dd><code>pre_install</code>, <code>post_install</code>, <code>pre_remove</code> and <code>post_remove</code> command lists. Every hook command is shown and confirmed before it runs.</dd>
+    </dl>
+    <h3>Inheritance</h3>
+    <ul class="prose-list">
+      <li>Parent packages merge into one set, including their AUR and optional packages.</li>
+      <li>When two parents describe the same package, the last parent in the array wins; the child always overrides its parents.</li>
+      <li>Inheritance is one level deep: a parent's own <code>extends</code> is ignored with a warning. Cycles are reported as errors.</li>
+    </ul>
+  </section>
+
+  <section class="room-section" aria-labelledby="links-h">
+    <h2 id="links-h">Source</h2>
+    <p class="prose">MIT licensed. Source, issues and the full command reference are on <a href="https://github.com/BlackTechWarrior/vokun">GitHub</a>; the package is on the <a href="https://aur.archlinux.org/packages/vokun">AUR</a>.</p>
+  </section>
+</main>
+<footer class="site-footer">
+  <nav aria-label="Footer">
+    <ul class="site-footer-pages">
+      <li><a href="/adders/">Adder architecture visualizer</a></li>
+      <li><a href="/bits/">Bit manipulation visualizer</a></li>
+      <li><a href="/cache/">Cache simulator</a></li>
+      <li><a href="/circuitgen/">CircuitGen</a></li>
+      <li><a href="/float/">IEEE 754 floating-point converter</a></li>
+      <li><a href="/kmap/">K-Map generator</a></li>
+      <li><a href="/multipliers/">Multiplier architecture visualizer</a></li>
+      <li><a href="/orderbook/">Order book simulator</a></li>
+      <li><a href="/fsm/">State machine designer</a></li>
+      <li><a href="/learn/">Learn</a></li>
+    </ul>
+  </nav>
+  <div class="site-footer-line">
+    <span>&copy; 2026 Peter Moses</span>
+    <ul class="site-footer-meta">
+      <li><a href="/tools/">All tools</a></li>
+      <li><a href="/resume/">Resume</a></li>
+      <li><a href="https://github.com/BlackTechWarrior" rel="me">GitHub</a></li>
+      <li><a href="https://linkedin.com/in/petamos" rel="me">LinkedIn</a></li>
+      <li><a href="https://forms.gle/o4SRUF6Td7EcbGat5" target="_blank" rel="noopener">Send feedback</a></li>
+    </ul>
+  </div>
+</footer>
+</body>
+</html>

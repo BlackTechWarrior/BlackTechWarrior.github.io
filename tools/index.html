@@ -1,0 +1,131 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+  <title>Tools for Digital Logic and Computer Architecture</title>
+  <meta name="description" content="Interactive tools for digital logic and computer architecture: K-map solver, circuit diagrams, state machines, adders, multipliers, IEEE 754 and caches.">
+  <meta name="author" content="Peter Moses">
+  <link rel="canonical" href="https://p14m.com/tools/">
+  <meta name="theme-color" media="(prefers-color-scheme: light)" content="#F5F0E6">
+  <meta name="theme-color" media="(prefers-color-scheme: dark)" content="#15130F">
+  <meta property="og:type" content="website">
+  <meta property="og:site_name" content="p14m">
+  <meta property="og:locale" content="en_US">
+  <meta property="og:url" content="https://p14m.com/tools/">
+  <meta property="og:title" content="Tools for Digital Logic and Computer Architecture">
+  <meta property="og:description" content="Interactive tools for digital logic and computer architecture: K-map solver, circuit diagrams, state machines, adders, multipliers, IEEE 754 and caches.">
+  <meta property="og:image" content="https://p14m.com/og/home.png">
+  <meta property="og:image:width" content="1200">
+  <meta property="og:image:height" content="630">
+  <meta property="og:image:alt" content="Tools on p14m.com">
+  <meta name="twitter:card" content="summary_large_image">
+  <meta name="twitter:title" content="Tools for Digital Logic and Computer Architecture">
+  <meta name="twitter:description" content="Interactive tools for digital logic and computer architecture: K-map solver, circuit diagrams, state machines, adders, multipliers, IEEE 754 and caches.">
+  <meta name="twitter:image" content="https://p14m.com/og/home.png">
+  <link rel="icon" href="/favicon.svg" type="image/svg+xml">
+  <link rel="icon" type="image/png" sizes="48x48" href="/favicon-48.png">
+  <link rel="apple-touch-icon" href="/favicon-48.png">
+  <link rel="preload" href="/fonts/newsreader-latin.woff2" as="font" type="font/woff2" crossorigin>
+  <link rel="preload" href="/fonts/mona-sans-latin.woff2" as="font" type="font/woff2" crossorigin>
+  <link rel="stylesheet" href="/shared.css">
+  <link rel="stylesheet" href="/styles.css">
+  <script src="/lib/site.js" defer></script>
+  <script type="application/ld+json">{"@context":"https://schema.org","@graph":[{"@type":"CollectionPage","@id":"https://p14m.com/tools/#page","url":"https://p14m.com/tools/","name":"Tools","description":"Interactive tools for digital logic and computer architecture: K-map solver, circuit diagrams, state machines, adders, multipliers, IEEE 754 and caches.","isPartOf":{"@id":"https://p14m.com/#website"},"author":{"@id":"https://p14m.com/#person"},"mainEntity":{"@type":"ItemList","itemListElement":[{"@type":"ListItem","position":1,"url":"https://p14m.com/kmap/","name":"K-Map generator"},{"@type":"ListItem","position":2,"url":"https://p14m.com/circuitgen/","name":"CircuitGen"},{"@type":"ListItem","position":3,"url":"https://p14m.com/fsm/","name":"State machine designer"},{"@type":"ListItem","position":4,"url":"https://p14m.com/adders/","name":"Adders"},{"@type":"ListItem","position":5,"url":"https://p14m.com/multipliers/","name":"Multipliers"},{"@type":"ListItem","position":6,"url":"https://p14m.com/bits/","name":"Bits"},{"@type":"ListItem","position":7,"url":"https://p14m.com/float/","name":"Floating point"},{"@type":"ListItem","position":8,"url":"https://p14m.com/cache/","name":"Cache simulator"},{"@type":"ListItem","position":9,"url":"https://p14m.com/orderbook/","name":"Order book"}]}}]}</script>
+  <!-- Google Analytics -->
+  <script async src="https://www.googletagmanager.com/gtag/js?id=G-JTNTDY1XRQ"></script>
+  <script>window.dataLayer=window.dataLayer||[];function gtag(){dataLayer.push(arguments);}gtag('js',new Date());gtag('config','G-JTNTDY1XRQ');</script>
+</head>
+<body class="room">
+<script>
+(function() {
+  var saved = localStorage.getItem('theme');
+  if (saved === 'dark' || (saved !== 'light' && window.matchMedia('(prefers-color-scheme: dark)').matches)) {
+    document.body.classList.add('dark');
+  }
+})();
+</script>
+<a class="skip-link" href="#main">Skip to content</a>
+<header class="masthead">
+  <div class="masthead-bar">
+    <a class="wordmark" href="/" aria-label="p14m home">p14m<span class="wordmark-bit" aria-hidden="true"></span></a>
+    <nav aria-label="Site">
+      <ul class="masthead-links">
+      <li><a href="/#projects">Projects</a></li>
+      <li><a href="/tools/" aria-current="page">Tools</a></li>
+      <li><a href="/learn/">Learn</a></li>
+      <li><a href="/resume/">Resume</a></li>
+      </ul>
+    </nav>
+    <button class="theme-toggle" type="button" onclick="toggleTheme()">Dark</button>
+  </div>
+</header>
+<main id="main" class="room-col tools-hub">
+  <header class="page-intro">
+    <h1>Tools</h1>
+    <p class="lede">Interactive tools for digital logic, computer arithmetic, caches and order books.</p>
+  </header>
+  <section class="tool-group" aria-labelledby="g-logic">
+    <h2 id="g-logic">Logic</h2>
+    <ul class="rows">
+        <li><a class="row-name" href="/kmap/">K-Map generator</a><p class="row-text">Karnaugh map solver for 2 to 6 variables. Minimized SOP and POS, algebra and Quine-McCluskey steps, and a check for your own answer.</p></li>
+        <li><a class="row-name" href="/circuitgen/">CircuitGen</a><p class="row-text">Gate-level circuit diagrams from Boolean expressions, exported as SVG.</p></li>
+        <li><a class="row-name" href="/fsm/">State machine designer</a><p class="row-text">Moore and Mealy machines from a state table to flip-flop equations, with the state diagram and a simulation.</p></li>
+    </ul>
+  </section>
+  <section class="tool-group" aria-labelledby="g-arithmetic">
+    <h2 id="g-arithmetic">Arithmetic</h2>
+    <ul class="rows">
+        <li><a class="row-name" href="/adders/">Adders</a><p class="row-text">Ripple carry, carry lookahead, carry select and carry save, with carries animated in gate delays.</p></li>
+        <li><a class="row-name" href="/multipliers/">Multipliers</a><p class="row-text">Shift-and-add, Booth radix-2, array and Wallace tree, with partial product reduction stepped through.</p></li>
+        <li><a class="row-name" href="/bits/">Bits</a><p class="row-text">Bitwise expressions evaluated step by step on 4 to 32-bit values.</p></li>
+        <li><a class="row-name" href="/float/">Floating point</a><p class="row-text">Half, single and double precision. Encode a value, decode a bit pattern, flip bits.</p></li>
+    </ul>
+  </section>
+  <section class="tool-group" aria-labelledby="g-memory">
+    <h2 id="g-memory">Memory</h2>
+    <ul class="rows">
+        <li><a class="row-name" href="/cache/">Cache simulator</a><p class="row-text">Direct-mapped, set-associative and fully associative caches with LRU, FIFO and random replacement.</p></li>
+    </ul>
+  </section>
+  <section class="tool-group" aria-labelledby="g-markets">
+    <h2 id="g-markets">Markets</h2>
+    <ul class="rows">
+        <li><a class="row-name" href="/orderbook/">Order book</a><p class="row-text">A limit order book with price-time priority matching, stepped one operation at a time.</p></li>
+    </ul>
+  </section>
+  <section class="tool-group" aria-labelledby="g-learn">
+    <h2 id="g-learn">Learn</h2>
+    <ul class="rows">
+      <li><a class="row-name" href="/learn/">Learn</a><p class="row-text">Short explanations of the ideas behind the tools: gates and adders, timing, multiplier architectures, IEEE 754, memory and order books.</p></li>
+    </ul>
+  </section>
+</main>
+<footer class="site-footer">
+  <nav aria-label="Footer">
+    <ul class="site-footer-pages">
+      <li><a href="/adders/">Adder architecture visualizer</a></li>
+      <li><a href="/bits/">Bit manipulation visualizer</a></li>
+      <li><a href="/cache/">Cache simulator</a></li>
+      <li><a href="/circuitgen/">CircuitGen</a></li>
+      <li><a href="/float/">IEEE 754 floating-point converter</a></li>
+      <li><a href="/kmap/">K-Map generator</a></li>
+      <li><a href="/multipliers/">Multiplier architecture visualizer</a></li>
+      <li><a href="/orderbook/">Order book simulator</a></li>
+      <li><a href="/fsm/">State machine designer</a></li>
+      <li><a href="/learn/">Learn</a></li>
+    </ul>
+  </nav>
+  <div class="site-footer-line">
+    <span>&copy; 2026 Peter Moses</span>
+    <ul class="site-footer-meta">
+      <li><a href="/tools/">All tools</a></li>
+      <li><a href="/resume/">Resume</a></li>
+      <li><a href="https://github.com/BlackTechWarrior" rel="me">GitHub</a></li>
+      <li><a href="https://linkedin.com/in/petamos" rel="me">LinkedIn</a></li>
+      <li><a href="https://forms.gle/o4SRUF6Td7EcbGat5" target="_blank" rel="noopener">Send feedback</a></li>
+    </ul>
+  </div>
+</footer>
+</body>
+</html>

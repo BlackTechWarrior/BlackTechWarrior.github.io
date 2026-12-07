@@ -1,91 +1,119 @@
-# p14m.com design doctrine
+# p14m.com design doctrine (v3, 2026-12)
 
-The site is a suite of interactive tools for digital logic and computer
-architecture (K-maps, adders, caches, floating point, order books) with a
-personal front page. Students arrive from search with a lab due; recruiters
+The site is Peter Moses's front page and a suite of interactive tools for
+digital logic and computer architecture (K-maps, adders, caches, floating
+point, order books). Students arrive from search with a lab due; recruiters
 arrive from a resume link. Both need the same thing: the tool or the fact,
 readable in two seconds, with nothing between them and it.
 
 This doctrine is the sibling of Breadmaxxer's (`DESIGN.md` there). It
 borrows the grammar (one loud thing per screen, flat surfaces, roles not
-values, sentence case, accent = action) and none of the palette.
+values, sentence case, accent = action) and the serif.
 
 ## The four laws
 
 | law | the rule |
 |---|---|
-| **uniform** | one value per role. Shape: card 24, well 16, field 12; buttons, chips, segments and nav items are pills. Surfaces are told apart by tone, not by borders: page `--bg`, cards `--surface`, wells `--well`, selection `--select`. Hairlines only separate rows. Every value in `shared.css` is a token; a page never types a hex. |
-| **breathable** | spacing on 4·8·12·16·24·32·48·64; cards pad 32 (20 on phones), page gutters 48. A type role owns size, weight, leading, tracking, face and ink. A callsite picks a role, never a number. Text scales with the reader's browser font size (`body` is 100%), and no page scrolls sideways at 320px wide or at 200% text. |
-| **mature** | the accent is the action colour. It appears on the single primary button of a surface, on focus rings, and under links. Data (K-map groups, tag/index/offset, bid/ask, sign/exponent/mantissa) uses the six `--d*` hues. State (hit/miss, error, warning) uses the three semantic tokens. Nothing decorative wears the accent. |
-| **polished** | sentence case everywhere. No tracked uppercase labels, no numbered section markers, no middle-dot metadata strings, no arrows appended to buttons, no monospace for labels. Mono is for data and code only. Nothing moves on load; everything moves only in answer to an action. |
+| **uniform** | one value per role. Shape: card 24, well 16, field 12; buttons, chips, segments and nav items are pills. Surfaces are told apart by tone, and borders only separate rows: page `--bg`, cards `--surface`, wells `--well`, selection `--select`. Hairlines only separate rows. Every value in `shared.css` is a token; a page never types a hex. |
+| **breathable** | spacing on 4·8·12·16·24·32·48·64; cards pad 32 (20 on phones), page gutters 48 on tools, 24 on personal pages. A type role owns size, weight, leading, tracking, face and ink. A callsite picks a role, never a number. Text scales with the reader's browser font size (`body` is 100%), and no page scrolls sideways at 320px wide or at 200% text. |
+| **mature** | the accent is the action colour. Amber fills the single primary button of a surface and the wordmark bit; amber ink draws focus rings, link underlines and accent text. Data (K-map groups, tag/index/offset, bid/ask, sign/exponent/mantissa) uses the six `--d*` hues. State (hit/miss, error, warning) uses the three semantic tokens. Nothing decorative wears the accent. |
+| **polished** | sentence case everywhere. No tracked uppercase labels, no numbered section markers, no middle-dot metadata strings, no arrows appended to buttons, no monospace for labels. Mono is for data and code only; the serif is for names and reading, never a control. Nothing moves on load; everything moves only in answer to an action. |
 
 ## Colour
 
-Cool, near-neutral grounds (a hint of blue, never cream) and one warm
-accent: amber, the colour of an indicator LED and of gold pads on a board.
-Light and dark are both first-class; the page follows the system and the
-toggle overrides it.
+Notebook ground, amber action. Warm paper grounds, near-black warm ink,
+and one accent: amber, the colour of an indicator LED and of gold pads on a
+board. Amber is too light to read as text on paper, so it splits into two
+roles: `--accent` is a fill only; `--accent-ink` is the same hue deep enough
+for text, underlines and focus rings. Teal lives in the data hues. Light and
+dark are both first-class; the page follows the system and the toggle
+(`body.dark`, `localStorage.theme`) overrides it.
 
 | role | light | dark | job |
 |---|---|---|---|
-| `--bg` | #F4F5F7 | #101214 | page ground |
-| `--surface` | #FFFFFF | #17191D | panels, inputs |
-| `--well` | #EAECEF | #20242A | inner wells, table heads, code |
-| `--border` | #D5D9DF | #2B3038 | every hairline |
-| `--ink` | #16181C | #E9EBEE | headings, values, body |
-| `--ink-2` | #3D424A | #B9BEC6 | secondary body, labels |
-| `--muted` | #5F6672 | #8B929C | captions, meta (the last legible step) |
-| `--accent` | #E2A420 | #F2C14E | the one action fill |
-| `--accent-ink` | #8A5F00 | #F2C14E | accent as text or ring on a ground |
-| `--on-accent` | ink | bg | text on an accent fill |
-| `--success` `--error` `--warn` | #1F7A3F #B93A3A #B04A12 | #5CC684 #EA8484 #F0914B | state |
-| `--d1`…`--d6` | blue violet teal rose green clay | lighter tints | data identity |
+| `--bg` | #F5F0E6 | #15130F | page ground |
+| `--surface` | #FBF8F2 | #1E1B17 | cards, inputs |
+| `--well` | #ECE5D8 | #29251F | inner wells, code, table heads |
+| `--well-2` | #E3DACB | #332E27 | slider tracks, deeper wells |
+| `--select` | #EFE3C8 | #3A3328 | selected chip, segment, nav item |
+| `--hover` | ink at 6% | ink at 7% | state layer |
+| `--border` | #DDD4C4 | #36312A | row hairlines |
+| `--border-soft` | #E8E1D4 | #2A2620 | quieter hairlines |
+| `--border-strong` | #8A8070 | #6E6457 | control outlines (3:1 on bg) |
+| `--ink` | #1E1B17 | #F1EBDF | headings, values, body |
+| `--ink-2` | #474037 | #CFC6B6 | secondary body, labels |
+| `--muted` | #6B6358 | #A69D8E | captions, meta (the last legible step) |
+| `--accent` | #E2A420 | #F2C14E | fill only: primary button, wordmark bit |
+| `--accent-ink` | #7A5300 | #F2C14E | accent as text, link underline, focus ring |
+| `--on-accent` | #1E1B17 | #15130F | text on an accent fill |
+| `--success` `--error` `--warn` | #1B7038 #A83333 #A14310 | #6FCB8A #EE8C84 #F0A060 | state |
+| `--d1`…`--d6` | #2B5CBD #744ABA #1F6E68 #A9395F #356F26 #8E5228 | #8FB0F0 #B39BE8 #6FC2B8 #F088AF #8BCB7A #D6A07C | data identity: blue violet teal rose green clay |
 
 Every text role clears 4.5:1 on `--bg`, `--surface` and `--well` in both
-modes (checked computationally on 2026-09-22; re-check when a value moves).
-Legacy names (`--paper`, `--rule`, `--mant`, …) are aliases in `shared.css`
-so page-level CSS keeps working. New code uses the role names.
+modes, and ink, ink-2, muted and accent-ink also clear it on `--select`
+(checked computationally on 2026-12-07; the light data and state hues were
+darkened a step from the board values to pass on the well). Re-check when a
+value moves. Washes (`--accent-wash`, `--d1-wash`…) are the same hues at
+10–18% alpha. Legacy names (`--paper`, `--rule`, `--mant`, …) are aliases on
+`body` in `shared.css` so page-level CSS keeps working. New code uses the
+role names.
 
 ## Type
 
-Two families, both self-hosted from `/fonts`:
+Three faces, all self-hosted latin subsets in `/fonts`:
 
-- **Mona Sans** (variable, 200–900, width axis): display, headings, UI, body.
-  Display roles sit at `font-stretch: 105%`. Numbers may be bold; text tops
-  out at 600.
+- **Newsreader** (variable, 400–600, optical size): page and section names,
+  and long reading text. Set at 500. It never sets a control, a label, a
+  number or a button.
+- **Mona Sans** (variable, 200–900): UI and body: controls, labels, rows,
+  card titles, navigation. Text tops out at 600.
 - **Monaspace Neon** (variable, 300–700): data and code. Tabular figures on.
   Never a label, never a heading, never a button.
 
+Preload only what the first screen needs (Newsreader and Mona Sans on
+personal pages; add Monaspace where code or data is above the fold).
+
 | role | class | spec |
 |---|---|---|
-| display | `h1`, `.t-display` | 600, clamp(1.75rem → 2.5rem), lh 1.05, ls −0.02em, stretch 105% |
-| headline | `h2`, `.t-headline` | 600, 1.375rem, lh 1.2, ls −0.01em |
-| title | `h3`, `.t-title`, `.result-label` | 600, 0.9375rem, lh 1.3 |
-| body | `body`, `.t-body` | 400, 1rem, lh 1.55 |
-| lede | `.lede`, `.subtitle` | 400, 1.0625rem, ink-2 |
-| label | `.lbl`, `.t-label` | 500, 0.8125rem, lh 1.3, ink-2, sentence case |
-| meta | `.t-meta` | 400, 0.75rem, muted |
-| data | `.t-data`, `.inp`, tables of values | mono 400/500, tabular |
+| display | `h1`, `.t-display` | Newsreader 500, clamp(2.125rem → 3rem), lh 1.05, ls −0.02em |
+| headline | `h2`, `.t-headline` | Newsreader 500, 1.625rem, lh 1.15, ls −0.01em |
+| title | `h3`, `.t-title`, `.result-label`, `.ob-card-title` | Mona Sans 600, 1rem, lh 1.3 |
+| body | `body`, `.t-body` | Mona Sans 400, 1rem, lh 1.55 |
+| lede | `.lede`, `.subtitle` | Mona Sans 400, 1.125rem, ink-2 |
+| label | `.lbl`, `.t-label` | Mona Sans 500, 0.875rem, ink-2, sentence case |
+| meta | `.t-meta` | Mona Sans 400, 0.75rem, muted |
+| data | `.t-data`, `.inp`, `pre.code`, tables of values | Monaspace 400/500, tabular |
+
+An `h2` that works as a card title or a rail label (`.result-label`,
+`.ob-card-title`, `.learn-rail h2`) stays in Mona Sans.
+
+## Two rooms
+
+**Personal pages** (`/`, `/tools/`, `/vokun/`, `/resume/`): `body.room`. A
+slim masthead (wordmark with the amber bit left; Projects, Tools, Learn,
+Resume and the theme toggle right; on phones the links take a second row,
+no hamburger). One editorial column, 720px (`--col`), on the ground. Lists
+are hairline rows (`.rows`, `.row-name`, `.row-text`), never a card per
+item. Code sits in a well (`pre.code`). The portrait is a 60px circle and
+never larger (the file is 180px). Page-specific styles live in
+`styles.css`; the resume has a print stylesheet for one letter page.
+
+**Tool workbench** (every tool and `/learn/`): `body.app`. The navigation
+drawer on the left (264px) lists every tool grouped by topic (Logic,
+Arithmetic, Memory, Markets), then Learn, About and the theme toggle. The
+current page is a tonal pill. Below 1024px the drawer hides behind a Menu
+button and slides over the page. Page order on a tool: h1 + one-sentence
+lede → "How it works" disclosure → the tool layout (controls card left,
+results right, one column below 960px) → footer.
 
 ## Layout
 
-- **App shell.** A navigation drawer on the left (264px) lists every tool
-  grouped by topic (Logic, Arithmetic, Memory, Markets), then Learn, About
-  and the theme toggle. The current page is a tonal pill. Below 1024px the
-  drawer hides behind a Menu button in a top bar and slides over the page.
-  The markup comes from one template so every page lists the same links.
-- Page order on a tool: h1 + one-sentence lede → "How it works" disclosure →
-  the tool layout (controls card left, results right, one column below
-  960px) → footer. Content is left-aligned beside the drawer, up to 1200px.
 - The tool's own output (the K-map grid, the book, the diagram) is the hero:
   it gets the most room and the largest type on the page.
 - Cards never nest. Inside a card, a well (`--well` ground, radius 16, no
   border) separates a sub-region. A bordered box inside a card is a defect.
 - Rows are hairline-separated, never boxed. Four boxed panels in a stack
   means the hierarchy is gone: merge or flatten.
-- Header: wordmark left, `Tools · Learn · About · theme` right, and on tool
-  pages a scrollable strip of the nine tools with `aria-current="page"` on the
-  current one. Links stay in the HTML so crawlers see them.
 - Footer: every tool linked once (crawl path), the site links, the copyright.
 
 ## Controls
@@ -126,9 +154,11 @@ queue").
 
 `<title>` under 60 characters, name first; `meta description` 120–155
 characters that says what the tool does; `link rel=canonical`; Open Graph
-and Twitter card with `/og/<page>.png`; `theme-color` for both schemes;
+and Twitter card with `/og/<page>.png`; `theme-color` for both schemes
+(#F5F0E6 / #15130F);
 JSON-LD (`WebApplication` for tools, `Person` + `WebSite` on the front page,
-`LearningResource` on learn topics); one `h1`; landmarks (`header`, `nav`,
+`CollectionPage` on `/tools/`, `SoftwareApplication` on project pages,
+`ProfilePage` on the resume, `LearningResource` on learn topics); one `h1`; landmarks (`header`, `nav`,
 `main`, `footer`); a skip link. Learn topics are static pages under
 `/learn/<id>/` so each is indexable; the hash router keeps working for
 in-app navigation.
@@ -152,4 +182,4 @@ widths before calling a page done.
 Don't frame a surface with a heavy border; use tone. Don't put a border on
 a box inside a card. Don't use uppercase tracking, numbered eyebrows, middle dots, arrows
 in buttons, gradient text, side-stripe borders, or a card grid of identical
-boxes. Don't animate on scroll. Don't use the accent for data.
+boxes. Don't animate on scroll. Don't use the accent for data, and don't set amber (`--accent`) as text on a light ground; use `--accent-ink`.
