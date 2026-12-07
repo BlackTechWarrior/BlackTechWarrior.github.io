@@ -368,9 +368,7 @@ function copyLearnPrompt() {
 3. What does it mean when a partial product is "subtracted" instead of added? How does the hardware handle negative partial products using two's complement?
 4. Why does Booth's naturally handle signed multiplication without needing sign extension tricks?
 5. Use a small concrete example (like 5 × -3) and show each step of the encoding and accumulation.`;
-  if (navigator.clipboard) {
-    navigator.clipboard.writeText(prompt).then(() => showToast('Prompt copied. Paste it into any AI chat.'));
-  }
+  p14mCopy(prompt).then(ok => showToast(ok ? 'Prompt copied. Paste it into any AI chat.' : 'Could not copy the prompt. Your browser blocked clipboard access.'));
 }
 </script>
 
@@ -1160,15 +1158,24 @@ function animTick() {
     animPause();
     return;
   }
-  state.animStep++;
+  // Play advances time in proportion to the slowest lane, so the race takes about 64 ticks at any width
+  const tick = Math.max(1, Math.ceil(state.maxTime / 64));
+  state.animStep = Math.min(state.maxTime, state.animStep + tick);
   updateRaceStep(state.animStep);
   state.animTimer = setTimeout(animTick, getSpeedMs());
 }
 
+// Step jumps to the next time any lane changes: one add/shift cycle, array row or tree level
 function animStep() {
   animPause();
   if (state.animStep >= state.maxTime) return;
-  state.animStep++;
+  let next = state.maxTime;
+  for (const key of state.selected) {
+    const sim = state.simulations[key];
+    if (!sim) continue;
+    for (const st of sim.steps) if (st.time > state.animStep && st.time < next) next = st.time;
+  }
+  state.animStep = next;
   updateRaceStep(state.animStep);
 }
 
@@ -1197,6 +1204,7 @@ function compute() {
     b = parseValue(document.getElementById('inputB').value, n, signed, 'B');
   } catch (e) {
     showError(e.message);
+    clearResults();
     return;
   }
   state.a = a;
@@ -1204,6 +1212,7 @@ function compute() {
 
   if (state.selected.length === 0) {
     showError('Select at least one architecture.');
+    clearResults();
     return;
   }
   hideError();
@@ -1266,8 +1275,22 @@ function compute() {
   document.getElementById('summarySection').style.display = '';
   document.getElementById('playbackControls').style.display = '';
 
-  state.animStep = -1;
-  updateRaceStep(-1);
+  animReset();
+}
+
+// Hide results so nothing stale stays on screen after a failed compute
+function clearResults() {
+  animPause();
+  state.simulations = {};
+  ['resultSection', 'raceSection', 'summarySection', 'playbackControls'].forEach(id => {
+    document.getElementById(id).style.display = 'none';
+  });
+  document.getElementById('resultsEmpty').style.display = '';
+}
+
+// After a setting changes, recompute if results are showing
+function refreshIfShown() {
+  if (document.getElementById('resultSection').style.display !== 'none') compute();
 }
 
 function showError(msg) {
@@ -1289,6 +1312,7 @@ document.addEventListener('DOMContentLoaded', function() {
       document.querySelectorAll('#bitWidthSelector .mode-btn').forEach(b => b.classList.remove('on'));
       btn.classList.add('on');
       state.bitWidth = parseInt(btn.dataset.bits);
+      refreshIfShown();
     });
   });
 
@@ -1298,6 +1322,7 @@ document.addEventListener('DOMContentLoaded', function() {
       document.querySelectorAll('#signSelector .mode-btn').forEach(b => b.classList.remove('on'));
       btn.classList.add('on');
       state.signed = btn.dataset.sign === 'signed';
+      refreshIfShown();
     });
   });
 
@@ -1309,12 +1334,14 @@ document.addEventListener('DOMContentLoaded', function() {
         state.selected.push(c.dataset.arch);
       });
       document.getElementById('wtFinalWrap').style.display = state.selected.includes('wallace') ? '' : 'none';
+      refreshIfShown();
     });
   });
 
   // Wallace Tree final adder selector
   document.getElementById('wtFinal').addEventListener('change', e => {
     state.wtFinal = e.target.value;
+    refreshIfShown();
   });
 
   // Compute button

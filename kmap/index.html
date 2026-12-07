@@ -747,11 +747,14 @@ function findKmapGroups(grid, rowCodes, colCodes, targetValue = 1) {
     if (v === targetValue) on.push(m);
     else if (v === "X") dcs.push(m);
   }));
-  return LogicMin.minimize(n, on, dcs).cover.map(p => ({
+  const res = LogicMin.minimize(n, on, dcs);
+  const groups = res.cover.map(p => ({
     cells: p.minterms.map(m => cellOf[m]).sort((x, y) => x[0] - y[0] || x[1] - y[1]),
     mask: p.mask,
     value: p.value,
   }));
+  groups.exact = res.exact;   // false: a valid cover, but the search stopped before proving it minimal
+  return groups;
 }
 
 // How a group's span along one axis lies on the map: 'run', 'wrap' or 'split'
@@ -853,9 +856,9 @@ function showToast(msg) {
 }
 
 function copyText(text, label) {
-  if (navigator.clipboard) {
-    navigator.clipboard.writeText(text).then(() => showToast(`Copied ${label}!`));
-  }
+  p14mCopy(text).then(ok => showToast(ok ? `Copied ${label}`
+    : label === 'link' ? 'Could not copy the link. Copy it from the address bar.'
+    : `Could not copy the ${label}. Select it and copy by hand.`));
 }
 
 function setInputMode(mode) {
@@ -886,7 +889,8 @@ function parseTermList(input, maxVal, termType) {
     }
     seen.add(n);
   };
-  for (const p of input.split(/[,\s]+/).filter(Boolean)) {
+  // "1 - 3" is a range too: drop spaces around the dash before splitting
+  for (const p of input.replace(/\s*[-\u2013]\s*/g, '-').split(/[,\s]+/).filter(Boolean)) {
     const range = /^(\d+)\s*[-\u2013]\s*(\d+)$/.exec(p);
     if (range) {
       const lo = Number(range[1]), hi = Number(range[2]);
@@ -1042,6 +1046,7 @@ function computeMinimizedPOS(groups, kmap) {
   }
 
   if (terms.length === 0) return "1";
+  if (terms.includes("(0)")) return "0";   // a group covering every cell: F = 0
   return terms.join(" \u00b7 ");
 }
 
@@ -1202,8 +1207,19 @@ function detectXORFromSOP(sopExpr, truthTable, varNames) {
 
   function formatDisplay(terms) {
     if (isTopLevelXNOR(terms)) {
+      // The complement applies to the outermost XOR: find it with the same depth scan
+      // the Verilog path uses, and write that one as XNOR
       const inner = terms[0][0].atom.slice(1, -1);
-      return inner.replace("\u2295", " \u2299 ");
+      const sp = (x) => x.replace(/\u2295/g, " \u2295 ");
+      let depth = 0;
+      for (let k = 0; k < inner.length; k++) {
+        if (inner[k] === '(') depth++;
+        else if (inner[k] === ')') depth--;
+        else if (inner[k] === '\u2295' && depth === 0) {
+          return sp(inner.slice(0, k)) + " \u2299 " + sp(inner.slice(k + 1));
+        }
+      }
+      return sp(inner);
     }
     let s = exprToString(terms);
     s = s.replace(/\u2295/g, " \u2295 ");
@@ -1339,6 +1355,24 @@ function detectXORFromSOP(sopExpr, truthTable, varNames) {
 function hdlOutputName(varNames) {
   const taken = new Set(varNames.map(v => v.toLowerCase()));
   return ['F', 'Y', 'OUT', 'F_OUT', 'RESULT'].find(name => !taken.has(name.toLowerCase())) || 'F_OUT_0';
+}
+
+// Names the HDL output would not compile with: reserved words, and for VHDL the
+// identifier rules (no leading, trailing or doubled underscore). VHDL ignores case.
+const VERILOG_RESERVED = new Set(('always and assign automatic begin buf bufif0 bufif1 case casex casez cell cmos config deassign default defparam design disable edge else end endcase endconfig endfunction endgenerate endmodule endprimitive endspecify endtable endtask event for force forever fork function generate genvar highz0 highz1 if ifnone incdir include initial inout input instance integer join large liblist library localparam logic macromodule medium module nand negedge nmos nor noshowcancelled not notif0 notif1 or output parameter pmos posedge primitive pull0 pull1 pulldown pullup pulsestyle_ondetect pulsestyle_onevent rcmos real realtime reg release repeat rnmos rpmos rtran rtranif0 rtranif1 scalared showcancelled signed small specify specparam strong0 strong1 supply0 supply1 table task time tran tranif0 tranif1 tri tri0 tri1 triand trior trireg unsigned use uwire vectored wait wand weak0 weak1 while wire wor xnor xor').split(' '));
+const VHDL_RESERVED = new Set(('abs access after alias all and architecture array assert assume assume_guarantee attribute begin block body buffer bus case component configuration constant context cover default disconnect downto else elsif end entity exit fairness file for force function generate generic group guarded if impure in inertial inout is label library linkage literal loop map mod nand new next nor not null of on open or others out package parameter port postponed procedure process property protected pure range record register reject release rem report restrict restrict_guarantee return rol ror select sequence severity shared signal sla sll sra srl strong subtype then to transport type unaffected units until use variable vmode vprop vunit wait when while with xnor xor').split(' '));
+function hdlNameProblem(varNames, lang) {
+  for (const v of varNames) {
+    if (lang === 'verilog' && VERILOG_RESERVED.has(v)) return `"${v}" is a reserved word in Verilog.`;
+    if (lang === 'vhdl') {
+      if (VHDL_RESERVED.has(v.toLowerCase())) return `"${v}" is a reserved word in VHDL (VHDL ignores case).`;
+      if (/^_|_$|__/.test(v)) return `"${v}" is not a legal VHDL name: it cannot start or end with an underscore or have two in a row.`;
+    }
+  }
+  return null;
+}
+function hdlProblemBox(msg) {
+  return `<div class="expr-box"><span class="expr-text">${escapeHtml(msg)} Rename the variable to get code that compiles.</span></div>`;
 }
 
 function withOutputName(code, varNames) {
@@ -1924,6 +1958,12 @@ function checkAnswer() {
   const count = (terms) => ({ terms: terms.length, lits: terms.reduce((s, t) => s + t.length, 0) });
   const plural = (k, w) => k + ' ' + w + (k === 1 ? '' : 's');
 
+  if (ast.op === TOKEN.LITERAL) {
+    out.innerHTML = `<span class="check-verdict ok">Correct and minimal.</span> F is ${ast.value} on every care cell, and the constant ${ast.value} is the smallest way to write it.`;
+    render();
+    return;
+  }
+
   if (!sop && !pos) {
     out.innerHTML = '<span class="check-verdict ok">Correct.</span> It matches F on every care cell. It is not written as a sum of products or a product of sums, so minimality is not checked.';
     render();
@@ -1932,13 +1972,23 @@ function checkAnswer() {
 
   const form = sop ? 'SOP' : 'POS';
   const terms = sop || pos;
-  const best = LogicMin.minimize(n, sop ? ones : zeros, dcs).cover;
+  const minRes = LogicMin.minimize(n, sop ? ones : zeros, dcs);
+  const best = minRes.cover;
   const mine = count(terms);
   const min = { terms: best.length, lits: best.reduce((s, c) => s + LogicMin.popcount(c.mask), 0) };
   const minExpr = sop
     ? (best.map(c => LogicMin.cubeToTerm(c, varNames)).join(' + ') || '0')
     : (best.map(c => LogicMin.cubeToSum(c, varNames)).join(' · ') || '1');
 
+  const beats = (a, b) => a.terms < b.terms || (a.terms === b.terms && a.lits < b.lits);
+  if (!minRes.exact && !beats(min, mine)) {
+    // The search stopped at its step limit, so its cover is the best found, not a proven minimum
+    out.innerHTML = beats(mine, min)
+      ? `<span class="check-verdict ok">Correct.</span> Yours has ${plural(mine.terms, 'term')} and ${plural(mine.lits, 'literal')}, smaller than the best ${form} this tool found (${plural(min.terms, 'term')}, ${plural(min.lits, 'literal')}). Its search stopped at a step limit, so it cannot tell whether yours is minimal.`
+      : `<span class="check-verdict ok">Correct.</span> Yours matches the best ${form} this tool found: ${plural(min.terms, 'term')} and ${plural(min.lits, 'literal')}. Its search stopped at a step limit, so it cannot confirm this is minimal.`;
+    render();
+    return;
+  }
   if (mine.terms <= min.terms && mine.lits <= min.lits) {
     out.innerHTML = `<span class="check-verdict ok">Correct and minimal.</span> A minimum ${form} has ${plural(min.terms, 'term')} and ${plural(min.lits, 'literal')}, and so does yours.`;
     render();
@@ -1961,7 +2011,7 @@ function checkAnswer() {
       if (sameOnCare(shorter)) hints.push(`In <code>${show(t)}</code>, <code>${astToText(l)}</code> is not needed.`);
     });
   });
-  let h = `<span class="check-verdict warn">Correct, but not minimal.</span> Yours has ${plural(mine.terms, 'term')} and ${plural(mine.lits, 'literal')}; a minimum ${form} has ${plural(min.terms, 'term')} and ${plural(min.lits, 'literal')}, for example <code>${escapeHtml(minExpr)}</code>.`;
+  let h = `<span class="check-verdict warn">Correct, but not minimal.</span> Yours has ${plural(mine.terms, 'term')} and ${plural(mine.lits, 'literal')}; ${minRes.exact ? 'a minimum' : 'a smaller'} ${form} has ${plural(min.terms, 'term')} and ${plural(min.lits, 'literal')}, for example <code>${escapeHtml(minExpr)}</code>.`;
   if (hints.length) h += '<ul>' + hints.slice(0, 6).map(x => `<li>${x}</li>`).join('') + '</ul>';
   out.innerHTML = h;
   render();
@@ -2162,6 +2212,7 @@ function render() {
         <button class="btn-copy" data-copy="${encodeURIComponent(sopExpr)}" data-label="SOP">Copy</button>
         <a class="btn-copy" href="/circuitgen/?expr=${encodeURIComponent(sopExpr)}" style="text-decoration:none;">View circuit</a>
       </div>`;
+    if (oneGroups.exact === false) html += `<p class="lbl-hint">Correct, but may not be minimal: the search for a minimum stopped at its step limit.</p>`;
   }
 
   const xorDetected = detectXORFromSOP(sopExpr, truthTable, varNames);
@@ -2180,11 +2231,15 @@ function render() {
         <span class="expr-text">${posExpr}</span>
         <button class="btn-copy" data-copy="${encodeURIComponent(posExpr)}" data-label="POS">Copy</button>
       </div>`;
+    if (zeroGroups.exact === false) html += `<p class="lbl-hint">Correct, but may not be minimal: the search for a minimum stopped at its step limit.</p>`;
   }
 
   if (state.showVerilog) {
     const verilogCode = withOutputName(generateVerilog(sopExpr, xorDetected), varNames);
-    if (verilogCode) {
+    const vProblem = hdlNameProblem(varNames, 'verilog');
+    if (verilogCode && vProblem) {
+      html += `<div class="result-label">Verilog</div>${hdlProblemBox(vProblem)}`;
+    } else if (verilogCode) {
       html += `<div class="result-label">Verilog<span class="tag">${xorDetected ? 'XOR' : 'SOP'}</span></div>
         <div class="expr-box">
           <span class="expr-text">${verilogCode}</span>
@@ -2195,7 +2250,10 @@ function render() {
 
   if (state.showVHDL) {
     const vhdlCode = withOutputName(generateVHDL(sopExpr, xorDetected), varNames);
-    if (vhdlCode) {
+    const hProblem = hdlNameProblem(varNames, 'vhdl');
+    if (vhdlCode && hProblem) {
+      html += `<div class="result-label">VHDL</div>${hdlProblemBox(hProblem)}`;
+    } else if (vhdlCode) {
       html += `<div class="result-label">VHDL<span class="tag">${xorDetected ? 'XOR' : 'SOP'}</span></div>
         <div class="expr-box">
           <span class="expr-text">${vhdlCode}</span>
@@ -2264,7 +2322,7 @@ function render() {
     });
   });
 
-  kmapPanel.querySelectorAll('.btn-copy').forEach(btn => {
+  kmapPanel.querySelectorAll('.btn-copy[data-copy]').forEach(btn => {
     btn.addEventListener('click', () => {
       copyText(decodeURIComponent(btn.dataset.copy), btn.dataset.label);
     });
@@ -2415,6 +2473,9 @@ document.getElementById('checkInput').addEventListener('keydown', (e) => { if (e
 const urlParams = new URLSearchParams(location.search.replace(/\+/g, '%2B'));
 if (urlParams.get('vars')) varInput.value = urlParams.get('vars');
 if (urlParams.get('expr')) exprInput.value = urlParams.get('expr');
+// vars without a function: start empty rather than keep the default expression, whose
+// variables may not exist
+else if (urlParams.get('vars') && !urlParams.has('m') && !urlParams.has('max')) exprInput.value = '';
 if (urlParams.has('m')) { mintermsInput.value = urlParams.get('m'); setInputMode('minterms'); }
 else if (urlParams.has('max')) { maxtermsInput.value = urlParams.get('max'); setInputMode('maxterms'); }
 if (urlParams.get('d')) dcInput.value = urlParams.get('d');

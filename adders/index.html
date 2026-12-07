@@ -397,9 +397,7 @@ function copyLearnPrompt() {
 3. How does the CLA use G and P to compute all carry bits in parallel, without waiting for the carry to ripple? Walk through a small 4-bit example showing how C1, C2, C3, C4 are each computed directly from the inputs.
 4. What is the tradeoff? Why does CLA use more gates (area) to achieve less delay? Why can't we just build a giant CLA for 64 bits — what limits it in practice?
 5. Use a simple analogy to explain why "looking ahead" is faster than "waiting in line."`;
-  if (navigator.clipboard) {
-    navigator.clipboard.writeText(prompt).then(() => showToast('Prompt copied. Paste it into any AI chat'));
-  }
+  p14mCopy(prompt).then(ok => showToast(ok ? 'Prompt copied. Paste it into any AI chat.' : 'Could not copy the prompt. Your browser blocked clipboard access.'));
 }
 </script>
 
@@ -1152,7 +1150,7 @@ function updateRaceStep(stepIdx) {
     if (desc) {
       if (isFinished) {
         const rv = state.signed ? toSigned(sim.result, state.bitWidth) : sim.result;
-        const ovf = state.overflow ? ', overflow' : '';
+        const ovf = sim.overflow ? ', overflow' : '';
         desc.classList.add('done');
         desc.textContent = `Done. Result ${rv} (${toHex(sim.result, state.bitWidth)})${ovf}`;
       } else {
@@ -1271,6 +1269,7 @@ function compute() {
     c = state.selected.includes('csva') ? parseValue(document.getElementById('inputC').value, n, signed, 'C') : 0;
   } catch (e) {
     showError(e.message);
+    clearResults();
     return;
   }
   state.a = a;
@@ -1280,6 +1279,7 @@ function compute() {
   // Validate
   if (state.selected.length === 0) {
     showError('Select at least one architecture.');
+    clearResults();
     return;
   }
   hideError();
@@ -1303,37 +1303,51 @@ function compute() {
     }
   }
 
-  // Show result
-  const mainResult = state.simulations[state.selected[0]];
-  const result = mainResult.result;
-  const cout = mainResult.cout || 0;
-  const operands = state.selected[0] === 'csva' ? [a, b, c] : [a, b];
-  const trueSum = operands.reduce((s, v) => s + toSigned(v, n), 0);
-  const overflow = signed && (trueSum < -Math.pow(2, n - 1) || trueSum > Math.pow(2, n - 1) - 1);
-  state.overflow = overflow;
+  // Overflow is per lane: carry save adds A + B + C, the others add A + B
+  const minS = -Math.pow(2, n - 1), maxS = Math.pow(2, n - 1) - 1;
+  for (const key of state.selected) {
+    const sim = state.simulations[key];
+    const ops = key === 'csva' ? [a, b, c] : [a, b];
+    const trueSum = ops.reduce((s, v) => s + toSigned(v, n), 0);
+    sim.overflow = signed && (trueSum < minS || trueSum > maxS);
+  }
 
+  // Show result: one row for A + B, one for A + B + C when carry save is selected
+  const groups = [];
+  const two = state.selected.find(k => k !== 'csva');
+  if (two) groups.push({ label: 'A + B', sim: state.simulations[two] });
+  if (state.selected.includes('csva')) groups.push({ label: 'A + B + C', sim: state.simulations.csva });
   let resultHTML = '';
-  if (signed) {
-    const sv = toSigned(result, n);
-    resultHTML = `
-      <span class="result-val">${sv}</span>
+  for (const g of groups) {
+    const result = g.sim.result;
+    const cout = g.sim.cout || 0;
+    const lbl = groups.length > 1 ? `<span class="result-fmt">${g.label} =</span>` : '';
+    const coutHTML = cout ? `<span class="result-fmt carry-out">carry out${cout > 1 ? ` ${cout} &times; 2<sup>${n}</sup>` : ''}</span>` : '';
+    resultHTML += '<div style="display:flex;align-items:baseline;gap:var(--s-3);flex-wrap:wrap;width:100%;">';
+    if (signed) {
+      resultHTML += `
+      ${lbl}
+      <span class="result-val">${toSigned(result, n)}</span>
       <span class="result-fmt">(unsigned: ${result})</span>
       <span class="result-fmt">= ${toHex(result, n)}</span>
       <span class="result-fmt">= 0b${toBin(result, n)}</span>
-      ${overflow ? '<span class="overflow-flag">Overflow</span>' : ''}
-      ${cout ? '<span class="result-fmt carry-out">carry out</span>' : ''}
-    `;
+      ${g.sim.overflow ? '<span class="overflow-flag">Overflow</span>' : ''}
+      ${coutHTML}`;
+    } else {
+      resultHTML += `
+      ${lbl}
+      <span class="result-val">${result}</span>
+      <span class="result-fmt">= ${toHex(result, n)}</span>
+      <span class="result-fmt">= 0b${toBin(result, n)}</span>
+      ${coutHTML}`;
+    }
+    resultHTML += '</div>';
+  }
+  if (signed) {
     // Show signed interpretation of inputs
     resultHTML += `<div class="signed-info">A = ${toSigned(a, n)}, B = ${toSigned(b, n)}`;
     if (state.selected.includes('csva')) resultHTML += `, C = ${toSigned(c, n)}`;
     resultHTML += `</div>`;
-  } else {
-    resultHTML = `
-      <span class="result-val">${result}</span>
-      <span class="result-fmt">= ${toHex(result, n)}</span>
-      <span class="result-fmt">= 0b${toBin(result, n)}</span>
-      ${cout ? '<span class="result-fmt carry-out">carry out</span>' : ''}
-    `;
   }
   document.getElementById('resultDisplay').innerHTML = resultHTML;
   document.getElementById('resultSection').style.display = '';
@@ -1347,9 +1361,22 @@ function compute() {
   document.getElementById('summarySection').style.display = '';
   document.getElementById('playbackControls').style.display = '';
 
-  // Reset animation
-  state.animStep = -1;
-  updateRaceStep(-1);
+  // Reset animation: lanes show Ready until the first step
+  animReset();
+}
+
+// Hide results so nothing stale stays on screen after a failed compute
+function clearResults() {
+  animPause();
+  state.simulations = {};
+  ['resultSection', 'raceSection', 'summarySection', 'playbackControls'].forEach(id => {
+    document.getElementById(id).style.display = 'none';
+  });
+}
+
+// After a setting changes, recompute if results are showing
+function refreshIfShown() {
+  if (document.getElementById('resultSection').style.display !== 'none') compute();
 }
 
 function showError(msg) {
@@ -1371,6 +1398,7 @@ document.addEventListener('DOMContentLoaded', function() {
       document.querySelectorAll('#bitWidthSelector .mode-btn').forEach(b => b.classList.remove('on'));
       btn.classList.add('on');
       state.bitWidth = parseInt(btn.dataset.bits);
+      refreshIfShown();
     });
   });
 
@@ -1380,6 +1408,7 @@ document.addEventListener('DOMContentLoaded', function() {
       document.querySelectorAll('#signSelector .mode-btn').forEach(b => b.classList.remove('on'));
       btn.classList.add('on');
       state.signed = btn.dataset.sign === 'signed';
+      refreshIfShown();
     });
   });
 
@@ -1400,12 +1429,14 @@ document.addEventListener('DOMContentLoaded', function() {
       } else {
         cWrap.classList.add('hidden');
       }
+      refreshIfShown();
     });
   });
 
   // CSvA final adder selector
   document.getElementById('csvaFinal').addEventListener('change', e => {
     state.csvaFinal = e.target.value;
+    refreshIfShown();
   });
 
   // Compute button

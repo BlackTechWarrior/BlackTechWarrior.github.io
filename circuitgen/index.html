@@ -128,6 +128,7 @@
       <p>Type an expression and the circuit is drawn as you type. Every gate is placed by hand-written layout code: inputs on the left, output on the right, wires routed between them.</p>
       <ul>
         <li>Gates: AND, OR, NOT, XOR, NAND, NOR and XNOR. Variable names and operator words ignore case, so <code>a</code> and <code>A</code> are the same input.</li>
+        <li>Letters side by side multiply, as in the K-map generator: <code>AB + CD</code> is <code>A&middot;B + C&middot;D</code>, and <code>A'B</code> is <code>A'&middot;B</code>. For a longer name, include a digit or underscore: <code>x1</code>, <code>in_a</code>.</li>
         <li>Symbols and words mix freely: <code>A * (B + C')</code> and <code>A and (B or not C)</code> draw the same circuit.</li>
         <li><strong>Natural fan-in</strong> lets a gate take as many inputs as the expression gives it. <strong>2-input only</strong> rebuilds every gate from 2-input gates, the way most gate libraries do.</li>
         <li><strong>Truth table</strong> lists every input combination and the output. <strong>Export SVG</strong> and <strong>Export PNG</strong> save the diagram as drawn.</li>
@@ -241,65 +242,61 @@ var KEYWORDS = { not: TOKEN.NOT, and: TOKEN.AND, or: TOKEN.OR, nand: TOKEN.NAND,
 function isAlpha(ch) { return /[a-zA-Z_]/.test(ch); }
 function isAlnum(ch) { return /[a-zA-Z0-9_]/.test(ch); }
 
-function extractVars(expr) {
-  // Names ignore case: the first spelling seen is the one shown
-  var vars = new Map(), i = 0;
-  while (i < expr.length) {
-    if (expr[i] === ' ' || expr[i] === '\t') { i++; continue; }
-    if (SYMBOLS[expr[i]] || expr[i] === '(' || expr[i] === ')' || POSTFIX_NOT.includes(expr[i])) {
-      if (i + 1 < expr.length && SYMBOLS[expr[i] + expr[i + 1]]) i += 2; else i++;
-      continue;
-    }
-    if ((expr[i] === '0' || expr[i] === '1') && (i + 1 >= expr.length || !isAlpha(expr[i + 1]))) { i++; continue; }
-    var kwMatch = false;
-    for (var kw of Object.keys(KEYWORDS)) {
-      if (expr.substring(i, i + kw.length).toLowerCase() === kw && (i + kw.length >= expr.length || !isAlnum(expr[i + kw.length]))) {
-        i += kw.length; kwMatch = true; break;
-      }
-    }
-    if (kwMatch) continue;
-    if (isAlpha(expr[i])) {
-      var start = i; while (i < expr.length && isAlnum(expr[i])) i++;
-      var name = expr.substring(start, i);
-      if (!vars.has(name.toLowerCase())) vars.set(name.toLowerCase(), name);
-      continue;
-    }
-    i++;
+// Tokens carry pos, the 1-based character position, for error messages.
+// Names: a word with a digit or underscore (x1, in_a) is one name. A word of letters
+// only is single-letter names side by side, which multiply as in the K-map generator:
+// AB + CD is A·B + C·D. Gate words (and, or, not, ...) are operators. Names ignore
+// case; the first spelling seen is the one shown.
+function tokenize(expr) {
+  var tokens = [], i = 0, s = expr, spelling = new Map();
+  function name(text) {
+    var k = text.toLowerCase();
+    if (!spelling.has(k)) spelling.set(k, text);
+    return spelling.get(k);
   }
-  return [...vars.values()].sort(function(a, b) { return a.toLowerCase() < b.toLowerCase() ? -1 : a.toLowerCase() > b.toLowerCase() ? 1 : 0; });
-}
-
-function tokenize(expr, varNames) {
-  var tokens = [], i = 0, s = expr;
-  var sortedVars = [...varNames].sort(function(a, b) { return b.length - a.length; });
+  function push(type, text, extra) { tokens.push(Object.assign({ type: type, text: text, pos: i + 1 }, extra || {})); }
   while (i < s.length) {
-    if (s[i] === ' ' || s[i] === '\t') { i++; continue; }
-    if (s[i] === '(') { tokens.push({ type: TOKEN.LPAREN }); i++; continue; }
-    if (s[i] === ')') { tokens.push({ type: TOKEN.RPAREN }); i++; continue; }
-    if (POSTFIX_NOT.includes(s[i])) { tokens.push({ type: TOKEN.NOT, postfix: true }); i++; continue; }
-    if (i + 1 < s.length && SYMBOLS[s[i] + s[i + 1]]) { tokens.push({ type: SYMBOLS[s[i] + s[i + 1]] }); i += 2; continue; }
-    if (SYMBOLS[s[i]] && s[i] !== "'") { tokens.push({ type: SYMBOLS[s[i]] }); i++; continue; }
-    if ((s[i] === '0' || s[i] === '1') && (i + 1 >= s.length || !isAlpha(s[i + 1]))) {
-      tokens.push({ type: TOKEN.LITERAL, value: parseInt(s[i]) }); i++; continue;
+    var ch = s[i];
+    if (/\s/.test(ch)) { i++; continue; }
+    if (ch === '(') { push(TOKEN.LPAREN, ch); i++; continue; }
+    if (ch === ')') { push(TOKEN.RPAREN, ch); i++; continue; }
+    if (POSTFIX_NOT.includes(ch)) { push(TOKEN.NOT, ch, { postfix: true }); i++; continue; }
+    var two = s.substr(i, 2);
+    if (two.length === 2 && SYMBOLS[two]) { push(SYMBOLS[two], two); i += 2; continue; }
+    if (SYMBOLS[ch]) { push(SYMBOLS[ch], ch); i++; continue; }
+    if (/[0-9]/.test(ch)) {
+      var j = i;
+      while (j < s.length && isAlnum(s[j])) j++;
+      var num = s.slice(i, j);
+      if (num !== '0' && num !== '1') throw new Error('"' + num + '" at position ' + (i + 1) + ' is not a constant. Only 0 and 1 are allowed, and names can\'t start with a digit.');
+      push(TOKEN.LITERAL, num, { value: parseInt(num, 10) });
+      i = j; continue;
     }
-    var matched = false;
-    for (var v of sortedVars) {
-      if (s.substring(i, i + v.length).toLowerCase() === v.toLowerCase() && (i + v.length >= s.length || !isAlnum(s[i + v.length]))) {
-        tokens.push({ type: TOKEN.VAR, name: v }); i += v.length; matched = true; break;
+    if (isAlpha(ch)) {
+      var j2 = i;
+      while (j2 < s.length && isAlnum(s[j2])) j2++;
+      var word = s.slice(i, j2), lower = word.toLowerCase();
+      if (KEYWORDS[lower]) {
+        push(KEYWORDS[lower], word);
+      } else if (word.length > 1 && /^[a-zA-Z]+$/.test(word)) {
+        // Letters side by side multiply: AB means A·B
+        for (var k = 0; k < word.length; k++) {
+          tokens.push({ type: TOKEN.VAR, text: word[k], pos: i + k + 1, name: name(word[k]) });
+        }
+      } else {
+        push(TOKEN.VAR, word, { name: name(word) });
       }
+      i = j2; continue;
     }
-    if (matched) continue;
-    var kwM = false;
-    for (var [kw, tt] of Object.entries(KEYWORDS)) {
-      if (s.substring(i, i + kw.length).toLowerCase() === kw && (i + kw.length >= s.length || !isAlnum(s[i + kw.length]))) {
-        tokens.push({ type: tt }); i += kw.length; kwM = true; break;
-      }
-    }
-    if (kwM) continue;
-    if (isAlpha(s[i])) { var st = i; while (i < s.length && isAlnum(s[i])) i++; tokens.push({ type: TOKEN.VAR, name: s.substring(st, i) }); continue; }
-    throw new Error('Unexpected character "' + s[i] + '" at position ' + (i + 1));
+    throw new Error('Unexpected character "' + ch + '" at position ' + (i + 1));
   }
   return tokens;
+}
+
+function extractVars(expr) {
+  var seen = new Map();
+  tokenize(expr).forEach(function (t) { if (t.type === TOKEN.VAR && !seen.has(t.name.toLowerCase())) seen.set(t.name.toLowerCase(), t.name); });
+  return [...seen.values()].sort(function(a, b) { return a.toLowerCase() < b.toLowerCase() ? -1 : a.toLowerCase() > b.toLowerCase() ? 1 : 0; });
 }
 
 function parse(tokens) {
@@ -316,9 +313,18 @@ function parse(tokens) {
     while (peek() && (peek().type === TOKEN.XOR || peek().type === TOKEN.XNOR)) { var op = advance().type; left = { op: op, left: left, right: parseAnd() }; }
     return left;
   }
+  // An operand right after another one is an implicit AND: A'B, A B, (A+B)(C+D)
+  function startsOperand(t) {
+    return t && (t.type === TOKEN.VAR || t.type === TOKEN.LITERAL || t.type === TOKEN.LPAREN || (t.type === TOKEN.NOT && !t.postfix));
+  }
   function parseAnd() {
     var left = parseUnary();
-    while (peek() && (peek().type === TOKEN.AND || peek().type === TOKEN.NAND)) { var op = advance().type; left = { op: op, left: left, right: parseUnary() }; }
+    for (;;) {
+      var t = peek();
+      if (t && (t.type === TOKEN.AND || t.type === TOKEN.NAND)) { advance(); left = { op: t.type, left: left, right: parseUnary() }; }
+      else if (startsOperand(t)) left = { op: TOKEN.AND, left: left, right: parseUnary() };
+      else break;
+    }
     return left;
   }
   function parseUnary() {
@@ -332,20 +338,23 @@ function parse(tokens) {
   }
   function parseAtom() {
     var t = peek();
-    if (!t) throw new Error('Unexpected end of expression');
+    if (!t) throw new Error('The expression ends early: an operand is missing at the end');
     if (t.type === TOKEN.LPAREN) {
       advance(); var node = parseOr();
-      if (!peek() || peek().type !== TOKEN.RPAREN) throw new Error('Missing closing parenthesis');
+      if (!peek() || peek().type !== TOKEN.RPAREN) throw new Error('Missing closing parenthesis for "(" at position ' + t.pos);
       advance();
       while (peek() && peek().type === TOKEN.NOT && peek().postfix) { advance(); node = { op: TOKEN.NOT, operand: node }; }
       return node;
     }
     if (t.type === TOKEN.VAR) { advance(); return { op: TOKEN.VAR, name: t.name }; }
     if (t.type === TOKEN.LITERAL) { advance(); return { op: TOKEN.LITERAL, value: t.value }; }
-    throw new Error('Unexpected token: ' + JSON.stringify(t));
+    throw new Error('Expected a variable, 0, 1 or "(" at position ' + t.pos + ', found "' + t.text + '"');
   }
   var ast = parseOr();
-  if (pos < tokens.length) throw new Error('Unexpected token at position ' + (pos + 1));
+  if (pos < tokens.length) {
+    var t = tokens[pos];
+    throw new Error(t.type === TOKEN.RPAREN ? 'Unmatched ")" at position ' + t.pos : 'Unexpected "' + t.text + '" at position ' + t.pos);
+  }
   return ast;
 }
 
@@ -396,7 +405,7 @@ function generate() {
     var warning = '';
     if (currentVars.length > 6) warning = 'Seven or more variables give dense wiring. Simplify with the K-map generator first if you can.';
 
-    var tokens = tokenize(expr, currentVars);
+    var tokens = tokenize(expr);
     currentAst = parse(tokens);
     currentCircuit = Circuit.build(currentAst, currentMode);
 
@@ -411,7 +420,8 @@ function generate() {
   } catch (e) {
     showError(e.message);
     wrap.innerHTML = '<div class="diagram-empty">Fix the expression to see the circuit</div>';
-    currentCircuit = null; currentAst = null;
+    currentCircuit = null; currentAst = null; currentVars = [];
+    updateKmapLink();
   }
 }
 
@@ -430,8 +440,12 @@ function updateKmapLink() {
 function toggleTT() {
   var panel = document.getElementById('ttPanel'), btn = document.getElementById('btnTT');
   if (panel.style.display !== 'none') { panel.style.display = 'none'; btn.setAttribute('aria-pressed', 'false'); return; }
-  if (!currentAst || !currentVars.length) return;
+  if (!currentAst) return;
   btn.setAttribute('aria-pressed', 'true');
+  if (currentVars.length > 10) {
+    panel.innerHTML = '<p class="diagram-empty">' + currentVars.length + ' variables give ' + Math.pow(2, currentVars.length).toLocaleString() + ' rows, too many to list. The truth table shows up to 10 variables.</p>';
+    panel.style.display = ''; return;
+  }
   var table = computeTruthTable(currentAst, currentVars);
   var html = '<table class="tt-table"><thead><tr>';
   currentVars.forEach(function(v) { html += '<th>' + v + '</th>'; });

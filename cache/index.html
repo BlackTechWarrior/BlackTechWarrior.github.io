@@ -326,7 +326,7 @@
       <div class="how-to-body">
         <p>Access memory addresses and watch how a CPU cache maps, stores and evicts data. Step through preset access patterns to see spatial locality, temporal locality, thrashing and conflict misses across direct-mapped, set-associative and fully associative configurations with LRU, FIFO and random replacement.</p>
         <p><strong>Configure</strong> the cache with the selectors in the panel below. Block size sets how many consecutive bytes are fetched together (spatial locality). Cache lines sets the total capacity. Associativity sets how many ways each set has: more ways means fewer conflict misses but more hardware. The replacement policy (LRU, FIFO or random) decides which line is evicted when a set is full.</p>
-        <p><strong>Access addresses</strong> by typing a number from 0 to 255 and choosing Access address, or load a pattern and step through it with Next access or the <strong>space bar</strong>.</p>
+        <p><strong>Access addresses</strong> by typing a whole number from 0 to 255 (decimal, or hex and binary with a 0x or 0b prefix) and choosing Access address, or load a pattern and step through it with Next access or the <strong>space bar</strong>.</p>
         <p><strong>Watch the breakdown</strong> under the address field. It shows how each address splits into <span class="ca-key-tag">tag</span>, <span class="ca-key-index">index</span> and <span class="ca-key-offset">offset</span> bits, which decides where the data maps in the cache.</p>
         <p><strong>Try different configurations</strong> with the same pattern. Load Thrashing in direct-mapped mode, then switch to 2-way and reload to see associativity remove the conflict misses.</p>
         <details class="ca-inner-details">
@@ -412,7 +412,7 @@
       <div class="ca-access-row" id="ca-access-row">
         <div class="ca-addr-field">
           <label class="lbl" for="ca-addr">Address</label>
-          <input type="number" id="ca-addr" min="0" max="255" placeholder="0 to 255" inputmode="numeric">
+          <input type="text" id="ca-addr" placeholder="0 to 255, 0x or 0b" autocomplete="off" spellcheck="false">
         </div>
         <div class="ca-access-btns">
           <button class="btn-go ca-access-btn" onclick="doAccess()">Access address</button>
@@ -862,9 +862,12 @@ function renderQueue() {
 // ── Actions ──
 function doAccess() {
   var input = document.getElementById('ca-addr');
-  var addr = parseInt(input.value);
-  if (isNaN(addr) || addr < 0 || addr > 255) {
-    showToast('Enter an address between 0 and 255');
+  var raw = input.value.trim();
+  var m = /^(?:0x([0-9a-f]+)|0b([01]+)|(\d+))$/i.exec(raw);
+  var addr = !m ? NaN : m[1] ? parseInt(m[1], 16) : m[2] ? parseInt(m[2], 2) : parseInt(m[3], 10);
+  if (isNaN(addr) || addr > 255) {
+    showToast(raw === '' ? 'Enter an address from 0 to 255.'
+      : '"' + raw + '" is not an address. Enter a whole number from 0 to 255: decimal, 0x hex or 0b binary.');
     return;
   }
   var d = decompose(addr);
@@ -1242,7 +1245,7 @@ function showToast(msg) {
 // ── Ask AI ──
 function copyLearnPrompt() {
   var prompt = 'Explain how CPU cache memory works. Cover: 1) How addresses split into tag, index, and offset bits for cache lookup. 2) Direct-mapped vs set-associative vs fully associative caches and their tradeoffs. 3) Spatial locality (why block size > 1 helps) and temporal locality (why recently used data hits). 4) Replacement policies: LRU (least recently used) vs FIFO (first in first out) vs Random: when does the choice matter? 5) Thrashing: why two addresses mapping to the same set cause 0% hit rate in direct-mapped, and how associativity fixes it. 6) Real-world patterns: explain why sequential array access gets ~75% hit rate (spatial locality), why a temporal loop gets 50% then improves on second pass, why power-of-2 strides and column traversal in row-major matrices cause worst-case conflict misses, and how random access with no locality serves as a baseline. Use an 8-bit address space with an 8-line cache for concrete examples.';
-  navigator.clipboard.writeText(prompt).then(function() { showToast('Prompt copied to clipboard'); });
+  p14mCopy(prompt).then(function (ok) { showToast(ok ? 'Prompt copied to clipboard' : 'Could not copy the prompt. Your browser blocked clipboard access.'); });
 }
 
 // ── Boot ──

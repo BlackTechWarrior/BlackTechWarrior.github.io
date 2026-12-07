@@ -238,7 +238,7 @@
         <li><strong>State table.</strong> For each present state and input value, pick the next state. Click an output to cycle it through 0, 1 and x. An x is a don't-care, and so is a next state of x.</li>
         <li><strong>State assignment.</strong> Binary and Gray codes use &lceil;log<sub>2</sub> n&rceil; flip-flops, and any unused code becomes a don't-care. Custom lets you type each state's code and pick from &lceil;log<sub>2</sub> n&rceil; up to n flip-flops; its unused codes are don't-cares too. One-hot uses one flip-flop per state, and each next-state equation ORs the transitions into that state: Q<sub>i</sub> times the input condition for each incoming edge.</li>
         <li><strong>Excitation.</strong> Each row of the transition table turns a change from Q to Q+ into flip-flop inputs: D = Q+, T = Q &oplus; Q+, and for JK one of the two inputs is a don't-care on every row.</li>
-        <li><strong>Equations</strong> are exact minimum sums of products. Open in K-map shows the same function, with its don't-cares, on a Karnaugh map.</li>
+        <li><strong>Equations</strong> are minimum sums of products (fewest terms, then fewest literals). For a very large function the search can stop at a step limit, and the equation then says it may not be minimal. Open in K-map shows the same function, with its don't-cares, on a Karnaugh map.</li>
         <li><strong>Check.</strong> The simulation runs your input sequence through the equations and compares every step with the state table. A wrong equation shows up as a mismatch.</li>
         <li><strong>Share.</strong> The address bar always holds a link to the machine on screen, with its settings and input sequence. Copy link copies it.</li>
       </ul>
@@ -579,72 +579,10 @@
     return { primes: primes, cover: r.cover.sort(order), exact: r.exact };
   }
 
-  // Fewest primes covering every 1, then fewest literals. Branch and bound over bit sets
-  // of the ones (32 per word), after dropping primes another prime beats: covers as much
-  // with no more literals.
+  // Fewest primes covering every 1, then fewest literals: the same exact search the
+  // K-map uses (lib/logicmin.js). exact is false only if it ran out of steps.
   function minCover(ones, primes) {
-    var u = ones.length, W = Math.ceil(u / 32), idx = {}, w;
-    ones.forEach(function (x, i) { idx[x] = i; });
-    var has = function (set, i) { return (set[i >> 5] >>> (i & 31)) & 1; };
-    var cand = primes.map(function (p) {
-      var bits = new Array(W).fill(0);
-      p.covered.forEach(function (x) { bits[idx[x] >> 5] |= 1 << (idx[x] & 31); });
-      return { p: p, bits: bits, lits: p.lits };
-    });
-    var within = function (a, b) {
-      for (var w = 0; w < W; w++) if ((a[w] & b[w]) !== a[w]) return false;
-      return true;
-    };
-    var same = function (a, b) {
-      for (var w = 0; w < W; w++) if (a[w] !== b[w]) return false;
-      return true;
-    };
-    cand = cand.filter(function (a, i) {
-      return !cand.some(function (b, k) {
-        if (k === i || b.lits > a.lits || !within(a.bits, b.bits)) return false;
-        // b beats a; on an exact tie keep the earlier one
-        return !same(a.bits, b.bits) || b.lits < a.lits || k < i;
-      });
-    });
-    var coverers = [];
-    for (var i = 0; i < u; i++) coverers.push(cand.filter(function (c) { return has(c.bits, i); }));
-    var minLits = Math.min.apply(null, cand.map(function (c) { return c.lits; }));
-    var full = new Array(W).fill(0);
-    for (i = 0; i < u; i++) full[i >> 5] |= 1 << (i & 31);
-    var best = null, bestN = Infinity, bestL = Infinity, budget = 500000;
-
-    // Ones that no single prime covers two of: each needs its own prime
-    function lowerBound(unc) {
-      var blocked = new Array(W).fill(0), lb = 0;
-      for (var i = 0; i < u; i++) {
-        if (!has(unc, i) || has(blocked, i)) continue;
-        lb++;
-        coverers[i].forEach(function (c) { for (var w = 0; w < W; w++) blocked[w] |= c.bits[w]; });
-      }
-      return lb;
-    }
-    function search(chosen, unc, lits) {
-      if (--budget < 0 && best) return;
-      var pick = -1;
-      for (var i = 0; i < u; i++) {
-        if (has(unc, i) && (pick < 0 || coverers[i].length < coverers[pick].length)) pick = i;
-      }
-      if (pick < 0) {
-        if (chosen.length < bestN || (chosen.length === bestN && lits < bestL)) {
-          best = chosen.slice(); bestN = chosen.length; bestL = lits;
-        }
-        return;
-      }
-      var lb = lowerBound(unc), n = chosen.length + lb;
-      if (n > bestN || (n === bestN && lits + lb * minLits >= bestL)) return;
-      coverers[pick].forEach(function (c) {
-        chosen.push(c.p);
-        search(chosen, unc.map(function (x, w) { return x & ~c.bits[w]; }), lits + c.lits);
-        chosen.pop();
-      });
-    }
-    search([], full, 0);
-    return { cover: best, exact: budget >= 0 };
+    return LM.minCover(ones, primes);
   }
 
   // LogicMin enumerates every cube, which is fine up to 6 variables
@@ -656,7 +594,8 @@
     var r = minimize(vars.length, ones, dcs);
     var cubes = r.cover.map(function (c) { return { mask: c.mask, value: c.value }; });
     var eq = { name: name, vars: vars, ones: ones, dcs: dcs, cubes: cubes,
-               expr: exprOf(cubes, vars), kmap: kmapUrl(vars, ones, dcs), onehot: false };
+               expr: exprOf(cubes, vars), kmap: kmapUrl(vars, ones, dcs), onehot: false,
+               exact: r.exact !== false };
     for (var key in extra) eq[key] = extra[key];
     return eq;
   }
@@ -1697,7 +1636,7 @@
   $('fsm-seq').addEventListener('input', syncUrl);
   $('fsm-link').addEventListener('click', function () {
     syncUrl();
-    if (navigator.clipboard) navigator.clipboard.writeText(location.href).then(function () { toast('Copied link'); }, function () {});
+    p14mCopy(location.href).then(function (ok) { toast(ok ? 'Copied link' : 'Could not copy the link. Copy it from the address bar.'); });
   });
 
   function joinList(a) { return a.length === 1 ? a[0] : a.slice(0, -1).join(', ') + ' and ' + a[a.length - 1]; }
@@ -2377,6 +2316,7 @@
         var dcText = eq.dcs.length > 40 ? eq.dcs.length + ' don\'t-cares' : 'd(' + eq.dcs.join(', ') + ')';
         meta = '&Sigma;m(' + (eq.ones.join(', ') || '') + ')' + (eq.dcs.length ? ' + ' + dcText : '');
         if (!eq.ones.length) meta = 'No minterms' + (eq.dcs.length ? ', ' + dcText : '');
+        if (eq.exact === false) meta += '. Correct, but may not be minimal: the search for a minimum stopped at its step limit.';
       }
       var link = eq.kmap ? '<a class="btn-t" href="' + esc(eq.kmap) + '" aria-label="Open ' + esc(eq.name) + ' in the K-map generator">Open in K-map</a>' : '';
       return '<li class="fsm-eq"><div class="fsm-eq-main"><div class="fsm-eq-expr">' + esc(eq.name) + ' = ' + esc(eq.expr) + '</div>' +
@@ -2403,7 +2343,7 @@
     if (!lastDesign) return;
     var L = eqLines(lastDesign);
     var text = L.ff.concat(L.out).map(function (eq) { return eq.name + ' = ' + eq.expr; }).join('\n');
-    if (navigator.clipboard) navigator.clipboard.writeText(text).then(function () { toast('Equations copied'); });
+    p14mCopy(text).then(function (ok) { toast(ok ? 'Equations copied' : 'Could not copy the equations. Select them and copy by hand.'); });
   });
 
   // ── Simulation ──

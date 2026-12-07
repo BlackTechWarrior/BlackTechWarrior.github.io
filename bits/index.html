@@ -213,8 +213,9 @@
           <li>Enter expressions like <code>(A &gt;&gt; 4) &amp; 0xF</code> and press Enter to evaluate. Numbers work on their own too: <code>255 + 1</code> or <code>0xFF &amp; 0x0F</code>.</li>
           <li><strong>Number literals</strong> work in decimal (<code>255</code>), hex (<code>0xFF</code>), binary (<code>0b11111111</code>), and octal (<code>0o377</code>).</li>
           <li><strong>Equality:</strong> <code>==</code> and <code>!=</code> compare two expressions and return 1 (true) or 0 (false), e.g. <code>A &amp; 1 == 0</code>.</li>
-          <li><strong>Functions:</strong> <code>rol(val, n)</code> and <code>ror(val, n)</code> for bitwise rotate left/right. <code>popcount(val)</code> counts set bits, <code>clz(val)</code> counts leading zeros, <code>ctz(val)</code> counts trailing zeros.</li>
-          <li><strong>Shift operators use JS semantics:</strong> <code>&gt;&gt;</code> is arithmetic right shift (sign-extending), <code>&gt;&gt;&gt;</code> is logical right shift (zero-filling). This matters for negative values.</li>
+          <li><strong>Functions:</strong> <code>rol(val, n)</code> and <code>ror(val, n)</code> for bitwise rotate left/right. <code>popcount(val)</code> counts set bits, <code>clz(val)</code> counts leading zeros, <code>ctz(val)</code> counts trailing zeros. <code>udiv(a, b)</code> and <code>urem(a, b)</code> divide reading both operands as unsigned.</li>
+          <li><strong>Division:</strong> <code>/</code> and <code>%</code> read both operands as signed (two&rsquo;s complement) and truncate toward zero, like C on signed integers. The remainder takes the sign of the dividend. In 8-bit, <code>255 / 2</code> is <code>-1 / 2</code> = 0; use <code>udiv(255, 2)</code> for 127.</li>
+          <li><strong>Shifts:</strong> <code>&lt;&lt;</code> and <code>&gt;&gt;&gt;</code> fill with zeros, <code>&gt;&gt;</code> copies the sign bit (arithmetic shift). The count is read as unsigned and is not reduced: a count equal to the bit width or more gives 0, or all copies of the sign bit for <code>&gt;&gt;</code>. JavaScript would take the count mod 32, and C leaves it undefined.</li>
           <li><strong>Operator precedence</strong> (low to high): <code>== !=</code>, then <code>|</code>, <code>^</code>, <code>&amp;</code>, shifts <code>&lt;&lt; &gt;&gt; &gt;&gt;&gt;</code>, <code>+ -</code>, <code>* / %</code>, unary <code>~ -</code>, then functions. Use parentheses to override.</li>
           <li><strong>Chain mode:</strong> toggle it on to pipe results between expressions. Use <code>$</code> to reference the previous step's result, e.g. <code>A &gt;&gt; 4</code> then <code>$ &amp; 0xF</code>.</li>
           <li>Arrow keys <strong>Up/Down</strong> in the expression input to cycle through history. Press <strong>Escape</strong> to clear.</li>
@@ -264,7 +265,7 @@
               <tr><th>XOR</th><td><code>^</code></td></tr>
               <tr><th>OR</th><td><code>|</code></td></tr>
               <tr><th>Equality</th><td><code>==</code> <code>!=</code></td></tr>
-              <tr><th>Functions</th><td><code>rol(v,n)</code> <code>ror(v,n)</code> <code>popcount(v)</code> <code>clz(v)</code> <code>ctz(v)</code></td></tr>
+              <tr><th>Functions</th><td><code>rol(v,n)</code> <code>ror(v,n)</code> <code>popcount(v)</code> <code>clz(v)</code> <code>ctz(v)</code> <code>udiv(a,b)</code> <code>urem(a,b)</code></td></tr>
               <tr><th>Literals</th><td><code>255</code> <code>0xFF</code> <code>0b11111111</code> <code>0o377</code></td></tr>
               <tr><th colspan="2" class="ref-note">Precedence, highest first: <code>~</code>, then <code>* / %</code>, <code>+ -</code>, shifts, <code>&amp;</code>, <code>^</code>, <code>|</code>, then <code>== !=</code>.</th></tr>
             </table>
@@ -354,9 +355,7 @@ function showToast(msg) {
 }
 
 function copyText(text, label) {
-  if (navigator.clipboard) {
-    navigator.clipboard.writeText(text).then(() => showToast('Copied ' + label + '!'));
-  }
+  p14mCopy(text).then(ok => showToast(ok ? 'Copied ' + label : 'Could not copy the ' + label + '. Select it and copy by hand.'));
 }
 
 function mask() {
@@ -552,6 +551,8 @@ function renderVarBank() {
       normalizeVarInput(this, parsed);
       renderVarBitsAndFormat(idx);
       renderTricks();
+      // Re-evaluate the current expression, as a bit click does
+      if (document.getElementById('exprInput').value.trim()) evaluate();
     });
     inp.addEventListener('focus', function() {
       activeVarIndex = parseInt(this.dataset.varIdx);
@@ -661,18 +662,21 @@ function tokenize(expr) {
         if (s[i+1] === 'x' || s[i+1] === 'X') {
           i += 2;
           while (i < s.length && /[0-9a-fA-F]/.test(s[i])) i++;
+          if (i === start + 2) throw new Error('"' + s.substring(start, i) + '" needs at least one hex digit after it, e.g. 0xFF');
           tokens.push({ type: TK.NUM, value: parseInt(s.substring(start, i), 16), raw: s.substring(start, i) });
           continue;
         }
         if (s[i+1] === 'b' || s[i+1] === 'B') {
           i += 2;
           while (i < s.length && (s[i] === '0' || s[i] === '1')) i++;
+          if (i === start + 2) throw new Error('"' + s.substring(start, i) + '" needs at least one binary digit after it, e.g. 0b1010');
           tokens.push({ type: TK.NUM, value: parseInt(s.substring(start + 2, i), 2), raw: s.substring(start, i) });
           continue;
         }
         if (s[i+1] === 'o' || s[i+1] === 'O') {
           i += 2;
           while (i < s.length && s[i] >= '0' && s[i] <= '7') i++;
+          if (i === start + 2) throw new Error('"' + s.substring(start, i) + '" needs at least one octal digit after it, e.g. 0o17');
           tokens.push({ type: TK.NUM, value: parseInt(s.substring(start + 2, i), 8), raw: s.substring(start, i) });
           continue;
         }
@@ -890,7 +894,9 @@ function evalAST(node, env) {
         ror:      { arity: 2, desc: 'rotate right' },
         popcount: { arity: 1, desc: 'population count' },
         clz:      { arity: 1, desc: 'count leading zeros' },
-        ctz:      { arity: 1, desc: 'count trailing zeros' }
+        ctz:      { arity: 1, desc: 'count trailing zeros' },
+        udiv:     { arity: 2, desc: 'unsigned division' },
+        urem:     { arity: 2, desc: 'unsigned remainder' }
       };
       let fn = builtins[n.name];
       if (!fn) throw new Error('Unknown function "' + n.name + '". Available: ' + Object.keys(builtins).join(', '));
@@ -904,6 +910,14 @@ function evalAST(node, env) {
         case 'popcount': result = popcount(args[0].value); break;
         case 'clz':      result = clz(args[0].value); break;
         case 'ctz':      result = ctz(args[0].value); break;
+        case 'udiv':
+        case 'urem': {
+          let ud = toUnsigned(args[1].value);
+          if (ud === 0) throw new Error('Division by zero');
+          let un = toUnsigned(args[0].value);
+          result = applyMask(n.name === 'udiv' ? Math.floor(un / ud) : un % ud);
+          break;
+        }
       }
       let exprStr = n.name + '(' + args.map(a => a.expr).join(', ') + ')';
       let operands = args.map(a => ({ expr: a.expr, value: a.value, fromStep: a.stepRef || null }));
@@ -948,12 +962,12 @@ function evalAST(node, env) {
           if (rightVal === 0) throw new Error('Division by zero');
           result = applyMask(Math.trunc(sl / sr));
           overflow = checkOverflow(Math.trunc(sl / sr), undefined);
-          desc = 'division';
+          desc = 'signed division, truncated toward zero';
           break;
         case '%':
           if (rightVal === 0) throw new Error('Division by zero');
           result = applyMask(sl % sr);
-          desc = 'modulo';
+          desc = 'signed remainder (sign of the dividend)';
           break;
         case '<<':
           result = count >= bitWidth ? 0 : applyMask(leftVal << count);
@@ -1046,6 +1060,8 @@ function evaluate() {
     }
 
     let tokens = tokenize(expr);
+    let maxU = Math.pow(2, bitWidth) - 1;
+    let truncated = tokens.filter(t => t.type === TK.NUM && t.value > maxU);
     let ast = parseExpr(tokens);
     let evalResult = evalAST(ast, env);
 
@@ -1084,6 +1100,9 @@ function evaluate() {
     html += '<button class="btn-copy" onclick="copyText(\'' + escHtml(fmtDec(rv)) + '\', \'result\')">Copy</button>';
     html += '</div>';
     html += '<div class="format-line">' + formatLine(rv, finalOverflow) + '</div>';
+    if (truncated.length) {
+      html += '<div class="format-line">' + truncated.map(t => escHtml(t.raw) + ' does not fit in ' + bitWidth + ' bits, so it is truncated to ' + escHtml(fmtHex(applyMask(t.value)))).join('. ') + '.' + (/<<|>>/.test(expr) ? ' A literal shift count is used as written.' : '') + '</div>';
+    }
     resultDiv.innerHTML = html;
 
     // Render hierarchical steps

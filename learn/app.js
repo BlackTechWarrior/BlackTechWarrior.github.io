@@ -262,9 +262,9 @@ const TOPICS = [
       problem: 'Multiple interrupt lines or request signals are active simultaneously. How does hardware instantly determine which one to service first?',
       howItWorks: 'A priority encoder has N input lines and outputs the binary index of the highest-priority active input (plus a "valid" bit indicating at least one input is active). Priority is fixed by position: input N\u22121 has highest priority, input 0 has lowest.<br><br>'
         + 'For example, an 8-to-3 priority encoder: if inputs 2, 5, and 7 are all active, the output is <code>111</code> (binary 7) because input 7 has the highest priority.<br><br>'
-        + '<strong>Implementation:</strong> can be built as a cascade of OR gates and simple logic. For an 8-input encoder, the critical path is just 3\u20134 gate delays regardless of which input is active.<br><br>'
+        + '<strong>Implementation:</strong> can be built as a cascade of OR gates and simple logic. For an 8-input encoder, the critical path is just 3\u20134 gate delays regardless of which input is active. As a tree, the depth grows as O(log N) with the number of inputs.<br><br>'
         + '<strong>Leading zero detection</strong> is a priority encoder in disguise: given a binary number, finding the position of the most significant 1 is exactly the same as finding the highest-priority active input. This is critical for floating-point normalization and variable-length shift operations.',
-      keyInsight: 'A priority encoder answers "which is the most important active signal?" in constant time: the hardware equivalent of finding the MSB.',
+      keyInsight: 'A priority encoder answers "which is the most important active signal?" in O(log N) gate depth for N inputs, whichever inputs are active: the hardware equivalent of finding the MSB.',
     },
     relatedTopics: ['logic-gates', 'barrel-shifter', 'ieee754'],
     order: 11,
@@ -305,7 +305,7 @@ const TOPICS = [
         + '\u2022 A&lt;B = \u00ACA \u00B7 B<br>'
         + '\u2022 A=B = A \u2299 B (XNOR)<br><br>'
         + '<strong>N-bit magnitude comparator:</strong> compares from the MSB down. At each bit position, if the bits differ, the comparison is decided: the number with a 1 in that position is greater. If the bits are equal, move to the next position. If all bits are equal, the numbers are equal.<br><br>'
-        + '<strong>Cascaded comparators:</strong> for wide operands, smaller comparators (e.g., 4-bit) can be cascaded. The high comparator\u2019s result takes priority; the low comparator\u2019s result is only used when the upper bits are equal. This is like carry propagation in adders: and the same acceleration techniques (lookahead, tree structures) apply.<br><br>'
+        + '<strong>Cascaded comparators:</strong> for wide operands, smaller comparators (e.g., 4-bit) can be cascaded. The high comparator\u2019s result takes priority; the low comparator\u2019s result is only used when the upper bits are equal. This is like carry propagation in adders, and the same acceleration techniques (lookahead, tree structures) apply.<br><br>'
         + '<strong>In practice:</strong> subtraction-based comparison (compute A\u2212B and check the sign/borrow) is often used since the ALU already has a subtractor. But dedicated comparator trees are faster when you only need the comparison result, not the difference.',
       keyInsight: 'Comparison is a cascaded decision from MSB to LSB: the first bit position where A and B differ determines the result. A ripple comparator has O(n) delay for n-bit numbers; tree-structured comparators reduce this to O(log n), the same speedup that CLA gives over RCA. Trading firms use these tree comparators in FPGA matching engines to check "does this order\u2019s price cross the spread?" in minimal clock cycles.',
     },
@@ -506,7 +506,7 @@ const TOPICS = [
       problem: 'Can you make any circuit arbitrarily fast? What are the limits?',
       howItWorks: 'Nearly every technique for reducing critical path delay adds hardware:<br><br>'
         + '\u2022 <strong>RCA \u2192 CLA:</strong> eliminates ripple delay by adding lookahead logic. Area goes from n FA to ~2.25n FA-eq, but delay drops from O(n) to O(log n).<br>'
-        + '\u2022 <strong>Carry Select:</strong> duplicates every block (one for carry=0, one for carry=1) and adds MUXes. ~2.5\u00D7 the area of RCA for \u221An delay.<br>'
+        + '\u2022 <strong>Carry Select:</strong> duplicates every block (one for carry=0, one for carry=1) and adds MUXes for ~2.5\u00D7 the area of RCA. With fixed k-bit blocks (the adders tool uses k = 4) the delay 2k + 2(\u2308n/k\u2309\u22121) is still linear in n, but with a quarter of the RCA slope: one MUX per block instead of one full adder per bit. Delay grows as \u221An only when the block size grows with \u221An.<br>'
         + '\u2022 <strong>Pipelining:</strong> adds N flip-flops per stage. More stages = higher throughput but more registers.<br>'
         + '\u2022 <strong>Tree vs Array multiplier:</strong> same FA count, but tree wiring is irregular and harder to lay out, consuming more routing area.<br><br>'
         + 'The fundamental reason: reducing delay means computing things in <em>parallel</em> instead of <em>sequentially</em>. Parallel computation requires duplicated or additional hardware.<br><br>'
@@ -579,7 +579,7 @@ const TOPICS = [
       keyInsight: 'Signed multiplication for free: two\u2019s complement just works because the recoding naturally handles the sign bit.',
       tradeoffs: {
         'Area': '2n FA-eq (same as S&A)',
-        'Delay': '2n\u00B2 gate delays (same worst case)',
+        'Delay': '2n\u00B2 gate delays signed, 2n(n+1) unsigned (one extra digit for the zero-extended multiplier)',
         bestWhen: 'Signed multiplication, or multipliers with long runs of 1s.',
       },
     },
@@ -620,7 +620,7 @@ const TOPICS = [
     tool: 'multipliers',
     content: {
       problem: 'How do you minimize reduction delay from n partial products to a final sum?',
-      howItWorks: 'Groups partial product bits in threes and compresses each group with a 3:2 counter (full adder): all groups in parallel. Each level reduces the row count by factor ~1.5. After \u2308log\u2081.\u2085(n)\u2309 levels, only 2 rows remain. A final carry-propagate adder (RCA or CLA) produces the product.',
+      howItWorks: 'Groups partial product bits in threes and compresses each group with a 3:2 counter (full adder): all groups in parallel. Each level turns every three rows into two, so the row count shrinks by about 1.5\u00D7 per level. The number of levels L follows the Dadda height sequence 2, 3, 4, 6, 9, 13, 19, 28, \u2026 (each term is \u230A1.5\u00D7 the previous\u230B): L is the number of terms below n. 8 rows take 4 levels and 16 rows take 6. A final carry-propagate adder (RCA or CLA) produces the product.',
       keyInsight: 'O(log n) reduction levels instead of O(n): but the irregular wiring makes layout harder than an array.',
       tradeoffs: {
         'Area': 'n\u00B2 FA-eq (same as array)',
@@ -670,7 +670,7 @@ const TOPICS = [
       keyInsight: 'Every carry is just a Boolean function of the inputs: C\u2081 = G\u2080 + P\u2080\u00B7C\u2080 can be computed in constant time, no ripple needed.',
       tradeoffs: {
         'Area': '~2.25n FA-eq',
-        'Delay': '4 + 2(\u2308log\u2084n\u2309\u22121) gate delays',
+        'Delay': '4\u2308log\u2084n\u2309 gate delays: 4 per lookahead level (16-bit: 8, 32-bit: 12)',
         bestWhen: 'Speed is critical and ~2\u00D7 area overhead is acceptable.',
       },
     },
@@ -923,8 +923,9 @@ function boothWidget(container) {
     html += `<option value="${b}" ${b === bits ? 'selected' : ''}>${b}-bit</option>`;
   }
   html += '</select>';
-  html += `<input class="booth-input" id="boothVal" value="${val}" placeholder="e.g. 11, 0xFF, 0b1010" type="text">`;
+  html += `<input class="booth-input" id="boothVal" value="${val}" placeholder="e.g. 11, -5, 0xFF, 0b1010" type="text" aria-label="Multiplier B, n-bit two\u2019s complement">`;
   html += '</div>';
+  html += '<div style="font-size:12px;color:var(--muted);margin:-2px 0 8px;">B is read as an n-bit two\u2019s complement (signed) number, as in the multipliers tool\u2019s signed mode.</div>';
   html += '<div id="boothOutput"></div>';
   container.innerHTML = html;
 
@@ -933,8 +934,11 @@ function boothWidget(container) {
   function updateOutput() {
     const clamped = val & ((1 << bits) - 1);
     const digits = encode(clamped, bits);
+    const signedVal = clamped >= (1 << (bits - 1)) ? clamped - (1 << bits) : clamped;
+    const isPattern = /^\s*-?0[xXbBoO]/.test(container.querySelector('#boothVal').value);
+    const wrapped = !isPattern && signedVal !== val;
 
-    let h = '<div style="margin-bottom:6px;font-size:12px;color:var(--muted);">Binary:</div>';
+    let h = `<div style="margin-bottom:6px;font-size:12px;color:var(--muted);">B = ${signedVal} as ${bits}-bit signed${wrapped ? ` (${val} does not fit in ${bits}-bit signed, so it wraps to this pattern)` : ''}. Binary:</div>`;
     h += '<div class="booth-bits" style="overflow-x:auto;">';
     for (let i = bits - 1; i >= 0; i--) {
       h += `<div class="booth-bit">${(clamped >>> i) & 1}</div>`;
@@ -975,12 +979,14 @@ function boothWidget(container) {
 
     // Booth efficiency note
     const nonZero = digits.filter(d => d !== 0).length;
+    // Signed shift-and-add does one operation per 1 bit: an add for b0..b(n-2), a subtract for the sign bit
     const onesInBinary = clamped.toString(2).split('').filter(c => c === '1').length;
     h += '<div class="booth-result-row" style="color:var(--muted);font-size:11px;margin-top:4px;">';
+    h += `Signed shift-and-add does one operation per 1 bit (the sign bit is a subtract): ${onesInBinary} op${onesInBinary !== 1 ? 's' : ''}. `;
     if (nonZero < onesInBinary) {
-      h += `Booth wins: ${nonZero} op${nonZero !== 1 ? 's' : ''} vs ${onesInBinary} with standard binary. Ideal when bits have long runs of 1s (e.g. 0b0111110), since Booth collapses each run into just a subtract and an add.`;
+      h += `Booth wins: ${nonZero} op${nonZero !== 1 ? 's' : ''} vs ${onesInBinary}. Ideal when bits have long runs of 1s (e.g. 0b0111110), since Booth collapses each run into just a subtract and an add.`;
     } else if (nonZero > onesInBinary) {
-      h += `Booth hurts: ${nonZero} ops vs ${onesInBinary} with standard binary. Alternating bit patterns (e.g. 0b01010101) break Booth\u2019s advantage: every transition creates an operation instead of collapsing runs.`;
+      h += `Booth hurts: ${nonZero} ops vs ${onesInBinary}. Alternating bit patterns (e.g. 0b01010101) break Booth\u2019s advantage: every transition creates an operation instead of collapsing runs.`;
     } else {
       h += `Neutral: ${nonZero} ops either way. Booth shines on long runs of 1s; it loses on alternating 0/1 patterns.`;
     }
@@ -1110,10 +1116,14 @@ function fixedPointWidget(container) {
     const maxDecimal = maxVal / scale;
     const minDecimal = minVal / scale;
 
-    let clamped = Math.max(minDecimal, Math.min(maxDecimal, decimal));
-    let raw = Math.round(clamped * scale);
-    if (raw > maxVal) raw = maxVal;
-    if (raw < minVal) raw = minVal;
+    // Round to nearest, ties to even (scaling by 2^f is exact, so ties are exact .5s)
+    const x = decimal * scale;
+    const fl = Math.floor(x);
+    const d = x - fl;
+    let raw = d < 0.5 ? fl : d > 0.5 ? fl + 1 : (fl % 2 === 0 ? fl : fl + 1);
+    let saturated = false;
+    if (raw > maxVal) { raw = maxVal; saturated = true; }
+    if (raw < minVal) { raw = minVal; saturated = true; }
     const actual = raw / scale;
 
     const unsigned = raw < 0 ? raw + (1 << totalBits) : raw;
@@ -1130,7 +1140,8 @@ function fixedPointWidget(container) {
     h += '<div class="fp-info">';
     h += `<strong>Q${intBits}.${fracBits}</strong>: ${intBits} integer bits, ${fracBits} fractional bits (${totalBits} bits total)<br>`;
     h += `Stored integer ${raw}, so the value is ${raw} / 2<sup>${fracBits}</sup> = <strong>${actual}</strong>`;
-    if (actual !== clamped || actual !== decimal) h += ` (input ${decimal} quantized)`;
+    if (saturated) h += ` (input ${decimal} is out of range, so it saturates to the ${raw === maxVal ? 'maximum' : 'minimum'})`;
+    else if (actual !== decimal) h += ` (input ${decimal} rounded to the nearest step, ties to even)`;
     h += `<br>Range: [${minDecimal}, ${maxDecimal}], resolution: ${(1/scale).toFixed(fracBits <= 8 ? fracBits : 8)}`;
     h += '</div>';
 
@@ -1277,7 +1288,10 @@ function ieeeWidget(container) {
     // Interpretation
     h += '<div class="ieee-info">';
     h += `<span style="color:var(--error);">Sign:</span> ${sign} (${sign ? 'negative' : 'positive'})<br>`;
-    h += `<span style="color:var(--d1);">Exponent:</span> ${exp} (biased) = ${exp - 127} (actual)<br>`;
+    const expActual = exp === 0
+      ? (mant === 0 ? 'zero, no exponent applies' : '\u2212126 (actual, subnormal: field 0 uses 1 \u2212 127)')
+      : exp === 255 ? 'special (infinity or NaN)' : `${exp - 127} (actual)`;
+    h += `<span style="color:var(--d1);">Exponent:</span> ${exp} (biased) = ${expActual}<br>`;
     h += `<span style="color:var(--success);">Mantissa:</span> 0x${mant.toString(16).toUpperCase().padStart(6, '0')} = ${mant} / 2<sup>23</sup><br>`;
 
     if (exp === 0 && mant === 0) {
@@ -1336,6 +1350,10 @@ function comparatorWidget(container) {
     }
 
     let h = '';
+    // Unsigned n-bit comparator: say so when an input does not fit
+    [['A', valA, a], ['B', valB, b]].forEach(([nm, v, m]) => {
+      if (v !== m) h += '<div style="font-size:12px;color:var(--warn);margin-bottom:6px;">' + nm + ' = ' + v + ' does not fit in ' + bits + ' unsigned bits (0 to ' + mask + '), so the comparator sees its low ' + bits + ' bits: ' + m + '.</div>';
+    });
 
     // Render A bits
     h += '<div style="font-size:12px;color:var(--muted);margin-bottom:2px;">A = ' + a + ':</div>';

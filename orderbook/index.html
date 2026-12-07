@@ -341,7 +341,7 @@
       <p><strong>The book</strong> shows all resting buy orders (bids, green) and sell orders (asks, red) for a fictional instrument. Asks are on top, bids on bottom, with the spread in the middle. Each row shows the price, total quantity and number of orders at that level, cumulative depth, and a depth bar.</p>
       <p><strong>Place orders</strong> using the entry panel. Choose Buy/Sell, Limit/Market, set a price (for limit orders) and quantity, then submit. Click any price level in the book to auto-fill the price input.</p>
       <p><strong>Limit orders</strong> rest in the book if they don't cross the spread. If they do cross (buy price &ge; best ask, or sell price &le; best bid), they match against resting orders at each level using FIFO (first in, first out) priority.</p>
-      <p><strong>Market orders</strong> fill immediately at the best available price(s), walking through levels if needed. If there's no liquidity on the other side, the order is rejected.</p>
+      <p><strong>Market orders</strong> fill immediately at the best available price(s), walking through levels if needed. A market order never rests: if the other side runs out part way, the unfilled remainder is cancelled, and if there is nothing to fill against at all, the order is rejected.</p>
       <p><strong>Step mode</strong> is the teaching feature. Turn it on, then submit an order or load a scenario. Each step of the matching algorithm is shown one at a time; press "Next step" or the space bar to advance. Watch how the engine checks prices, fills quantities, and handles partial fills.</p>
       <p><strong>Scenarios</strong> preset the book and queue specific orders to demonstrate interesting behaviors. Each auto-enables step mode so you can walk through what happens.</p>
       <p><strong>Reset</strong> generates a fresh random book. The shape, depth, spread width, and order distribution will be different each time.</p>
@@ -684,7 +684,10 @@ function matchOrder(order) {
 
   // Market order with no liquidity
   if (isMarket && order.remaining > 0) {
-    steps.push({ type: 'REJECT', text: `No liquidity on the other side: ${order.remaining} unfilled, order rejected`, orderId: order.id });
+    const rejText = order.filled > 0
+      ? `${order.filled} filled, remaining ${order.remaining} cancelled: no more liquidity on the other side`
+      : `No liquidity on the other side: order rejected, ${order.remaining} unfilled`;
+    steps.push({ type: 'REJECT', text: rejText, orderId: order.id });
     order.status = 'cancelled';
   }
 
@@ -944,8 +947,8 @@ function loadScenario(name) {
       }
       render();
       pendingSteps = [
-        { type: 'INFO', text: 'Setup: a wide spread, with the best bid at 99.90 and the best ask at 100.10 (a 0.20 gap). Three aggressive orders are queued.' },
-        { type: 'INFO', text: 'Watch how each crossing limit order narrows the spread. A buy priced at or above the ask fills right away, which closes the gap between buyers and sellers.' },
+        { type: 'INFO', text: 'Setup: a wide spread, with the best bid at 99.90 and the best ask at 100.10 (a 0.20 gap). Three limit orders are queued: buy 30 at 100.08, sell 25 at 99.92, buy 50 at 100.12.' },
+        { type: 'INFO', text: 'Watch the spread close. The buy at 100.08 is below the ask, so it does not cross: it rests inside the spread as the new best bid, and the spread drops to 0.02. The sell at 99.92 is below that new bid, so it crosses and fills at the resting price, 100.08. The buy at 100.12 is above the ask, so it crosses and fills from 100.10 up.' },
       ];
       currentStepIndex = 0;
       showStepUI();
@@ -1012,7 +1015,7 @@ function loadScenario(name) {
       }
       render();
       pendingSteps = [
-        { type: 'INFO', text: 'Setup: an iceberg order at 100.00 with only 50 visible and 500 in total hidden behind it. Three market buys of 50 each are queued.' },
+        { type: 'INFO', text: 'Setup: an iceberg sell of 500 at 100.00. Only 50 shows on the book; the other 450 is hidden in reserve. Three market buys of 50 each are queued.' },
         { type: 'INFO', text: 'Watch the ask at 100.00 get filled and then refill. The visible quantity replenishes from the hidden reserve after each fill. This is how large players hide their true size.' },
       ];
       currentStepIndex = 0;
@@ -1065,10 +1068,11 @@ function loadScenario(name) {
           o.status = 'new'; addToBook(o);
         }
       }
-      // Thin asks: 4 levels, small quantities, single orders
-      for (let i = 0; i < 4; i++) {
+      // Thin asks: 5 levels, small quantities, single orders. 14-21 each keeps the
+      // total at 70 or more, so the market buy of 50 walks levels without emptying the side
+      for (let i = 0; i < 5; i++) {
         const price = round2(100.00 + i * 0.01);
-        const qty = 8 + Math.floor(Math.random() * 12);
+        const qty = 14 + Math.floor(Math.random() * 8);
         const o = createOrder('sell', 'limit', price, qty);
         o.status = 'new'; addToBook(o);
       }
@@ -1079,7 +1083,7 @@ function loadScenario(name) {
       const ratio = (bidVol / Math.max(askVol, 1)).toFixed(1);
       pendingSteps = [
         { type: 'INFO', text: `Book imbalance: ${bidVol} total bid volume vs ${askVol} total ask volume (${ratio}:1 ratio). Heavy bids signal strong buyer pressure.` },
-        { type: 'INFO', text: `With thin asks, even a moderate buy order will eat through multiple levels, pushing the price up. This is how imbalance predicts short-term price direction.` },
+        { type: 'INFO', text: `With thin asks, even a moderate order like the queued market buy of 50 eats through several levels, pushing the price up. This is how imbalance predicts short-term price direction.` },
       ];
       currentStepIndex = 0;
       showStepUI();
@@ -1238,13 +1242,28 @@ function setType(type) {
 }
 
 function submitOrder() {
-  const qty = parseInt(document.getElementById('ob-qty').value);
-  if (!qty || qty < 1) { showToast('Enter a quantity of 1 or more'); return; }
+  // Quantity is a whole number of units; price is whole cents (tick 0.01), parsed
+  // from the text so nothing is rounded silently
+  const qtyStr = document.getElementById('ob-qty').value.trim();
+  if (!/^\d+$/.test(qtyStr) || parseInt(qtyStr, 10) < 1) {
+    showToast(qtyStr === '' ? 'Enter a quantity of 1 or more.' : `Quantity ${qtyStr} is not a whole number. Enter 1 or more, like 50.`);
+    return;
+  }
+  const qty = parseInt(qtyStr, 10);
 
   let price = null;
   if (currentType === 'limit') {
-    price = round2(parseFloat(document.getElementById('ob-price').value));
-    if (!(price > 0)) { showToast('Enter a price of 0.01 or more'); return; }
+    const priceStr = document.getElementById('ob-price').value.trim();
+    const pm = /^(\d*)(?:\.(\d{1,2}))?$/.exec(priceStr);
+    if (!pm) {
+      showToast(/^\d*\.\d{3,}$/.test(priceStr)
+        ? `Price ${priceStr} is between ticks. Prices move in steps of 0.01: enter at most two decimals.`
+        : 'Enter a price of 0.01 or more, like 100.05.');
+      return;
+    }
+    const cents = parseInt(pm[1] || '0', 10) * 100 + parseInt((pm[2] || '0').padEnd(2, '0'), 10);
+    if (cents < 1) { showToast('Enter a price of 0.01 or more, like 100.05.'); return; }
+    price = cents / 100;
   }
 
   // Finish a match that is mid-step before starting another
@@ -1445,9 +1464,7 @@ function copyLearnPrompt() {
    - Partial fills: A big resting limit order getting filled piece by piece. How does the remaining quantity stay in the book?
    - Book imbalance: One side has far more volume than the other (e.g. heavy bids, thin asks). What does this imbalance signal about buyer/seller pressure, and why does it predict short-term price movement?
 4. Use simple analogies where possible. Think of it like explaining to someone who understands basic buying/selling but has never seen a trading screen.`;
-  if (navigator.clipboard) {
-    navigator.clipboard.writeText(prompt).then(() => showToast('Prompt copied. Paste it into any AI chat.'));
-  }
+  p14mCopy(prompt).then(ok => showToast(ok ? 'Prompt copied. Paste it into any AI chat.' : 'Could not copy the prompt. Your browser blocked clipboard access.'));
 }
 
 /* ── Toast ── */

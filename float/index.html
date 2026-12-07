@@ -773,13 +773,29 @@ function parseBinaryInput(s) {
   const fracStr = m[4] || '';
   const exp     = m[5] ? parseInt(m[5], 10) : 0;
 
-  // Route via a string of bits for precision: build integer part and fractional part.
-  const intVal  = parseInt(intStr, 2);
-  let fracVal = 0;
-  for (let i = 0; i < fracStr.length; i++) {
-    if (fracStr[i] === '1') fracVal += Math.pow(2, -(i + 1));
+  // Exact: the digits are an integer N times 2^e2. Keep the 53 significant bits a
+  // double holds (fewer when subnormal) and round to nearest, ties to even.
+  const N = BigInt('0b' + intStr + fracStr);
+  if (N === 0n) return sgn < 0 ? -0 : 0;
+  const e2 = exp - fracStr.length;
+  const L = N.toString(2).length;
+  const E = L - 1 + e2;                       // exponent of the leading 1
+  const q = Math.max(E - 52, -1074);          // weight of the last bit kept
+  const shift = q - e2;                       // low bits to drop
+  let kept;
+  if (shift <= 0) {
+    kept = N << BigInt(-shift);
+  } else if (shift > L + 1) {
+    kept = 0n;                                // below half of the smallest step
+  } else {
+    const sh = BigInt(shift);
+    kept = N >> sh;
+    const rem = N & ((1n << sh) - 1n);
+    const half = 1n << (sh - 1n);
+    if (rem > half || (rem === half && (kept & 1n) === 1n)) kept += 1n;
   }
-  return sgn * (intVal + fracVal) * Math.pow(2, exp);
+  if (kept === 0n) return sgn < 0 ? -0 : 0;
+  return sgn * Number(kept) * Math.pow(2, q);   // exact unless it overflows to infinity
 }
 
 function parseHexInput(s, width) {
@@ -814,11 +830,14 @@ function formatValue(v, width) {
   if (Object.is(v, -0)) return '−0';
   if (v === 0) return '+0';
 
-  // Use toPrecision with format-specific digit targets.
-  const digits = width === 16 ? 5 : width === 32 ? 9 : 17;
+  // Half precision shows the exact decimal value of the stored bits (at most 21
+  // significant digits); single and double use enough digits to round-trip.
+  const digits = width === 16 ? 24 : width === 32 ? 9 : 17;
   let s = v.toPrecision(digits);
-  // Trim insignificant trailing zeros past the decimal point (unless scientific)
-  if (!s.includes('e') && s.includes('.')) {
+  // Trim insignificant trailing zeros past the decimal point (half: in scientific too)
+  if (s.includes('e')) {
+    if (width === 16) s = s.replace(/\.?0+e/, 'e');
+  } else if (s.includes('.')) {
     s = s.replace(/0+$/, '').replace(/\.$/, '');
   }
   // Unicode minus for negatives
@@ -1145,7 +1164,7 @@ function wireCard(card) {
     });
   }
   // copy buttons
-  card.querySelectorAll('.btn-copy').forEach(btn => {
+  card.querySelectorAll('.btn-copy[data-copy-target]').forEach(btn => {
     btn.addEventListener('click', () => {
       const target = btn.dataset.copyTarget;
       const [kind, ww] = target.split('-');
@@ -1153,7 +1172,7 @@ function wireCard(card) {
       const text = kind === 'hex'
         ? hexString(bits, parseInt(ww, 10))
         : binString(bits, parseInt(ww, 10));
-      navigator.clipboard.writeText(text).then(() => showToast('Copied'));
+      p14mCopy(text).then(ok => showToast(ok ? 'Copied' : 'Could not copy. Select the value and copy by hand.'));
     });
   });
 }
