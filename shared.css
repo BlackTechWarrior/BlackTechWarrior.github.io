@@ -1931,7 +1931,15 @@ body[data-quiz="build"] .tool-layout:has(> .tool-controls[data-quiz-hide~="build
   /* Folded: PM on top, the button under it and exactly as wide */
   body.nav-docked .nav-head { display: grid; width: max-content; margin: 0 auto; gap: var(--s-3); padding: 0; }
   body.nav-docked .app-nav .nav-head .wordmark { padding: var(--s-1) 0 0; }
-  body.nav-docked .nav-dock { width: auto; height: 36px; margin-top: 0; border: 1px solid var(--border); color: var(--ink-2); }
+  /* Folded: the sidebar icon itself stretches to PM's width (the column is as wide as PM), drawn in CSS
+     so its stroke matches the 20px icon's instead of thickening as the SVG scales */
+  body.nav-docked .nav-dock { position: relative; width: auto; height: 42px; margin-top: 0; border-radius: 0; color: var(--ink-2); overflow: visible; }
+  @media (hover: hover) { body.nav-docked .nav-dock:hover { background: none; color: var(--accent-ink); } }
+  body.nav-docked .nav-dock svg { display: none; }
+  /* the same icon at PM's width: rect 192 x 160, rounding 8, divider 56 in from the left, all scaled together */
+  body.nav-docked .nav-dock::before { content: ""; position: absolute; left: 0; right: 0; top: 50%; aspect-ratio: 192 / 160; transform: translateY(-50%);
+    box-sizing: border-box; border: 1.5px solid currentColor; border-radius: 2px;
+    background: linear-gradient(to right, transparent calc(100% * 56 / 192 - 2.25px), currentColor 0, currentColor calc(100% * 56 / 192 - 0.75px), transparent 0); }
   /* Folding and unfolding: the contents fade out, the width moves, then they fade back in (see initDock) */
   .app-nav > * { transition: opacity 140ms var(--ease-out); }
   body.nav-fading .app-nav > * { opacity: 0; }
