@@ -1813,3 +1813,74 @@ body.nav-open .masthead::after { opacity: 0; }
   .app-nav .nav-foot .theme-switch { margin: 0; order: 1; }
   .app-nav .nav-foot::after { content: ""; flex-basis: 100%; order: 1; }
 }
+
+/* Taps: no grey browser flash over the whole hit box; controls show their own pressed state */
+button, a, summary, label { -webkit-tap-highlight-color: transparent; }
+
+/* Site links switch: only the label and the track, not the row's width; the focus ring sits on the track */
+.site-switch:focus-visible { outline: none; }
+.site-switch:focus-visible .site-switch-track { outline: 2px solid var(--accent-ink); outline-offset: 3px; }
+@media (max-width: 1023px) {
+  .app-nav .nav-foot > .site-switch { flex: 0 0 auto; margin-right: auto; }
+}
+
+/* Segmented controls: labels stay on one line; a "New" mark inside a segment is a dot, not a word */
+.mode-btn { white-space: nowrap; }
+.mode-btn > .new-pill {
+  width: 7px; height: 7px; padding: 0; margin: 0 0 0 6px;
+  overflow: hidden; color: transparent; font-size: 0; vertical-align: middle;
+  background: var(--accent);
+}
+
+/* A chip beside a primary button takes the primary's height and type size */
+:is(div, p):has(> .btn-go) > .btn-t { min-height: 44px; font-size: 0.9375rem; padding-left: var(--s-5); padding-right: var(--s-5); }
+
+/* Operator reference: folded away until asked for */
+details.ref-section > summary {
+  display: inline-flex; align-items: center; gap: 6px;
+  min-height: 32px; cursor: pointer; list-style: none;
+  color: var(--ink-2); font-size: 0.875rem; font-weight: 500;
+}
+details.ref-section > summary::-webkit-details-marker { display: none; }
+details.ref-section > summary::after {
+  content: ""; width: 7px; height: 7px; margin-left: 2px;
+  border-right: 1.5px solid currentColor; border-bottom: 1.5px solid currentColor;
+  transform: translateY(-2px) rotate(45deg); transition: transform var(--dur-quick) var(--ease-out);
+}
+details.ref-section[open] > summary::after { transform: translateY(1px) rotate(-135deg); }
+@media (hover: hover) { details.ref-section > summary:hover { color: var(--ink); } }
+details.ref-section[open] > summary { margin-bottom: var(--s-2); }
+
+/* Quiz focus: while a quiz runs, the cards it doesn't need step aside.
+   body[data-quiz] names the quiz; [data-quiz-hide] lists the quizzes an element hides for. */
+body[data-quiz="sprint"] [data-quiz-hide~="sprint"],
+body[data-quiz="target"] [data-quiz-hide~="target"],
+body[data-quiz="practice"] [data-quiz-hide~="practice"],
+body[data-quiz="rounds"] [data-quiz-hide~="rounds"],
+body[data-quiz="build"] [data-quiz-hide~="build"] { display: none !important; }
+body[data-quiz="sprint"] .tool-layout:has(> .tool-controls[data-quiz-hide~="sprint"]),
+body[data-quiz="target"] .tool-layout:has(> .tool-controls[data-quiz-hide~="target"]),
+body[data-quiz="practice"] .tool-layout:has(> .tool-controls[data-quiz-hide~="practice"]),
+body[data-quiz="build"] .tool-layout:has(> .tool-controls[data-quiz-hide~="build"]) { grid-template-columns: minmax(0, 1fr); max-width: 760px; }
+
+/* One-time note pointing at a control (lib/site.js initThemeTip) */
+.coach {
+  position: fixed; z-index: 1000;
+  max-width: min(260px, calc(100vw - 24px));
+  padding: 10px 14px;
+  border-radius: 12px;
+  background: var(--ink); color: var(--bg);
+  font-family: var(--font-sans); font-size: 0.875rem; line-height: 1.4;
+  box-shadow: 0 6px 24px rgba(0,0,0,.18);
+  pointer-events: none;
+  animation: coach-in var(--dur-quick, 160ms) var(--ease-out, ease-out);
+}
+.coach::before {
+  content: ""; position: absolute; left: var(--arrow-x, 24px);
+  width: 12px; height: 12px; margin-left: -6px;
+  background: inherit; transform: rotate(45deg); border-radius: 2px;
+}
+.coach-below::before { top: -5px; }
+.coach-above::before { bottom: -5px; }
+@keyframes coach-in { from { opacity: 0; transform: translateY(4px); } to { opacity: 1; transform: none; } }
+@media (prefers-reduced-motion: reduce) { .coach { animation: none; } }

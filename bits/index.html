@@ -68,7 +68,8 @@
 
     /* ── Target practice ── */
     .target-line { margin: 0 0 var(--s-3); font-size: 0.9375rem; color: var(--ink-2); display: flex; flex-wrap: wrap; align-items: baseline; gap: var(--s-1) var(--s-3); }
-    .target-line[hidden] { display: none; }
+    .target-line[hidden], .target-done[hidden] { display: none; }
+    .target-done { margin: 0 0 var(--s-3); }
     .target-line b { font-family: var(--font-mono); color: var(--ink); font-weight: 600; }
     .target-line .right { color: var(--success); }
     .var-head { display: flex; align-items: baseline; justify-content: space-between; gap: var(--s-2) var(--s-3); flex-wrap: wrap; margin-bottom: var(--s-3); }
@@ -258,7 +259,7 @@
     </details>
 
     <div class="tool-layout">
-      <div class="tool-controls">
+      <div class="tool-controls" data-quiz-hide="sprint target">
         <div class="section" id="varControls">
           <span class="lbl" id="widthLabel">Bit width</span>
           <div class="var-controls">
@@ -286,7 +287,7 @@
           <span id="chainHint" class="chain-hint" style="display:none;">Use <code>$</code> for the previous result</span>
           <div id="chainPipeline"></div>
           <div id="exprError" class="err" style="display:none;"></div>
-          <div class="ref-section">
+          <details class="ref-section"><summary>Operators</summary>
             <table class="ref-table" aria-label="Operator reference">
               <tr><th>NOT</th><td><code>~</code></td></tr>
               <tr><th>Multiply</th><td><code>*</code> <code>/</code> <code>%</code></td></tr>
@@ -300,21 +301,22 @@
               <tr><th>Literals</th><td><code>255</code> <code>0xFF</code> <code>0b11111111</code> <code>0o377</code></td></tr>
               <tr><th colspan="2" class="ref-note">Precedence, highest first: <code>~</code>, then <code>* / %</code>, <code>+ -</code>, shifts, <code>&amp;</code>, <code>^</code>, <code>|</code>, then <code>== !=</code>.</th></tr>
             </table>
-          </div>
+          </details>
         </div>
       </div>
 
       <div class="tool-results">
-        <div class="section" id="varSection">
+        <div class="section" id="varSection" data-quiz-hide="sprint">
           <div class="var-head">
             <div class="result-label">Variables <span class="lbl-hint">(click a bit to flip it)</span></div>
             <button class="btn-t" type="button" id="targetBtn" data-new-until="2027-01-31">Target practice</button>
           </div>
           <p class="target-line" id="targetLine" hidden></p>
+          <p class="target-done" id="targetDoneRow" hidden><button class="btn-t" type="button" id="targetDone">Done</button></p>
           <div id="varBank"></div>
         </div>
 
-        <div class="section" id="evalSection">
+        <div class="section" id="evalSection" data-quiz-hide="sprint target">
           <p class="eval-empty" id="evalEmpty">Enter an expression to see its value and every step of the evaluation.</p>
           <div id="exprResult"></div>
           <div id="exprSteps"></div>
@@ -324,11 +326,11 @@
           </div>
         </div>
 
-        <div class="section" id="tricksSection">
+        <div class="section" id="tricksSection" data-quiz-hide="sprint target">
           <div class="result-label" style="margin-top:0;">Bit tricks <span class="lbl-hint" id="tricksActiveVar">(applied to A)</span></div>
           <div id="tricksBody"></div>
         </div>
-        <div class="section" id="sprintSection" aria-labelledby="sprintTitle">
+        <div class="section" id="sprintSection" aria-labelledby="sprintTitle" data-quiz-hide="target">
           <div class="sprint-head">
             <h2 class="result-label" id="sprintTitle" data-new-until="2027-01-31">Bit sprint</h2>
             <span class="sprint-clock" id="sprintClock" aria-live="off"></span>
@@ -1550,7 +1552,17 @@ function newQuestion() {
   sprint.q = { text: t.k ? t.text.replace(/k\b/, String(k)) : t.text, expr, x, answer: evalWith(expr, x) };
 }
 
+// A running quiz hides the cards it doesn't need (see body[data-quiz] in shared.css)
+function setQuiz(name, card) {
+  if (name) document.body.dataset.quiz = name; else delete document.body.dataset.quiz;
+  if (card) {
+    const r = card.getBoundingClientRect();
+    if (r.top < 0 || r.top > innerHeight * 0.6) card.scrollIntoView({ block: 'start', behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth' });
+  }
+}
+
 function startSprint() {
+  setQuiz('sprint', document.getElementById('sprintSection'));
   sprint.running = true; sprint.done = false;
   sprint.score = 0; sprint.streak = 0; sprint.bestStreak = 0; sprint.last = null;
   sprint.end = Date.now() + 60000;
@@ -1575,6 +1587,7 @@ function stopSprint(finished) {
   clearInterval(sprint.timer);
   if (!sprint.running) return;
   sprint.running = false;
+  setQuiz(null);
   sprint.done = finished;
   document.getElementById('sprintClock').textContent = '';
   if (finished) {
@@ -1617,7 +1630,7 @@ function renderSprint() {
         (sprint.wasBest ? ', a new best at ' + bitWidth + ' bits.' : '. Best at ' + bitWidth + ' bits: ' + best + '.') +
         (sprint.bestStreak > 1 ? ' Longest streak ' + sprint.bestStreak + '.' : '') + '</p>';
     } else {
-      html += '<p class="sprint-intro">60 seconds of bit tricks on ' + bitWidth + '-bit values. Answer in decimal, 0x or 0b.' +
+      html += '<p class="sprint-intro">You get 60 seconds. Each question shows a ' + bitWidth + '-bit value X and one bit trick, like clearing its lowest 1 bit. Type the result as a number (decimal, 0x or 0b).' +
         (best ? ' Your best at ' + bitWidth + ' bits: ' + best + '.' : '') + '</p>';
     }
     html += '<button class="btn-t" type="button" id="sprintStart">' + (sprint.done ? 'Run it again' : 'Start the sprint') + '</button>';
@@ -1633,7 +1646,8 @@ function renderSprint() {
     html += '<p class="sprint-task">' + escHtml(q.text) + ': <code>' + escHtml(q.expr) + '</code></p>';
     html += '<div class="sprint-answer"><label class="sr-only" for="sprintAnswer">Answer</label>' +
       '<input class="inp" id="sprintAnswer" autocomplete="off" spellcheck="false" inputmode="text">' +
-      '<button class="btn-t" type="button" id="sprintSkip">Skip</button></div>';
+      '<button class="btn-t" type="button" id="sprintSkip">Skip</button>' +
+      '<button class="btn-t" type="button" id="sprintStop">Stop</button></div>';
     html += '<p class="sprint-score"><span>Right <b>' + sprint.score + '</b></span><span>Streak <b>' + sprint.streak + '</b></span>' +
       (best ? '<span>Best <b>' + best + '</b></span>' : '') + '</p>';
   }
@@ -1647,6 +1661,8 @@ function renderSprint() {
   });
   const sk = document.getElementById('sprintSkip');
   if (sk) sk.addEventListener('click', () => answerSprint(true));
+  const sp = document.getElementById('sprintStop');
+  if (sp) sp.addEventListener('click', () => { stopSprint(false); renderSprint(); });
 }
 
 /* ═══════════════════════ Target practice ═══════════════════════ */
@@ -1660,9 +1676,10 @@ function startTarget() {
   do { v = applyMask(Math.floor(Math.random() * Math.pow(2, bitWidth))); } while (toUnsigned(v) === toUnsigned(a.value));
   target.on = true; target.value = v; target.start = a.value; target.flips = 0; target.typed = false; target.matched = false;
   target.asHex = Math.random() < 0.4;
+  setQuiz('target', document.getElementById('varSection'));
   renderTarget();
 }
-function endTarget() { target.on = false; renderTarget(); }
+function endTarget() { if (target.on) setQuiz(null); target.on = false; renderTarget(); }
 
 function afterVarChange(idx, how) {
   if (!target.on || target.matched || idx !== 0) return;
@@ -1674,6 +1691,7 @@ function afterVarChange(idx, how) {
 function renderTarget() {
   const line = document.getElementById('targetLine');
   const btn = document.getElementById('targetBtn');
+  document.getElementById('targetDoneRow').hidden = !target.on;
   if (!target.on) { line.hidden = true; btn.firstChild.textContent = 'Target practice'; return; }
   const name = variables[0].name;
   const shown = target.asHex ? fmtHex(target.value) : String(toUnsigned(target.value));
@@ -1692,6 +1710,7 @@ function renderTarget() {
 }
 
 document.getElementById('targetBtn').addEventListener('click', startTarget);
+document.getElementById('targetDone').addEventListener('click', endTarget);
 
 /* ═══════════════════════ Init ═══════════════════════ */
 

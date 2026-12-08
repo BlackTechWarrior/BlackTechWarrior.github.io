@@ -451,13 +451,13 @@
       <p><strong>Decode</strong> a hex bit pattern: switch to the <code>Decode</code> tab, choose a width, and paste the bits (<code>0x40490FDB</code>, spaces and underscores are ok).</p>
       <p><strong>Click a bit</strong> in any result card to flip it. The formula and decoded value update live. The hex field in each card is editable too, a third way to drive the same view.</p>
       <p><strong>Why bias?</strong> The exponent is stored biased so the bit pattern can be compared as an unsigned integer for ordering. For an exponent field of <code>k</code> bits, bias = <code>2<sup>k&minus;1</sup> &minus; 1</code>: <code>15</code> for half (5 exponent bits), <code>127</code> for single (8), <code>1023</code> for double (11). Half is 1 sign, 5 exponent and 10 mantissa bits; single is 1, 8 and 23; double is 1, 11 and 52.</p>
-      <p><strong>Exponent rounds</strong> ask ten questions about real values: the stored exponent field, or the gap to the next float as a power of two. <strong>Bit build</strong> names a value; flip bits in the 16-bit card until it reads that value.</p>
+      <p id="how-quiz"><strong>Exponent quiz</strong>: ten questions. Each shows a number and asks one of two things: what its exponent bits store (the real exponent plus the bias), or how far it is to the next number the format can hold, written as a power of two. <strong>Build a float</strong>: you get a number; click bits in the 16-bit card until the card shows it. Fewer clicks is better.</p>
       <p><strong>Categories:</strong> <em>Normal</em> numbers have an implicit leading <code>1</code>. When the exponent field is all zeros, you get <em>subnormals</em> (implicit leading <code>0</code>, smallest non-zero magnitudes) or <em>&plusmn;0</em>. When the exponent field is all ones, you get <em>&plusmn;&infin;</em> (mantissa zero) or <em>NaN</em> (mantissa non-zero).</p>
     </div>
   </details>
 
   <div class="tool-layout">
-  <div class="tool-controls">
+  <div class="tool-controls" data-quiz-hide="build">
   <!-- ── Mode tabs ──────────────────────────────────────────── -->
   <div class="fp-mode-row">
     <div class="mode-selector" role="tablist">
@@ -553,12 +553,12 @@
     <div class="fp-empty">Enter a value and press <strong>Convert</strong>.</div>
   </div>
   <p class="fp-magic" id="fp-magic" hidden></p>
-  <section class="section fp-practice" aria-labelledby="fp-rounds-h">
-    <h2 class="result-label" id="fp-rounds-h" data-new-until="2027-01-31">Exponent rounds</h2>
+  <section class="section fp-practice" aria-labelledby="fp-rounds-h" id="fp-rounds-card" data-quiz-hide="build">
+    <h2 class="result-label" id="fp-rounds-h" data-new-until="2027-01-31">Exponent quiz</h2>
     <div id="fp-rounds"></div>
   </section>
-  <section class="section fp-practice" aria-labelledby="fp-build-h">
-    <h2 class="result-label" id="fp-build-h" data-new-until="2027-01-31">Bit build</h2>
+  <section class="section fp-practice" aria-labelledby="fp-build-h" id="fp-build-card" data-quiz-hide="rounds">
+    <h2 class="result-label" id="fp-build-h" data-new-until="2027-01-31">Build a float</h2>
     <div id="fp-build"></div>
   </section>
   </div><!-- /tool-results -->
@@ -1356,7 +1356,10 @@ function roundsWhy(q) {
   return base + '. ' + q.fmt.name + ' keeps ' + q.fmt.mantBits + ' fraction bits, so the gap is 2<sup>' + num(q.E) + ' − ' + q.fmt.mantBits + '</sup> = 2<sup>' + num(q.answer) + '</sup>.';
 }
 
+function setQuiz(name) { if (name) document.body.dataset.quiz = name; else delete document.body.dataset.quiz; }
+
 function renderRounds() {
+  setQuiz(rounds.started && !rounds.done ? 'rounds' : (document.body.dataset.quiz === 'rounds' ? null : document.body.dataset.quiz));
   const host = document.getElementById('fp-rounds');
   const best = roundsBest();
   let html = '';
@@ -1364,7 +1367,7 @@ function renderRounds() {
     if (rounds.done) {
       html += '<p class="fp-q-verdict ' + (rounds.score >= 8 ? 'right' : '') + '">' + rounds.score + ' of ' + ROUND_LEN + ' right.' + (best ? ' Best streak ' + best + '.' : '') + '</p>';
     } else {
-      html += '<p class="fp-q-text">Ten questions: the stored exponent field of a value, or the gap to the next float as a power of two.' + (best ? ' Your best streak: ' + best + '.' : '') + '</p>';
+      html += '<p class="fp-q-text">Ten questions. Each shows a number, like 12.5, and asks either what its exponent bits store or how far it is to the next float.' + (best ? ' Your best streak: ' + best + '.' : '') + '</p>';
     }
     html += '<div class="fp-q-btns"><button class="btn-t" type="button" id="fp-rounds-start">' + (rounds.done ? 'Play ten more' : 'Start a round') + '</button></div>';
   } else {
@@ -1381,7 +1384,8 @@ function renderRounds() {
       : '<p class="fp-q-text">Single precision: the gap from this value to the next larger float is 2 to the what?</p>';
     html += '<div class="fp-q-answer"><label class="sr-only" for="fp-q-in">Answer</label><input class="inp" id="fp-q-in" inputmode="numeric" autocomplete="off" spellcheck="false">' +
       '<button class="btn-t" type="button" id="fp-q-check">Check</button>' +
-      '<button class="btn-t" type="button" id="fp-q-show">Show in the converter</button></div>';
+      '<button class="btn-t" type="button" id="fp-q-show">Show in the converter</button>' +
+      '<button class="btn-t" type="button" id="fp-q-stop">Stop</button></div>';
   }
   host.innerHTML = html;
   const st = document.getElementById('fp-rounds-start');
@@ -1408,6 +1412,7 @@ function renderRounds() {
       } else document.getElementById('fp-q-in').focus();
     };
     document.getElementById('fp-q-check').addEventListener('click', check);
+    document.getElementById('fp-q-stop').addEventListener('click', () => { rounds.started = false; rounds.last = null; renderRounds(); });
     inp.addEventListener('keydown', e => { if (e.key === 'Enter') { e.preventDefault(); e.stopPropagation(); check(); } });
     document.getElementById('fp-q-show').addEventListener('click', () => {
       // Peeking ends the streak: the converter shows the answer
@@ -1445,16 +1450,20 @@ function renderBuild() {
   const host = document.getElementById('fp-build');
   let html = '';
   if (!build.on) {
-    html += '<p class="fp-build-line">Get a target value, then flip bits in the 16-bit card until it reads that value.</p>';
+    html += '<p class="fp-build-line">You get a number. Click bits in the 16-bit card until the card shows it.</p>';
   } else {
     const fewest = popcountBig(build.bits);
     html += '<p class="fp-build-line">Build <b>' + num(build.v) + '</b> in the 16-bit card, starting from 0. Flips ' + build.flips + '.';
     if (build.done) html += ' <span class="right">Built in ' + build.flips + ' flip' + (build.flips === 1 ? '' : 's') + (build.flips === fewest ? ', the fewest possible.' : '; the fewest is ' + fewest + '.') + '</span>';
     html += '</p>';
   }
-  html += '<div class="fp-q-btns"><button class="btn-t" type="button" id="fp-build-go">' + (build.on && !build.done ? 'New target' : build.done ? 'Next target' : 'Get a target') + '</button></div>';
+  html += '<div class="fp-q-btns"><button class="btn-t" type="button" id="fp-build-go">' + (build.on && !build.done ? 'New number' : build.done ? 'Next number' : 'Give me a number') + '</button>' +
+    (build.on ? '<button class="btn-t" type="button" id="fp-build-end">Done</button>' : '') + '</div>';
   host.innerHTML = html;
+  setQuiz(build.on ? 'build' : (document.body.dataset.quiz === 'build' ? null : document.body.dataset.quiz));
   document.getElementById('fp-build-go').addEventListener('click', startBuild);
+  const end = document.getElementById('fp-build-end');
+  if (end) end.addEventListener('click', () => { build.on = false; build.done = false; renderBuild(); });
 }
 
 // Called after a card's bits change: the build check and one famous pattern

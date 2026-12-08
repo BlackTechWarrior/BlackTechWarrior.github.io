@@ -363,7 +363,7 @@
     </details>
 
     <div class="tool-layout">
-    <div class="tool-controls">
+    <div class="tool-controls" data-quiz-hide="practice">
     <!-- Input Section -->
     <div class="section workbench">
       <div class="input-row">
@@ -417,7 +417,7 @@
 
       <div id="errorBox" class="err" style="display: none;"></div>
 
-      <div class="ref-section" id="refSection">
+      <details class="ref-section" id="refSection"><summary>Operators</summary>
         <table class="ref-table" aria-label="Operator reference">
           <tr><th>NOT</th><td><code>'</code> <code>~</code> <code>!</code> <code>¬</code> <code>not</code></td></tr>
           <tr><th>AND</th><td><code>.</code> <code>*</code> <code>&amp;</code> <code>∧</code> <code>and</code> <code>AB</code></td></tr>
@@ -428,7 +428,7 @@
           <tr><th>NOR</th><td><code>#</code> <code>nor</code></td></tr>
           <tr><th colspan="2" class="ref-note">Precedence: NOT, then AND and NAND, then XOR and XNOR, then OR and NOR. Parentheses override.</th></tr>
         </table>
-      </div>
+      </details>
     </div>
 
     </div>
@@ -960,7 +960,7 @@ function setInputMode(mode) {
   maxtermsInputRow.style.display = mode === 'maxterms' ? 'block' : 'none';
 
   // Show/hide operator reference (only relevant for expression mode)
-  refSection.style.display = mode === 'expression' ? 'block' : 'none';
+  refSection.hidden = mode !== 'expression';
 }
 
 function parseTermList(input, maxVal, termType) {
@@ -2632,7 +2632,7 @@ function newPuzzle() {
   dcInput.value = dcs.join(', ');
   practice.done = false;
   practice.missed = false;
-  practice.start = Date.now();
+  practice.start = Date.now();   // the clock counts from here only when the timer is on
   pInput.value = '';
   pResult.innerHTML = '';
   clearInterval(practice.timer);
@@ -2647,6 +2647,7 @@ function setPractice(on) {
   practiceBtn.classList.toggle('on', on);
   practiceBtn.setAttribute('aria-pressed', on ? 'true' : 'false');
   practicePanel.hidden = !on;
+  if (on) document.body.dataset.quiz = 'practice'; else delete document.body.dataset.quiz;
   if (on) { newPuzzle(); pInput.focus({ preventScroll: true }); }
   else { clearInterval(practice.timer); render(); }
 }
@@ -2741,6 +2742,7 @@ document.getElementById('pReveal').addEventListener('click', () => {
 });
 document.getElementById('pTimerBtn').addEventListener('click', () => {
   practice.timed = !practice.timed;
+  if (practice.timed && !practice.done) practice.start = Date.now();   // timing starts at the click, not when the map was drawn
   practiceStats();
   tick();
 });

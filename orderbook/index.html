@@ -262,7 +262,10 @@
     .ob-scenario-grid + .btn-t { margin-top: var(--s-3); }
 
     /* ── Bottom panels ── */
-    .ob-bottom { display: grid; grid-template-columns: 1fr 1fr; gap: var(--s-4); margin: 0; }
+    .ob-bottom { display: grid; grid-template-columns: minmax(0, 1fr); gap: var(--s-4); margin: 0; }
+    .ob-log-head { display: flex; align-items: center; justify-content: space-between; gap: var(--s-2) var(--s-3); flex-wrap: wrap; margin-bottom: var(--s-3); }
+    .ob-log-head .ob-card-title { margin: 0; }
+    .ob-log-head .mode-btn { min-height: 34px; }
     /* Narrow cards scroll the log sideways instead of clipping columns */
     .ob-bottom > * { min-width: 0; overflow-x: auto; }
     .ob-orders-th, .ob-orders-list, .ob-trades-th, .ob-trades-list { min-width: max-content; }
@@ -413,18 +416,25 @@
   <!-- Bottom panels -->
   <div class="ob-bottom">
     <div class="ob-card">
-      <h2 class="ob-card-title">Trade history</h2>
+      <div class="ob-log-head">
+        <h2 class="ob-card-title" id="obLogTitle">Activity</h2>
+        <div class="mode-selector" role="tablist" aria-labelledby="obLogTitle">
+          <button class="mode-btn on" type="button" role="tab" id="obTabTrades" aria-selected="true" aria-controls="obPaneTrades">Trades</button>
+          <button class="mode-btn" type="button" role="tab" id="obTabOrders" aria-selected="false" aria-controls="obPaneOrders" tabindex="-1">Orders</button>
+        </div>
+      </div>
+      <div id="obPaneTrades" role="tabpanel" aria-labelledby="obTabTrades">
       <div class="ob-trades-th ob-th">
         <span>Time</span><span>Price</span><span>Qty</span><span>Side</span>
       </div>
       <div class="ob-trades-list" id="ob-trades"></div>
-    </div>
-    <div class="ob-card">
-      <h2 class="ob-card-title">Order log</h2>
+      </div>
+      <div id="obPaneOrders" role="tabpanel" aria-labelledby="obTabOrders" hidden>
       <div class="ob-orders-th ob-th">
         <span>ID</span><span>Side</span><span>Type</span><span>Price</span><span>Qty</span><span class="ob-col-filled">Filled</span><span class="ob-col-rem">Left</span><span>Status</span><span></span>
       </div>
       <div class="ob-orders-list" id="ob-orders"></div>
+      </div>
     </div>
   </div>
     </div>
@@ -1670,6 +1680,26 @@ function showToast(msg) {
 
 /* ── Init ── */
 document.addEventListener('DOMContentLoaded', function() {
+  // Trades / Orders tabs
+  (function () {
+    const tabs = [document.getElementById('obTabTrades'), document.getElementById('obTabOrders')];
+    function pick(t, focus) {
+      tabs.forEach(b => {
+        const on = b === t;
+        b.classList.toggle('on', on);
+        b.setAttribute('aria-selected', on ? 'true' : 'false');
+        b.tabIndex = on ? 0 : -1;
+        document.getElementById(b.getAttribute('aria-controls')).hidden = !on;
+      });
+      if (focus) t.focus();
+    }
+    tabs.forEach((b, i) => {
+      b.addEventListener('click', () => pick(b));
+      b.addEventListener('keydown', e => {
+        if (e.key === 'ArrowRight' || e.key === 'ArrowLeft') { e.preventDefault(); pick(tabs[1 - i], true); }
+      });
+    });
+  })();
   dock = p14mDock({ source: document.querySelector('.ob-book'), within: document.querySelector('.ob-bottom'), label: 'Top of book', render: renderDock });
   const pt = document.getElementById('ob-predict-toggle');
   try { pt.checked = localStorage.getItem('p14m.orderbook.predictOff') !== '1'; } catch (e) {}
