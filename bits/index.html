@@ -489,7 +489,7 @@ function fmtUnsigned(v) {
 function formatLine(v, overflow) {
   let s = toSigned(v);
   let u = toUnsigned(v);
-  let pair = (k, val) => '<span><span class="fk">' + k + '</span>' + val + '</span>';
+  let pair = (k, val) => '<span><span class="fk">' + k + '</span>' + (k === 'Bin' || k === 'Oct' ? val : '<span data-roll="' + k + '">' + val + '</span>') + '</span>';
   let decStr = pair('Dec', overflow && overflow.signedOverflow ? '<span class="overflow-val">' + escHtml(s.toString()) + '</span>' : escHtml(s.toString()));
   let unsStr = pair('Unsigned', overflow && overflow.unsignedOverflow ? '<span class="overflow-val">' + escHtml(u.toString()) + '</span>' : escHtml(u.toString()));
   let parts = [decStr, unsStr, pair('Hex', escHtml(fmtHex(v))), pair('Oct', escHtml(fmtOct(v))), pair('Bin', escHtml(fmtBin(v)))];

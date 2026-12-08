@@ -1237,7 +1237,7 @@ function updateCardContent(card, bits, skipHexField) {
   if (binField) binField.innerHTML = buildColoredBinary(bits, fmt);
 
   const valField = card.querySelector('[data-card-val="' + w + '"]');
-  if (valField) valField.textContent = formatValue(value, w);
+  if (valField) { valField.setAttribute('data-roll', 'v' + w); valField.textContent = formatValue(value, w); }
 
   // Category pill
   const pill = card.querySelector('[data-card-pill="' + w + '"]');

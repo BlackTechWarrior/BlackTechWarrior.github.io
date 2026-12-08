@@ -38,6 +38,10 @@
   <style>
     /* ── K-Map Specific ── */
 
+    /* Groups draw in, one loop at a time */
+    .km-draw .km-cell[style*="--gd"] { animation: km-draw 360ms var(--ease-out) both; animation-delay: calc(var(--gd) * 120ms); }
+    @keyframes km-draw { from { background: transparent; border-color: transparent; box-shadow: none; } }
+    @media (prefers-reduced-motion: reduce) { .km-draw .km-cell { animation: none !important; } }
     .km-tbl {
       border-collapse: collapse;
       margin: 0 auto;
@@ -2289,7 +2293,11 @@ function render() {
   const headHtml = html;
   html = '';
 
-  html += '<div style="overflow-x: auto; padding: 2px 0;"><table class="km-tbl" data-rove="kmap" data-rove-grid><thead><tr>';
+  // A new set of groups draws in one loop after another; redraws of the same groups stay still
+  const groupKey = showGroups ? JSON.stringify(cellGroupMap) : '';
+  const drawGroups = groupKey && groupKey !== lastGroupKey;
+  lastGroupKey = groupKey;
+  html += `<div style="overflow-x: auto; padding: 2px 0;"><table class="km-tbl${drawGroups ? ' km-draw' : ''}" data-rove="kmap" data-rove-grid><thead><tr>`;
   html += `<th class="km-hdr" style="border-bottom: 2px solid; border-right: 2px solid;">${kmap.rowVars.join('')} \\ ${kmap.colVars.join('')}</th>`;
   kmap.colCodes.forEach(cc => {
     html += `<th class="km-hdr" style="border-bottom: 2px solid;">${cc}</th>`;
@@ -2335,8 +2343,9 @@ function render() {
       const cls = val === 1 ? 'v1' : val === 'X' ? 'vx' : 'v0';
       const borderStyle = border ? `border: ${border};` : '';
 
+      const drawVar = showing ? `--gd:${gIdxs[0]};` : '';
       const roveAttr = practice.on ? '' : ` data-rove-item aria-label="${kmap.rowCodes[ri]} ${kmap.colCodes[ci]}: ${val}"`;
-      html += `<td class="km-cell ${cls}${practice.on ? '' : ' click'}${state.checkWrong.has(key) ? ' km-wrong' : ''}" data-r="${ri}" data-c="${ci}"${roveAttr}${extra2Attr}${extra1}${extra2Var}background: ${bg}; ${borderStyle}">
+      html += `<td class="km-cell ${cls}${practice.on ? '' : ' click'}${state.checkWrong.has(key) ? ' km-wrong' : ''}" data-r="${ri}" data-c="${ci}"${roveAttr}${extra2Attr}${extra1}${extra2Var}${drawVar}background: ${bg}; ${borderStyle}">
         <span>${val === 'X' ? 'X' : val}</span>
       </td>`;
     });
@@ -2590,6 +2599,7 @@ function render() {
 }
 
 let circuitToken = 0;
+let lastGroupKey = '';
 
 /* ────────── Group highlight: point at a term or a legend swatch to light its cells ────────── */
 let shownGroups = [];

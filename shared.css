@@ -1578,6 +1578,14 @@ body.mark-ready .mark-rest { transition: max-width var(--dur-smooth, 280ms) var(
 }
 @media (hover: hover) { .theme-switch button:hover { background: var(--hover); color: var(--ink); } }
 .theme-switch button[aria-pressed="true"] { background: var(--select); color: var(--ink); }
+/* A thumb slides between sun and moon instead of the highlight jumping */
+.theme-switch { position: relative; }
+.theme-switch::before { content: ""; position: absolute; top: 2px; left: 2px; width: 32px; height: 32px; border-radius: 999px;
+  background: var(--select); transition: transform var(--dur-smooth) var(--ease-out); }
+body.dark .theme-switch::before { transform: translateX(34px); }
+.theme-switch button { position: relative; }
+.theme-switch button[aria-pressed="true"] { background: transparent; }
+@media (prefers-reduced-motion: reduce) { .theme-switch::before { transition: none; } }
 .theme-switch svg { width: 18px; height: 18px; }
 .nav-foot .theme-switch { align-self: flex-start; margin: var(--s-3) 0 0 var(--s-4); }
 @media (max-width: 600px) {
@@ -1992,3 +2000,30 @@ body[data-quiz="build"] .tool-layout:has(> .tool-controls[data-quiz-hide~="build
   body.app * { -webkit-print-color-adjust: exact; print-color-adjust: exact; }   /* K-map group colours, bit fills */
 }
 h1[tabindex="-1"]:focus { outline: none; }
+
+/* Moving between pages: the menu and top bars hold still while the page content cross-fades, and the
+   amber marker beside the current tool slides to the new one. Browsers without view transitions just load. */
+@view-transition { navigation: auto; }
+.app-nav { view-transition-name: app-nav; }
+.top-bar { view-transition-name: top-bar; }
+.masthead { view-transition-name: masthead; }
+.nav-mark { view-transition-name: nav-mark; }
+::view-transition-old(root), ::view-transition-new(root) { animation-duration: 180ms; }
+::view-transition-group(nav-mark) { animation-duration: 320ms; animation-timing-function: var(--ease-out); }
+@media (prefers-reduced-motion: reduce) {
+  @view-transition { navigation: none; }
+  ::view-transition-group(*), ::view-transition-old(*), ::view-transition-new(*) { animation: none !important; }
+}
+.nav-item:has(.nav-mark) { justify-content: flex-start; }
+.nav-mark { display: inline-block; flex: none; width: 6px; height: 6px; margin-left: calc(5px - var(--s-2)); border-radius: 1.5px; background: var(--accent); transform: translateY(-1px); }   /* 5px from the name, as PM is from its dot */
+
+/* Rolling digits */
+.roll { display: inline-block; animation: roll-up 220ms var(--ease-out) both; }
+.roll-down { animation-name: roll-down; }
+@keyframes roll-up { from { transform: translateY(45%); opacity: 0; } }
+@keyframes roll-down { from { transform: translateY(-45%); opacity: 0; } }
+
+/* PM's dot acknowledges a copy */
+.wordmark-bit.blink { animation: bit-blink 700ms ease-out; }
+@keyframes bit-blink { 0%, 100% { opacity: 1; box-shadow: 0 0 0 0 transparent; } 20% { opacity: .25; } 45% { opacity: 1; box-shadow: 0 0 0 3px color-mix(in srgb, var(--accent) 35%, transparent); } }
+@media (prefers-reduced-motion: reduce) { .roll, .wordmark-bit.blink { animation: none; } }
