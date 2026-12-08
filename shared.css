@@ -1718,9 +1718,6 @@ body.room.nav-open .nav-scrim {
   .top-bar .wordmark { font-size: var(--fs-3xl); }
 }
 
-/* Tool menu: site links are off by default; the switch shows them */
-.nav-foot > a.nav-item { display: none; }
-body.show-site-links .nav-foot > a.nav-item { display: flex; }
 .site-switch {
   display: flex;
   align-items: center;
@@ -1826,10 +1823,9 @@ body.nav-open .masthead::after { opacity: 0; }
   .app-nav .nav-group-label { padding: var(--s-2) 0 0; }
   .app-nav > nav .nav-item { padding: 0; font-size: var(--fs-reading); min-height: 44px; }
   .app-nav .nav-foot { column-gap: var(--s-5); justify-content: flex-start; }
-  .app-nav .nav-foot > a.nav-item { padding: 0; flex-basis: auto; order: 2; }
-  .app-nav .nav-foot > .site-switch { padding-left: 0; padding-right: 0; flex: 1 0 auto; justify-content: flex-start; order: 0; }
-  .app-nav .nav-foot .theme-switch { margin: 0; order: 1; }
-  .app-nav .nav-foot::after { content: ""; flex-basis: 100%; order: 1; }
+  .app-nav .nav-foot { align-items: center; }
+  .app-nav .nav-foot > a.nav-item { padding: 0; flex-basis: auto; }
+  .app-nav .nav-foot .theme-switch { margin: 0 0 0 auto; }   /* links on the left, theme on the right of one row */
 }
 
 /* Taps: no grey browser flash over the whole hit box; controls show their own pressed state */
@@ -1838,9 +1834,6 @@ button, a, summary, label { -webkit-tap-highlight-color: transparent; }
 /* Site links switch: only the label and the track, not the row's width; the focus ring sits on the track */
 .site-switch:focus-visible { outline: none; }
 .site-switch:focus-visible .site-switch-track { outline: 2px solid var(--accent-ink); outline-offset: 3px; }
-@media (max-width: 1023px) {
-  .app-nav .nav-foot > .site-switch { flex: 0 0 auto; margin-right: auto; }
-}
 
 /* Segmented controls: labels stay on one line; a "New" mark inside a segment is a dot, not a word */
 .mode-btn { white-space: nowrap; }
