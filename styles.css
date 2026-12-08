@@ -93,6 +93,16 @@ body.view-src .length { margin: 0 0 var(--s-5); }
   .tools-hub .tool-group { display: grid; grid-template-columns: 10rem minmax(0, 1fr); column-gap: var(--s-6); align-items: start; }
   .tools-hub .tool-group h2 { margin: var(--s-3) 0 0; }
 }
+/* Each group's heading stays in view while its tools scroll past, under the sticky masthead, as Learn's
+   categories do. On phones it's a strip on the page ground; beside the list it simply holds its place. */
+.tools-hub .tool-group h2 {
+  position: sticky; top: var(--masthead-h, 56px); z-index: 1;
+  background: var(--bg); box-shadow: 0 0 0 100vmax var(--bg); clip-path: inset(0 -100vmax);
+  padding: var(--s-2) 0; margin-bottom: var(--s-1);
+}
+@media (min-width: 760px) {
+  .tools-hub .tool-group h2 { top: calc(var(--masthead-h, 64px) + var(--s-3)); box-shadow: none; clip-path: none; padding: 0; }
+}
 
 /* ── Project page ────────────────────────────────────────────── */
 .project h3 { margin: var(--s-5) 0 var(--s-2); }
