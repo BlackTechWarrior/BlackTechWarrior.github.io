@@ -344,7 +344,7 @@ strong, b { font-weight: 600; }
 .tool-results > .section:last-child, .tool-results > .panel:last-child { margin-bottom: 0; }
 @media (max-width: 960px) {
   .tool-layout { grid-template-columns: 1fr; }
-  .tool-controls { position: static; }
+  .tool-controls { position: static; max-height: none; overflow: visible; }
 }
 
 /* ── Site header ─────────────────────────────────────────────── */
@@ -1063,7 +1063,7 @@ body.app { padding: 0; }
   font-size: 0.9375rem;
   font-weight: 500;
 }
-.nav-toggle:hover { background: var(--hover); }
+@media (hover: hover) { .nav-toggle:hover { background: var(--hover); } }
 .nav-toggle-icon { width: 18px; height: 2px; background: currentColor; box-shadow: 0 -6px 0 currentColor, 0 6px 0 currentColor; border-radius: 1px; }
 
 /* ── Page head ───────────────────────────────────────────────── */
@@ -1089,6 +1089,8 @@ body.app { padding: 0; }
 @media (min-width: 961px) {
   .tool-layout { grid-template-columns: minmax(320px, 380px) minmax(0, 1fr); }
   .tool-controls { top: var(--s-5); max-height: calc(100vh - var(--s-7)); }
+  /* the column's own scrollbar sits in the gutter beside the cards, not over their corners */
+  .tool-controls { padding-right: 14px; margin-right: -14px; }
 }
 
 /* ── Fields ──────────────────────────────────────────────────── */
@@ -1566,7 +1568,7 @@ body.mark-ready .mark-rest { transition: max-width var(--dur-smooth, 280ms) var(
   cursor: pointer;
   transition: background var(--dur-quick) var(--ease-out), color var(--dur-quick) var(--ease-out);
 }
-.theme-switch button:hover { background: var(--hover); color: var(--ink); }
+@media (hover: hover) { .theme-switch button:hover { background: var(--hover); color: var(--ink); } }
 .theme-switch button[aria-pressed="true"] { background: var(--select); color: var(--ink); }
 .theme-switch svg { width: 18px; height: 18px; }
 .nav-foot .theme-switch { align-self: flex-start; margin: var(--s-3) 0 0 var(--s-4); }
@@ -1616,7 +1618,7 @@ body.mark-ready .mark-rest { transition: max-width var(--dur-smooth, 280ms) var(
   cursor: pointer;
   transition: background var(--dur-quick) var(--ease-out);
 }
-.menu-btn:hover { background: var(--hover); }
+@media (hover: hover) { .menu-btn:hover { background: var(--hover); } }
 .menu-btn svg { width: 24px; height: 24px; }
 .masthead-bar { flex-wrap: nowrap; min-height: 64px; padding: var(--s-2) 0; }
 @media (max-width: 600px) { .masthead-bar { min-height: 56px; padding: var(--s-1) 0; } }
@@ -1716,7 +1718,7 @@ body.show-site-links .nav-foot > a.nav-item { display: flex; }
   cursor: pointer;
   text-align: left;
 }
-.site-switch:hover { background: var(--hover); color: var(--ink); }
+@media (hover: hover) { .site-switch:hover { background: var(--hover); color: var(--ink); } }
 .site-switch-track {
   position: relative;
   flex-shrink: 0;
@@ -1754,7 +1756,7 @@ body.nav-open .masthead::after { opacity: 0; }
    Chrome and Safari get an inset track; Firefox (no track inset) gets a thin bar clipped by the radius. */
 @supports selector(::-webkit-scrollbar) {
   body *::-webkit-scrollbar { width: 10px; height: 10px; }
-  body *::-webkit-scrollbar-track { background: transparent; margin: 16px; }
+  body *::-webkit-scrollbar-track { background: transparent; margin: 24px; }
   body *::-webkit-scrollbar-thumb { background: var(--border-strong); background-clip: padding-box; border: 3px solid transparent; border-radius: 999px; }
   body *::-webkit-scrollbar-thumb:hover { background-color: var(--muted); }
   body *::-webkit-scrollbar-corner { background: transparent; }
@@ -1779,7 +1781,7 @@ body.nav-open .masthead::after { opacity: 0; }
   cursor: pointer;
   transition: background var(--dur-quick) var(--ease-out), color var(--dur-quick) var(--ease-out);
 }
-.icon-btn:hover { background: var(--hover); color: var(--ink); }
+@media (hover: hover) { .icon-btn:hover { background: var(--hover); color: var(--ink); } }
 .icon-btn[aria-pressed="true"] { background: var(--select); color: var(--ink); }
 .icon-btn svg { width: 22px; height: 22px; }
 .icon-btn + .sr-only + .menu-btn { margin-left: var(--s-1); }
@@ -1790,7 +1792,10 @@ body.nav-open .masthead::after { opacity: 0; }
 .blind:focus, .app-nav:focus { outline: none; }
 
 /* Phone tool menu: tool names in the serif, like the home menu; labels and controls stay sans */
+/* Tool menu, all widths: tool names in the serif; the current page is marked by colour, not a pill */
+.app-nav > nav .nav-item { font-family: var(--font-serif); font-size: 1.125rem; font-weight: 500; letter-spacing: -0.005em; color: var(--ink); background: none; }
+.app-nav > nav .nav-item[aria-current="page"] { background: none; color: var(--accent-ink); font-weight: 600; }
+@media (hover: hover) { .app-nav > nav .nav-item:hover { background: none; color: var(--accent-ink); } }
 @media (max-width: 1023px) {
-  .app-nav > nav .nav-item { font-family: var(--font-serif); font-size: 1.25rem; font-weight: 500; min-height: 44px; letter-spacing: -0.005em; }
-  .app-nav > nav .nav-item[aria-current="page"] { font-weight: 600; }
+  .app-nav > nav .nav-item { font-size: 1.25rem; min-height: 44px; }
 }
