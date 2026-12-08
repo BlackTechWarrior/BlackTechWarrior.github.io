@@ -40,6 +40,9 @@
     .var-controls { display: flex; align-items: center; gap: var(--s-3); flex-wrap: wrap; margin-bottom: var(--s-4); }
     .var-controls .mode-selector { margin-bottom: 0; }
     .var-row { padding: var(--s-4) 0; border-top: 1px solid var(--border-soft); }
+    /* Practice flips A only: the other variables step aside */
+    body[data-quiz="target"] #varBank .var-row:not(:first-child) { display: none; }
+    body[data-quiz="target"] #varBank .var-row:first-child { padding-bottom: 0; }
     .var-row:first-child { border-top: 0; padding-top: 0; }
     .var-row:last-child { padding-bottom: 0; }
     .var-top { display: flex; align-items: center; gap: var(--s-2); margin-bottom: var(--s-2); }
@@ -321,11 +324,11 @@
             <button class="btn-t" type="button" id="targetBtn">Practice</button>
           </div>
           <p class="target-line" id="targetLine" hidden></p>
+          <div id="varBank"></div>
           <div class="practice-more target-more" id="targetDoneRow" hidden>
             <button class="btn-t" type="button" id="targetNext">New question</button>
             <button class="btn-t" type="button" id="targetDone">Leave practice</button>
           </div>
-          <div id="varBank"></div>
         </div>
 
         <div class="section" id="evalSection" data-quiz-hide="sprint target">
@@ -1675,11 +1678,14 @@ let beforeTarget = null;
 function startTarget() {
   const a = variables[0];
   if (!target.on) beforeTarget = { name: a.name, value: a.value, width: bitWidth };
+  // Every question starts from a clear A (all zeros), like Build a float on the floating point page
+  a.value = applyMask(0);
   let v;
-  do { v = applyMask(Math.floor(Math.random() * Math.pow(2, bitWidth))); } while (toUnsigned(v) === toUnsigned(a.value));
+  do { v = applyMask(Math.floor(Math.random() * Math.pow(2, bitWidth))); } while (toUnsigned(v) === 0);
   target.on = true; target.value = v; target.start = a.value; target.flips = 0; target.typed = false; target.matched = false;
   target.asHex = Math.random() < 0.4;
   setQuiz('target', document.getElementById('varSection'));
+  renderVarBank(); renderTricks();
   renderTarget();
 }
 function endTarget() { if (target.on) setQuiz(null); target.on = false; renderTarget(); }
@@ -1700,7 +1706,7 @@ function renderTarget() {
   const name = variables[0].name;
   const shown = target.asHex ? fmtHex(target.value) : String(toUnsigned(target.value));
   const fewest = popcount(applyMask(toUnsigned(target.start) ^ toUnsigned(target.value)));
-  let html = '<span>Flip ' + escHtml(name) + '&rsquo;s bits until it equals <b>' + shown + '</b>.</span>';
+  let html = '<span>Flip ' + escHtml(name) + '&rsquo;s bits until it equals <b>' + shown + '</b>, starting from 0.</span>';
   if (target.matched) {
     html += target.typed
       ? '<span class="right">Matched (typed in).</span>'
