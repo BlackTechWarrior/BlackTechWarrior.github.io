@@ -2575,6 +2575,8 @@ const ICONS = (() => {
     share: svg('M176,160a39.89,39.89,0,0,0-28.62,12.09l-46.1-29.63a39.8,39.8,0,0,0,0-28.92l46.1-29.63a40,40,0,1,0-8.66-13.45l-46.1,29.63a40,40,0,1,0,0,55.82l46.1,29.63A40,40,0,1,0,176,160Zm0-128a24,24,0,1,1-24,24A24,24,0,0,1,176,32ZM64,152a24,24,0,1,1,24-24A24,24,0,0,1,64,152Zm112,72a24,24,0,1,1,24-24A24,24,0,0,1,176,224Z'),
     caret: svg('M213.66,101.66l-80,80a8,8,0,0,1-11.32,0l-80-80A8,8,0,0,1,53.66,90.34L128,164.69l74.34-74.35a8,8,0,0,1,11.32,11.32Z'),
     up: svg('M205.66,117.66a8,8,0,0,1-11.32,0L136,59.31V216a8,8,0,0,1-16,0V59.31L61.66,117.66a8,8,0,0,1-11.32-11.32l72-72a8,8,0,0,1,11.32,0l72,72A8,8,0,0,1,205.66,117.66Z'),
+    down: svg('M205.66,149.66l-72,72a8,8,0,0,1-11.32,0l-72-72a8,8,0,0,1,11.32-11.32L120,196.69V40a8,8,0,0,1,16,0V196.69l58.34-58.35a8,8,0,0,1,11.32,11.32Z'),
+    x: svg('M205.66,194.34a8,8,0,0,1-11.32,11.32L128,139.31,61.66,205.66a8,8,0,0,1-11.32-11.32L116.69,128,50.34,61.66A8,8,0,0,1,61.66,50.34L128,116.69l66.34-66.35a8,8,0,0,1,11.32,11.32L139.31,128Z'),
   };
 })();
 
@@ -2915,6 +2917,54 @@ if (typeof document !== 'undefined') {
     update();
   }
 
+  /* Where you stopped: the section at the top of the screen and how far into it, kept per article.
+     Coming back to an article from the top offers a jump back there; finishing it forgets the place. */
+  function initResume() {
+    const article = document.querySelector('.learn-article');
+    if (!article) return;
+    const key = 'p14m.read.' + location.pathname;
+    const marks = () => [...article.querySelectorAll('[id]')].filter(el => el.matches('.topic-section, .insight, h2[id], h3[id]'));
+    let saved = null;
+    try { saved = JSON.parse(localStorage.getItem(key) || 'null'); } catch (e) {}
+    let t = 0;
+    addEventListener('scroll', () => {
+      clearTimeout(t);
+      t = setTimeout(() => {
+        const r = article.getBoundingClientRect();
+        const end = r.bottom - innerHeight < 80;
+        try {
+          if (end) { localStorage.removeItem(key); return; }   // read to the end: nothing to come back to
+          if (scrollY < innerHeight * 0.6) return;
+          let at = null;
+          for (const el of marks()) { if (el.getBoundingClientRect().top <= 96) at = el; else break; }
+          if (at) localStorage.setItem(key, JSON.stringify({ id: at.id, off: Math.round(96 - at.getBoundingClientRect().top) }));
+        } catch (e) {}
+      }, 400);
+    }, { passive: true });
+    if (!saved || location.hash || scrollY > 40) return;
+    const target = document.getElementById(saved.id);
+    if (!target || target === marks()[0] && saved.off < innerHeight * 0.5) return;
+    const name = (target.querySelector('h2, h3, strong') || target).textContent.trim();
+    const bar = document.createElement('div');
+    bar.className = 'resume-read';
+    bar.setAttribute('role', 'region');
+    bar.setAttribute('aria-label', 'Continue reading');
+    bar.innerHTML = '<button type="button" class="resume-go">' + ICONS.down + '<span>Continue at <strong></strong></span></button>' +
+      '<button type="button" class="resume-x" aria-label="Dismiss" title="Dismiss">' + ICONS.x + '</button>';
+    bar.querySelector('strong').textContent = name;
+    document.body.appendChild(bar);
+    const close = () => { bar.classList.add('out'); setTimeout(() => bar.remove(), 200); removeEventListener('scroll', onScroll); };
+    const onScroll = () => { if (scrollY > innerHeight * 0.5) close(); };
+    addEventListener('scroll', onScroll, { passive: true });
+    bar.querySelector('.resume-x').addEventListener('click', close);
+    bar.querySelector('.resume-go').addEventListener('click', () => {
+      const smooth = !matchMedia('(prefers-reduced-motion: reduce)').matches;
+      removeEventListener('scroll', onScroll);
+      scrollTo({ top: target.getBoundingClientRect().top + scrollY - 96 + (saved.off || 0), behavior: smooth ? 'smooth' : 'auto' });
+      close();
+    });
+  }
+
   function route() {
     const hash = decodeURIComponent(location.hash.slice(1));
     if (document.getElementById('content')) {
@@ -2941,6 +2991,7 @@ if (typeof document !== 'undefined') {
     initShare();
     initTop();
     if (document.querySelector('.learn-topic')) initProgress();
+    initResume();
   }
   window.addEventListener('hashchange', route);
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', init);

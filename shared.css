@@ -203,7 +203,7 @@ body {
 
 /* ── Reset ───────────────────────────────────────────────────── */
 *, *::before, *::after { box-sizing: border-box; }
-html { -webkit-text-size-adjust: 100%; scroll-behavior: smooth; }
+html { -webkit-text-size-adjust: 100%; scroll-behavior: smooth; scrollbar-gutter: stable; }   /* locking scroll for a dialog or menu doesn't shift the page sideways */
 @media (prefers-reduced-motion: reduce) { html { scroll-behavior: auto; } }
 
 body {
@@ -1964,4 +1964,31 @@ body[data-quiz="build"] .tool-layout:has(> .tool-controls[data-quiz-hide~="build
 .to-top svg { width: 20px; height: 20px; }
 @media (hover: hover) { .to-top:hover { background: var(--hover); } }
 @media print { .to-top { display: none; } }
+
+/* Printing a tool or a Learn article: the work itself on white, without the menu, top bar, footer or controls */
+@media print {
+  @page { margin: 0.5in; }
+  body.app, body.app.dark {
+    --bg: #FFFFFF; --surface: #FFFFFF; --surface-2: #FFFFFF; --well: #F4F4F4; --hover: transparent;
+    --ink: #000000; --ink-2: #1A1A1A; --muted: #444444; --border: #BBBBBB; --border-soft: #DDDDDD;
+    background: #FFFFFF; color: #000000;
+  }
+  body.app .app-nav, body.app .top-bar, body.app .site-footer, body.app .skip-link, body.app .nav-scrim,
+  body.app dialog, body.app .btn-row, body.app .toggle-btns, body.app .btn-copy, body.app .copy-btn,
+  body.app .mode-selector, body.app .learn-rail, body.app .feedback-box, body.app .topic-actions, body.app .topic-btns,
+  body.app .learn-more, body.app [data-print="hide"] { display: none !important; }
+  body.app .app-main { margin: 0 !important; padding: 0 !important; width: auto !important; }
+  body.app .app-main > .container { max-width: none; padding: 0; margin: 0; }
+  body.app svg, body.app table, body.app .card { break-inside: avoid; }
+  body.app .section { padding: 8pt 0 !important; margin: 0 0 8pt !important; border: 0 !important; background: none !important; }
+  body.app details:not([open]) { display: none; }
+  /* inputs print as their values, not as empty-looking boxes */
+  body.app .inp, body.app input[type="text"] { border: 0 !important; padding: 0 !important; height: auto !important; min-height: 0 !important; background: none !important; box-shadow: none !important; }
+  body.app .input-row, body.app #inputContainer { margin: 0 !important; gap: 4pt 16pt !important; }
+  body.app ::placeholder { color: transparent !important; }
+  body.app .btn-go, body.app .btn-t, body.app #modeLabel { display: none !important; }
+  body.app .section, body.app .card { box-shadow: none !important; }
+  body.app a { color: inherit; }
+  body.app * { -webkit-print-color-adjust: exact; print-color-adjust: exact; }   /* K-map group colours, bit fills */
+}
 h1[tabindex="-1"]:focus { outline: none; }

@@ -447,7 +447,7 @@
       <div class="ca-access-row" id="ca-access-row">
         <div class="ca-addr-field">
           <label class="lbl" for="ca-addr">Address</label>
-          <input type="text" id="ca-addr" placeholder="0 to 255, 0x or 0b" autocomplete="off" spellcheck="false">
+          <input type="text" id="ca-addr" data-literal data-step data-min="0" data-max="255" placeholder="0 to 255, 0x or 0b" autocomplete="off" spellcheck="false">
         </div>
         <div class="ca-access-btns">
           <button class="btn-go ca-access-btn" onclick="doAccess()">Access address</button>

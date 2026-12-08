@@ -1684,6 +1684,60 @@ function generate() {
   }
 }
 
+// Undo: everything that defines the map, put back as it was
+function snapMap() {
+  const b = {
+    vars: varInput.value, mode: state.inputMode, expr: exprInput.value,
+    m: mintermsInput.value, max: maxtermsInput.value, dc: dcInput.value,
+    manual: state.manualMode, overrides: JSON.stringify(state.manualOverrides || {}),
+  };
+  return () => {
+    varInput.value = b.vars; exprInput.value = b.expr;
+    mintermsInput.value = b.m; maxtermsInput.value = b.max; dcInput.value = b.dc;
+    setInputMode(b.mode);
+    generate();
+    state.manualMode = b.manual;
+    state.manualOverrides = JSON.parse(b.overrides);
+    render();
+  };
+}
+
+// Paste textbook notation into any of the map's fields: F(A,B,C) = Σm(1,3,5) + d(2,6), m(1,3) + dc(4),
+// ΠM(0,2) + D(6), sum(1,3), \sum m(1,3). It fills the variables, minterms or maxterms, and don't-cares.
+function parseTermNotation(text) {
+  const t = text.replace(/\\(sum|prod)/g, '$1').replace(/\s+/g, ' ').trim();
+  const fn = /^(?:\w+\s*\(([^)]*)\)\s*=\s*)?/.exec(t);
+  const rest = t.slice(fn[0].length);
+  const main = /^(Σ|∑|sum|Π|∏|prod)?\s*(m|M)?\s*\(([\d,\s\-]*)\)\s*(?:\+\s*(?:d|dc|D|DC|X)\s*\(([\d,\s\-]*)\))?\s*$/.exec(rest);
+  if (!main || (!main[1] && !main[2])) return null;
+  const maxterms = /^(Π|∏|prod)$/.test(main[1] || '') || (!main[1] && main[2] === 'M');
+  const vars = fn[1] ? fn[1].split(',').map(v => v.trim()).filter(Boolean) : null;
+  return { maxterms, terms: main[3].trim(), dc: (main[4] || '').trim(), vars };
+}
+[varInput, exprInput, mintermsInput, maxtermsInput, dcInput].forEach(el => el.addEventListener('paste', (e) => {
+  const text = (e.clipboardData || window.clipboardData).getData('text');
+  const p = parseTermNotation(text);
+  if (!p) return;
+  e.preventDefault();
+  P14M.history.push(snapMap());
+  if (practice.on) { beforePractice = null; setPractice(false); }
+  const nums = (p.terms + ',' + p.dc).match(/\d+/g) || [];
+  const top = nums.length ? Math.max(...nums.map(Number)) : 0;
+  let names = varInput.value.split(',').map(v => v.trim()).filter(Boolean);
+  if (p.vars) names = p.vars;
+  else {
+    let need = Math.max(2, names.length);
+    while ((1 << need) <= top && need < 6) need++;
+    if (need !== names.length) names = 'ABCDEF'.slice(0, need).split('');
+  }
+  varInput.value = names.join(', ');
+  setInputMode(p.maxterms ? 'maxterms' : 'minterms');
+  (p.maxterms ? maxtermsInput : mintermsInput).value = p.terms;
+  dcInput.value = p.dc;
+  exprInput.value = '';
+  generate();
+}));
+
 function handleCellClick(r, c) {
   const effectiveResult = getEffectiveResult();
   if (!effectiveResult?.kmap) return;
@@ -1698,6 +1752,7 @@ function handleCellClick(r, c) {
   );
 
   if (ttIdx >= 0) {
+    P14M.history.push(snapMap());
     const cur = state.manualOverrides[ttIdx] !== undefined ? state.manualOverrides[ttIdx] : effectiveResult.truthTable[ttIdx].result;
     const next = cur === 0 ? 1 : cur === 1 ? "X" : 0;
     if (next === state.result.truthTable[ttIdx].result) delete state.manualOverrides[ttIdx];

@@ -420,3 +420,24 @@ h1[tabindex="-1"]:focus { outline: none; }
 @media (hover: hover) { .learn-more:hover { color: var(--accent-ink); } }
 .learn-more:focus-visible { outline: 2px solid var(--accent-ink); outline-offset: 4px; border-radius: 4px; }
 @media (prefers-reduced-motion: reduce) { .learn-more svg { transition: none; } }
+
+/* Continue where you left off: a quiet pill at the bottom of an article you'd started */
+.resume-read {
+  position: fixed; z-index: var(--z-sticky, 20); left: 50%; bottom: calc(16px + env(safe-area-inset-bottom));
+  transform: translateX(-50%); display: flex; align-items: center; max-width: calc(100vw - 32px);
+  border: 1px solid var(--border); border-radius: 999px; background: var(--surface); color: var(--ink);
+  box-shadow: 0 4px 16px rgba(0,0,0,.08); font-size: var(--fs-md);
+  animation: resume-in var(--dur-smooth, 280ms) var(--ease-out) both;
+  transition: opacity 200ms var(--ease-out), transform 200ms var(--ease-out);
+}
+.resume-read.out { opacity: 0; transform: translate(-50%, 8px); }
+.resume-read button { display: inline-flex; align-items: center; gap: var(--s-2); min-height: 44px; border: 0; background: none; color: inherit; font: inherit; cursor: pointer; }
+.resume-go { padding: 0 var(--s-2) 0 var(--s-4); border-radius: 999px 0 0 999px; min-width: 0; }
+.resume-go span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.resume-go strong { font-weight: 600; }
+.resume-x { padding: 0 var(--s-3) 0 var(--s-2); border-radius: 0 999px 999px 0; color: var(--muted) !important; }
+.resume-read svg { width: 16px; height: 16px; flex: none; }
+@media (hover: hover) { .resume-read button:hover { background: var(--hover); } }
+@keyframes resume-in { from { opacity: 0; transform: translate(-50%, 8px); } }
+@media (prefers-reduced-motion: reduce) { .resume-read { animation: none; transition: none; } }
+@media print { .resume-read { display: none; } }

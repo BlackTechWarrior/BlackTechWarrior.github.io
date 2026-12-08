@@ -535,7 +535,7 @@
       </div>
       <div class="fp-control-row">
         <label class="lbl" for="fp-hex">Hex</label>
-        <input id="fp-hex" class="inp fp-value-input" autocomplete="off" spellcheck="false"
+        <input id="fp-hex" class="inp fp-value-input" data-literal autocomplete="off" spellcheck="false"
                placeholder="0x40490FDB" />
       </div>
       <div class="fp-go-row">
@@ -1089,7 +1089,7 @@ function makeCard(w, bits) {
   rows.className = 'fp-rows';
   rows.innerHTML =
     '<div class="fp-row"><span class="fp-row-k">Hex</span>' +
-      '<input class="fp-hex-input" data-card-hex="' + w + '" autocomplete="off" spellcheck="false">' +
+      '<input class="fp-hex-input" data-literal data-card-hex="' + w + '" autocomplete="off" spellcheck="false">' +
       '<button class="btn-copy" data-copy-target="hex-' + w + '">Copy</button></div>' +
     '<div class="fp-row"><span class="fp-row-k">Binary</span><span class="fp-row-v" data-card-bin="' + w + '"></span>' +
       '<button class="btn-copy" data-copy-target="bin-' + w + '">Copy</button></div>' +
@@ -1171,6 +1171,7 @@ function wireCard(card) {
     tile.addEventListener('click', () => {
       const i = parseInt(tile.dataset.idx, 10);
       const cur = state.cards[w] || 0n;
+      P14M.history.push(() => { state.cards[w] = cur; updateCardContent(card, cur); });
       const next = flipBitN(cur, i);
       state.cards[w] = next;
       if (build.on && !build.done && w === 16) build.flips++;

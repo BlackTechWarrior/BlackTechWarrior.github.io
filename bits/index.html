@@ -290,7 +290,7 @@
 
         <div class="section workbench" id="exprSection">
           <label class="lbl" for="exprInput">Expression</label>
-          <input class="inp expr-input" id="exprInput" aria-label="Bitwise expression" placeholder="(A >> 4) & 0xF" spellcheck="false" autocomplete="off">
+          <input class="inp expr-input" id="exprInput" data-literal aria-label="Bitwise expression" placeholder="(A >> 4) & 0xF" spellcheck="false" autocomplete="off">
           <div class="chain-controls">
             <button class="btn-go" id="evalBtn" onclick="evaluate()">Evaluate</button>
             <button class="btn-t" id="chainToggle" onclick="toggleChainMode()" aria-pressed="false">Chain mode</button>
@@ -433,6 +433,16 @@ function toUnsigned(v) {
   return v;
 }
 
+// Undo: what every variable held before a bit flip
+function snapVars() {
+  const vals = variables.map(v => v.value);
+  return () => {
+    vals.forEach((x, i) => { if (variables[i]) variables[i].value = x; });
+    renderAll();
+    if (document.getElementById('exprInput').value.trim()) evaluate();
+  };
+}
+
 function parseValue(str) {
   str = str.trim().replace(/[uU][lL]{0,2}$/, '').replace(/[lL]{1,2}$/, '');
   if (!str) return 0;
@@ -566,7 +576,7 @@ function renderVarBank() {
     html += '<div class="var-top">';
     html += '<input class="inp var-name-input" value="' + escHtml(v.name) + '" data-var-idx="' + i + '" data-field="name" maxlength="4" spellcheck="false" aria-label="Variable name">';
     html += '<span class="var-eq">=</span>';
-    html += '<input class="inp var-value-input" value="' + escHtml(toSigned(v.value).toString()) + '" data-var-idx="' + i + '" data-field="value" placeholder="0" spellcheck="false" aria-label="Value for variable ' + escHtml(v.name) + '">';
+    html += '<input class="inp var-value-input" value="' + escHtml(toSigned(v.value).toString()) + '" data-var-idx="' + i + '" data-field="value" placeholder="0" spellcheck="false" data-literal data-step aria-label="Value for variable ' + escHtml(v.name) + '">';
     html += '</div>';
     html += '<div class="var-bits" data-var-idx="' + i + '" data-rove="bits-' + i + '">';
     html += renderBitCells(v.value, true);
@@ -581,6 +591,7 @@ function renderVarBank() {
     cell.addEventListener('click', function() {
       let idx = parseInt(this.closest('.var-row').dataset.varIdx);
       let bit = parseInt(this.dataset.bit);
+      P14M.history.push(snapVars());
       variables[idx].value = applyMask(toUnsigned(variables[idx].value) ^ (1 << bit));
       activeVarIndex = idx;
       renderAll();
@@ -633,6 +644,7 @@ function renderVarBitsAndFormat(idx) {
   bitsDiv.querySelectorAll('.bit-cell.click').forEach(cell => {
     cell.addEventListener('click', function() {
       let bit = parseInt(this.dataset.bit);
+      P14M.history.push(snapVars());
       variables[idx].value = applyMask(toUnsigned(variables[idx].value) ^ (1 << bit));
       activeVarIndex = idx;
       renderAll();
@@ -1648,7 +1660,7 @@ function renderSprint() {
     html += '<p class="sprint-x-alt">' + fmtHex(q.x) + ', ' + toUnsigned(q.x) + '</p>';
     html += '<p class="sprint-task">' + escHtml(q.text) + ': <code>' + escHtml(q.expr) + '</code></p>';
     html += '<div class="sprint-answer"><label class="sr-only" for="sprintAnswer">Answer</label>' +
-      '<input class="inp" id="sprintAnswer" autocomplete="off" spellcheck="false" inputmode="text">' +
+      '<input class="inp" id="sprintAnswer" data-literal autocomplete="off" spellcheck="false" inputmode="text">' +
       '<button class="btn-t" type="button" id="sprintSkip">Skip</button></div>';
     html += '<p class="sprint-score"><span>Right <b>' + sprint.score + '</b></span><span>Streak <b>' + sprint.streak + '</b></span>' +
       (best ? '<span>Best <b>' + best + '</b></span>' : '') + '</p>';
