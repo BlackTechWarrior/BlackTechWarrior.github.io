@@ -882,14 +882,17 @@ select.inp, .select {
 .site-footer a:hover { color: var(--ink); text-decoration: underline; text-decoration-color: var(--accent-ink); text-underline-offset: 3px; }
 .site-footer-pages {
   display: grid;
-  /* as many columns as fit: five on desktop, two on a phone, one with very large text */
-  grid-template-columns: repeat(auto-fill, minmax(min(100%, 9rem), 1fr));
+  /* three columns (Logic, Arithmetic, Memory over Markets) on wide screens, two on a phone, one with very large text */
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 10rem), 1fr));
+  max-width: 880px;
   gap: var(--s-5) var(--s-5);
   margin-bottom: var(--s-7);
 }
 .sfp-label { margin: 0 0 var(--s-2); font-size: 0.75rem; font-weight: 600; color: var(--muted); }
 .sfp-group ul { display: grid; gap: var(--s-2); }
 .sfp-group a { overflow-wrap: anywhere; }
+.sfp-stack { display: grid; gap: var(--s-5); align-content: start; }
+.site-footer-meta a[aria-current="page"] { color: var(--accent-ink); font-weight: 600; }
 .site-footer-pages a[aria-current="page"] { color: var(--accent-ink); font-weight: 600; }
 .site-footer-line {
   display: flex;
@@ -905,6 +908,8 @@ select.inp, .select {
 .site-footer-meta a { color: var(--muted); }
 @media (max-width: 640px) {
   .site-footer-pages { gap: var(--s-5) var(--s-4); margin-bottom: var(--s-6); }
+  /* two columns: Arithmetic (the long one) takes the right column; Memory and Markets sit under Logic */
+  .site-footer-pages > .sfp-group:nth-child(2) { grid-row: span 2; }
 }
 
 /* Legacy one-line footer */
