@@ -170,6 +170,8 @@
         <li><strong>Natural fan-in</strong> lets a gate take as many inputs as the expression gives it. <strong>2-input only</strong> rebuilds every gate from 2-input gates, the way most gate libraries do.</li>
         <li><strong>Truth table</strong> lists every input combination and the output. <strong>Export SVG</strong> and <strong>Export PNG</strong> save the diagram as drawn.</li>
         <li>With 2 to 6 variables, <strong>Simplify with K-Map</strong> carries the expression to the K-map generator, which can send its minimized result back here.</li>
+        <li><strong>Simulate</strong> lets you flip inputs (click a name or a chip, or a truth table row) and replays the change one gate delay per step, with every gate counted as one delay. A brief wrong value at the output is reported as a hazard.</li>
+        <li><strong>Longest path</strong> highlights the path through the most gates, which sets the circuit's delay under that same unit-delay model.</li>
       </ul>
     </div>
   </details>

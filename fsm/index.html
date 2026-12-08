@@ -7,7 +7,8 @@
   <meta name="description" content="Design a Moore or Mealy state machine from its state table. Get the state diagram, state assignment, D, T or JK flip-flop equations and a simulation check.">
   <meta name="author" content="Peter Moses">
   <link rel="canonical" href="https://p14m.com/fsm/">
-  <meta name="theme-color" content="#F4F5F7">
+  <meta name="theme-color" media="(prefers-color-scheme: light)" content="#F5F0E6">
+  <meta name="theme-color" media="(prefers-color-scheme: dark)" content="#15130F">
   <meta property="og:type" content="website">
   <meta property="og:site_name" content="p14m">
   <meta property="og:locale" content="en_US">
@@ -137,6 +138,24 @@
     .fsm-arrowhead { fill: var(--ink-2); }
     .fsm-label-bg { fill: var(--surface); }
     .fsm-label { fill: var(--ink); font-family: var(--font-mono); font-size: 12px; text-anchor: middle; dominant-baseline: central; }
+
+    /* The current state of a step-through or the Reach a state game */
+    .fsm-cur .fsm-node, .fsm-cur:hover .fsm-node { fill: var(--d1-wash); stroke: var(--d1); stroke-width: 3; }
+    .fsm-goal .fsm-node { stroke-dasharray: 5 3; stroke-width: 2.5; }
+    .fsm-edge.fsm-taken { stroke: var(--d1); stroke-width: 2.2; }
+    .fsm-sim-table tr.fsm-cur-row td { background: var(--d1-wash); }
+    .fsm-sim-table tbody tr { cursor: pointer; }
+    .fsm-player { display: flex; flex-wrap: wrap; gap: var(--s-2); align-items: center; margin: 0 0 var(--s-3); }
+    .fsm-player .t-meta { margin-left: var(--s-2); font-variant-numeric: tabular-nums; }
+    .fsm-reach { margin-top: var(--s-4); }
+    #fsm-reach-start[hidden] { display: none; }
+    .fsm-reach-goal { margin: var(--s-3) 0; font-size: 0.9375rem; color: var(--ink); }
+    .fsm-reach-goal .fsm-ok { font-weight: 600; }
+    .fsm-reach-inputs, .fsm-reach-more { display: flex; flex-wrap: wrap; gap: var(--s-2); }
+    .fsm-reach-inputs .btn-t { font-family: var(--font-mono); min-width: 4.5rem; justify-content: center; }
+    .fsm-reach-more { margin-top: var(--s-3); }
+    .fsm-egg { margin: var(--s-3) 0 0; font-size: 0.875rem; color: var(--ink-2); }
+    .dock .fsm-diagram-dock svg { display: block; margin: 0 auto; max-width: 100%; height: auto; max-height: 34vh; }
     .fsm-start { fill: var(--muted); font-family: var(--font-sans); font-size: 12px; dominant-baseline: central; }
 
     .fsm-tables { display: flex; gap: var(--s-5) var(--s-6); flex-wrap: wrap; align-items: flex-start; }
@@ -242,6 +261,9 @@
         <li><strong>Equations</strong> are minimum sums of products (fewest terms, then fewest literals). For a very large function the search can stop at a step limit, and the equation then says it may not be minimal. Open in K-map shows the same function, with its don't-cares, on a Karnaugh map.</li>
         <li><strong>Check.</strong> The simulation runs your input sequence through the equations and compares every step with the state table. A wrong equation shows up as a mismatch.</li>
         <li><strong>Share.</strong> The address bar always holds a link to the machine on screen, with its settings and input sequence. Copy link copies it.</li>
+        <li><strong>Step through</strong> replays the simulation one clock edge at a time, lighting the current state and the transition it takes. Click a row of the trace to jump to it. While you read the trace, a small copy of the diagram stays in view.</li>
+        <li><strong>Reach a state</strong> picks a target state: apply inputs from reset and get there in as few steps as the shortest path.</li>
+        <li>Changing the number of input bits keeps the machine working: a new input is ignored until you change the table, and the test sequence is rewritten to match.</li>
       </ul>
     </div>
   </details>
@@ -344,6 +366,18 @@
         </div>
         <p class="t-meta fsm-hint" id="fsm-hint">Drag a state to move it. Drag from its edge to another state to add a transition. Double-click empty space to add a state.</p>
         <p class="t-meta" id="fsm-diagram-key"></p>
+        <div class="fsm-reach">
+          <button class="btn-t" type="button" id="fsm-reach-start" aria-expanded="false" aria-controls="fsm-reach-panel" data-new-until="2027-01-31">Reach a state</button>
+          <div id="fsm-reach-panel" hidden>
+            <p class="fsm-reach-goal" id="fsm-reach-goal" aria-live="polite"></p>
+            <div class="fsm-reach-inputs" id="fsm-reach-inputs" role="group" aria-label="Apply an input"></div>
+            <div class="fsm-reach-more">
+              <button class="btn-t" type="button" id="fsm-reach-reset">Back to reset</button>
+              <button class="btn-t" type="button" id="fsm-reach-new">New target</button>
+              <button class="btn-t" type="button" id="fsm-reach-stop">Stop</button>
+            </div>
+          </div>
+        </div>
       </section>
 
       <section class="section">
@@ -371,7 +405,7 @@
           <p class="fsm-note" id="fsm-eq-note"></p>
           <div id="fsm-eqs"></div>
         </div>
-        <div class="fsm-group">
+        <div class="fsm-group" id="fsm-sim-group">
           <h2 class="result-label">Check by simulation</h2>
           <p class="fsm-note">Each step is computed from the equations above and compared with the state table.</p>
           <div class="fsm-sim-row">
@@ -386,7 +420,14 @@
             <button class="btn-go" type="button" id="fsm-run">Simulate</button>
           </div>
           <p class="fsm-verdict" id="fsm-verdict" role="status"></p>
+          <div class="fsm-player" id="fsm-player">
+            <button class="btn-t" type="button" id="fsm-play" data-new-until="2027-01-31">Step through</button>
+            <button class="btn-t" type="button" id="fsm-back" aria-label="Previous step">Back</button>
+            <button class="btn-t" type="button" id="fsm-next" aria-label="Next step">Next</button>
+            <span class="t-meta" id="fsm-at" aria-live="polite"></span>
+          </div>
           <div class="data-table-wrap" id="fsm-sim"></div>
+          <p class="fsm-egg" id="fsm-egg" hidden></p>
         </div>
       </section>
     </div>
@@ -422,6 +463,7 @@
 
   <div id="toast" class="toast" style="display: none;" role="status"></div>
 
+<script src="/lib/dock.js"></script>
 <script src="/lib/logicmin.js"></script>
 <script id="fsm-core">
 /* Pure state machine design logic (no DOM). Exposed as FSMCore.
@@ -1279,6 +1321,8 @@
     var p = F.preset(name);
     $('fsm-seq').value = p.seq;
     delete p.seq;
+    if (reach) endReach();
+    stopPlay(); at = -1;
     M = p;
     resetState = 0;
     layout = null;
@@ -1474,6 +1518,10 @@
     renderTable();
   });
 
+  // Changing the number of inputs keeps the machine working: the first input keeps its
+  // name and its role. A new second input is ignored until the table says otherwise
+  // (every row repeats for both of its values); dropping the second input keeps the
+  // transitions it had at 0. The test sequence is rewritten to match.
   segHandler('fsm-ni', function (v) {
     var ni = +v, old = M.inputs.length;
     if (ni === old) return;
@@ -1484,7 +1532,19 @@
     };
     M.next = M.next.map(remap);
     if (M.type === 'mealy') M.out = M.out.map(function (row) { return remap(row).map(function (o) { return o.slice(); }); });
-    M.inputs = defaultNames('X', ni);
+    var keep = M.inputs[0], gone = M.inputs[1];
+    var taken = M.inputs.concat(M.outputs, M.states).map(function (x) { return x.toLowerCase(); });
+    var added = ['Y', 'W', 'X0', 'X1', 'I1'].filter(function (x) { return taken.indexOf(x.toLowerCase()) < 0; })[0];
+    M.inputs = ni === 2 ? [keep, added] : [keep];
+    var bits = F.seqBits($('fsm-seq').value, old);
+    if (bits !== null) {
+      var conv = ni === 2 ? bits.split('').map(function (b) { return b + '0'; }).join('') : (bits.match(/../g) || []).map(function (p) { return p[0]; }).join('');
+      $('fsm-seq').value = F.formatSeq(conv, ni);
+    }
+    stopPlay(); lit = null;
+    toast(ni === 2
+      ? 'Added input ' + added + '. The machine ignores it until you change the table, and the sequence uses ' + added + ' = 0.'
+      : 'Removed input ' + gone + '. Each state keeps its transitions for ' + gone + ' = 0, and the sequence keeps ' + keep + '.', 5000);
     renderTable();
   });
 
@@ -1774,7 +1834,7 @@
       if (e.from === e.to) {
         // Self-loop pointing away from the centre
         var a = layout ? loopAngle(pos, e.from, es) : A.a;
-        parts.push('<path class="fsm-edge" marker-end="url(#fsm-arrow)" d="' + loopPath(A, a) + '"/>');
+        parts.push('<path class="fsm-edge" data-from="' + e.from + '" data-to="' + e.to + '" marker-end="url(#fsm-arrow)" d="' + loopPath(A, a) + '"/>');
         // The loop's far point is about 1.82 r from the centre of the state
         var ca = Math.cos(a), sn = Math.sin(a);
         var dist = 1.82 * r + 5 + Math.abs(ca) * labelW(e.label) / 2 + Math.abs(sn) * lh / 2;
@@ -1800,14 +1860,14 @@
         // Control point that puts the curve through mid at t = 0.5
         var C = { x: 2 * mid.x - (P.x + Q.x) / 2, y: 2 * mid.y - (P.y + Q.y) / 2 };
         dir(e.from, C); dir(e.to, C);
-        parts.push('<path class="fsm-edge" marker-end="url(#fsm-arrow)" d="M' + P.x.toFixed(1) + ' ' + P.y.toFixed(1) +
+        parts.push('<path class="fsm-edge" data-from="' + e.from + '" data-to="' + e.to + '" marker-end="url(#fsm-arrow)" d="M' + P.x.toFixed(1) + ' ' + P.y.toFixed(1) +
           ' Q' + C.x.toFixed(1) + ' ' + C.y.toFixed(1) + ' ' + Q.x.toFixed(1) + ' ' + Q.y.toFixed(1) + '"/>');
         later.push([e, function (t) {
           var u = 1 - t;
           return { x: u * u * P.x + 2 * u * t * C.x + t * t * Q.x, y: u * u * P.y + 2 * u * t * C.y + t * t * Q.y };
         }]);
       } else {
-        parts.push('<path class="fsm-edge" marker-end="url(#fsm-arrow)" d="M' + P.x.toFixed(1) + ' ' + P.y.toFixed(1) +
+        parts.push('<path class="fsm-edge" data-from="' + e.from + '" data-to="' + e.to + '" marker-end="url(#fsm-arrow)" d="M' + P.x.toFixed(1) + ' ' + P.y.toFixed(1) +
           ' L' + Q.x.toFixed(1) + ' ' + Q.y.toFixed(1) + '"/>');
         later.push([e, function (t) { return { x: P.x + (Q.x - P.x) * t, y: P.y + (Q.y - P.y) * t }; }]);
       }
@@ -1887,6 +1947,7 @@
     if (M.inputs.length === 2) key += ' A dash means either value.';
     if (M.next.some(function (row) { return row.indexOf(-1) !== -1; })) key += ' Next states of x are not drawn.';
     $('fsm-diagram-key').textContent = key;
+    paintLit();
   }
 
   // ── Diagram editing ──
@@ -2375,6 +2436,9 @@
     var verdict = $('fsm-verdict');
     var all = F.verify(d);
     if (p.error) {
+      simRows = []; stopPlay(); at = -1; syncPlayer();
+      if (lit && lit.from !== undefined && !reach) { lit = null; paintLit(); }
+      $('fsm-egg').hidden = true;
       seqInput.setAttribute('aria-invalid', 'true');
       verdict.className = 'fsm-verdict fsm-bad';
       verdict.textContent = p.error;
@@ -2398,6 +2462,10 @@
         '<td>' + F.bitsOf(r.c, d.ni) + '</td><td>' + r.out.join('') + '</td><td>' + codeName(d, r.nextCode) + '</td><td>' + want + (r.ok ? '' : ' (mismatch)') + '</td></tr>';
     });
     $('fsm-sim').innerHTML = h + '</tbody></table>';
+    simRows = rows;
+    if (at > rows.length) at = -1;
+    if (at >= 0) showStep(at); else { paintRow(); syncPlayer(); }
+    roundTrip(fromUser ? rows : []);
 
     var msg;
     if (!bad && !all.mismatches.length) {
@@ -2417,14 +2485,221 @@
   $('fsm-seq').addEventListener('keydown', function (e) { if (e.key === 'Enter') runSimulation(true); });
 
   var toastTimer = null;
-  function toast(msg) {
+  function toast(msg, ms) {
     var t = $('toast');
     t.textContent = msg;
     t.style.display = 'block';
     clearTimeout(toastTimer);
-    toastTimer = setTimeout(function () { t.style.display = 'none'; }, 2200);
+    toastTimer = setTimeout(function () { t.style.display = 'none'; }, ms || 2200);
   }
 
+  // ── Lit state: the current state of a step-through or of Reach a state ──
+  // lit = { s: current state, from/to: the edge being taken, goal: target state } (any may be -1)
+  var lit = null;
+  function paintLit() {
+    var svg = svgEl();
+    if (svg) {
+      svg.querySelectorAll('.fsm-cur, .fsm-goal, .fsm-taken').forEach(function (el) { el.classList.remove('fsm-cur', 'fsm-goal', 'fsm-taken'); });
+      if (lit) {
+        var q = function (sel) { return svg.querySelector(sel); };
+        var g = lit.goal >= 0 && q('.fsm-state[data-s="' + lit.goal + '"]');
+        if (g) g.classList.add('fsm-goal');
+        var c = lit.s >= 0 && q('.fsm-state[data-s="' + lit.s + '"]');
+        if (c) c.classList.add('fsm-cur');
+        var e = lit.from >= 0 && lit.to >= 0 && q('.fsm-edge[data-from="' + lit.from + '"][data-to="' + lit.to + '"]');
+        if (e) e.classList.add('fsm-taken');
+      }
+    }
+    if (dock) dock.refresh();
+  }
+
+  // ── Step through the simulation: the trace row and the diagram move together ──
+  var simRows = [], at = -1, playTimer = null;
+  function stopPlay() {
+    clearInterval(playTimer); playTimer = null;
+    $('fsm-play').textContent = 'Step through';
+  }
+  function paintRow() {
+    var trs = document.querySelectorAll('#fsm-sim tbody tr');
+    trs.forEach(function (tr, i) { tr.classList.toggle('fsm-cur-row', i === at); });
+  }
+  function syncPlayer() {
+    var n = simRows.length;
+    $('fsm-back').disabled = at <= 0;
+    $('fsm-next').disabled = !n || at >= n;
+    $('fsm-play').disabled = !n;
+    var txt = '';
+    if (at >= 0 && at < n) {
+      var r = simRows[at];
+      txt = 'Step ' + (at + 1) + ' of ' + n + ': in ' + (r.s >= 0 ? M.states[r.s] : 'no state') + ', input ' + F.bitsOf(r.c, M.inputs.length) +
+        ', next ' + (r.ns >= 0 ? M.states[r.ns] : 'no state');
+    } else if (at === n && n) {
+      var last = simRows[n - 1];
+      txt = 'After step ' + n + ': in ' + (last.ns >= 0 ? M.states[last.ns] : 'no state');
+    }
+    $('fsm-at').textContent = txt;
+  }
+  function showStep(i) {
+    if (reach) endReach();
+    at = i;
+    var n = simRows.length;
+    if (i < 0 || !n) lit = null;
+    else if (i < n) lit = { s: simRows[i].s, from: simRows[i].s, to: simRows[i].ns, goal: -1 };
+    else lit = { s: simRows[n - 1].ns, from: -1, to: -1, goal: -1 };
+    paintRow();
+    paintLit();
+    syncPlayer();
+  }
+  $('fsm-play').addEventListener('click', function () {
+    if (playTimer) { stopPlay(); return; }
+    if (at < 0 || at >= simRows.length) showStep(0);
+    $('fsm-play').textContent = 'Pause';
+    playTimer = setInterval(function () {
+      if (at >= simRows.length) { stopPlay(); return; }
+      showStep(at + 1);
+      if (at >= simRows.length) stopPlay();
+    }, 900);
+  });
+  $('fsm-next').addEventListener('click', function () { stopPlay(); showStep(Math.min(simRows.length, at + 1)); });
+  $('fsm-back').addEventListener('click', function () { stopPlay(); showStep(Math.max(0, at - 1)); });
+  $('fsm-sim').addEventListener('click', function (e) {
+    var tr = e.target.closest('tbody tr');
+    if (!tr) return;
+    stopPlay();
+    showStep(Array.prototype.indexOf.call(tr.parentNode.children, tr));
+  });
+
+  // ── Reach a state: drive the machine from reset to a target with the fewest inputs ──
+  var reach = null;   // { goal, cur, steps, best }
+  function shortest(from) {
+    var dist = M.states.map(function () { return -1; }), queue = [from];
+    dist[from] = 0;
+    while (queue.length) {
+      var s = queue.shift();
+      M.next[s].forEach(function (t) { if (t >= 0 && dist[t] < 0) { dist[t] = dist[s] + 1; queue.push(t); } });
+    }
+    return dist;
+  }
+  function newTarget() {
+    var dist = shortest(resetState);
+    var choices = [];
+    dist.forEach(function (d, i) { if (d > 0 && (!reach || i !== reach.goal)) choices.push(i); });
+    if (!choices.length) dist.forEach(function (d, i) { if (d > 0) choices.push(i); });
+    if (!choices.length) { reach = { goal: -1 }; renderReach(); return; }
+    // Prefer the states furthest away: they make the better puzzle
+    var far = Math.max.apply(null, choices.map(function (i) { return dist[i]; }));
+    var pool = choices.filter(function (i) { return dist[i] >= Math.min(far, 2); });
+    var goal = pool[Math.floor(Math.random() * pool.length)];
+    reach = { goal: goal, cur: resetState, steps: 0, best: dist[goal], done: false, last: null };
+    renderReach();
+  }
+  function renderReach() {
+    var goalEl = $('fsm-reach-goal'), box = $('fsm-reach-inputs');
+    if (!reach || reach.goal < 0) {
+      goalEl.textContent = 'From reset no other state can be reached, so there is nothing to aim for. Add transitions out of ' + M.states[resetState] + '.';
+      box.innerHTML = '';
+      lit = null; paintLit();
+      return;
+    }
+    var name = function (i) { return esc(M.states[i]); };
+    var msg;
+    if (reach.done) {
+      msg = '<span class="fsm-ok">Reached ' + name(reach.goal) + ' in ' + reach.steps + ' step' + (reach.steps === 1 ? '' : 's') + '.</span> ' +
+        (reach.steps === reach.best ? 'That is the fewest possible.' : 'The shortest way takes ' + reach.best + '.');
+    } else if (reach.last && reach.last.stuck) {
+      msg = 'From ' + name(reach.cur) + ' the table leaves input ' + reach.last.combo + ' as x, so the machine has nowhere defined to go. Try another input.';
+    } else {
+      msg = 'Get from ' + name(resetState) + ' to ' + name(reach.goal) + ' in as few inputs as you can. Now in ' + name(reach.cur) +
+        (reach.steps ? ' after ' + reach.steps + ' step' + (reach.steps === 1 ? '' : 's') : '') + '.';
+    }
+    goalEl.innerHTML = msg;
+    var ni = M.inputs.length, h = '';
+    for (var c = 0; c < (1 << ni); c++) {
+      h += '<button class="btn-t" type="button" data-c="' + c + '"' + (reach.done ? ' disabled' : '') + '>' + esc(M.inputs.join('')) + ' = ' + F.bitsOf(c, ni) + '</button>';
+    }
+    box.innerHTML = h;
+    lit = { s: reach.cur, from: reach.last && !reach.last.stuck ? reach.last.from : -1, to: reach.last && !reach.last.stuck ? reach.cur : -1, goal: reach.goal };
+    paintLit();
+  }
+  function startReach() {
+    stopPlay(); at = -1; paintRow(); syncPlayer();
+    $('fsm-reach-panel').hidden = false;
+    $('fsm-reach-start').setAttribute('aria-expanded', 'true');
+    $('fsm-reach-start').hidden = true;
+    newTarget();
+  }
+  function endReach() {
+    reach = null;
+    $('fsm-reach-panel').hidden = true;
+    $('fsm-reach-start').hidden = false;
+    $('fsm-reach-start').setAttribute('aria-expanded', 'false');
+    lit = null; paintLit();
+  }
+  $('fsm-reach-start').addEventListener('click', startReach);
+  $('fsm-reach-stop').addEventListener('click', endReach);
+  $('fsm-reach-new').addEventListener('click', newTarget);
+  $('fsm-reach-reset').addEventListener('click', function () {
+    if (!reach || reach.goal < 0) return;
+    reach.cur = resetState; reach.steps = 0; reach.done = false; reach.last = null;
+    renderReach();
+  });
+  $('fsm-reach-inputs').addEventListener('click', function (e) {
+    var b = e.target.closest('[data-c]');
+    if (!b || !reach || reach.done) return;
+    var c = +b.getAttribute('data-c'), t = M.next[reach.cur][c];
+    if (t < 0) { reach.last = { stuck: true, combo: F.bitsOf(c, M.inputs.length) }; renderReach(); return; }
+    reach.last = { from: reach.cur };
+    reach.cur = t;
+    reach.steps++;
+    if (t === reach.goal) reach.done = true;
+    renderReach();
+  });
+
+  // An edit can change what the lit state means: a running game restarts, a step-through resets
+  var baseUpdate = update;
+  update = function () {
+    baseUpdate();
+    if (reach && (reach.goal >= M.states.length || reach.cur >= M.states.length || reach.goal < 0)) newTarget();
+    else if (reach) renderReach();
+  };
+
+  /* Easter egg: a sequence the reader runs that visits every state and ends back at reset */
+  function roundTrip(rows) {
+    var egg = $('fsm-egg');
+    egg.hidden = true;
+    if (!rows.length || rows.some(function (r) { return r.s < 0 || r.ns < 0; })) return;
+    var seen = {};
+    rows.forEach(function (r) { seen[r.s] = 1; seen[r.ns] = 1; });
+    if (Object.keys(seen).length !== M.states.length || rows[rows.length - 1].ns !== resetState || M.states.length < 3) return;
+    egg.textContent = 'Round trip: this sequence visits all ' + M.states.length + ' states and ends back at ' + M.states[resetState] + ', where it started.';
+    egg.hidden = false;
+  }
+
+  // ── Docked diagram while reading the simulation ──
+  var dock = null;
+  if (window.p14mDock) {
+    dock = p14mDock({
+      source: $('fsm-canvas'),
+      within: $('fsm-sim-group'),
+      label: 'State diagram',
+      render: function (body) {
+        var svg = svgEl();
+        if (!svg) return;
+        var copy = svg.cloneNode(true);
+        copy.removeAttribute('width'); copy.removeAttribute('height');
+        copy.setAttribute('aria-hidden', 'true');
+        var mk = copy.querySelector('marker');
+        if (mk) mk.id = 'fsm-arrow-dock';
+        copy.querySelectorAll('[marker-end]').forEach(function (p) { p.setAttribute('marker-end', 'url(#fsm-arrow-dock)'); });
+        var wrap = document.createElement('div');
+        wrap.className = 'fsm-diagram-dock';
+        wrap.appendChild(copy);
+        body.appendChild(wrap);
+      }
+    });
+  }
+
+  syncPlayer();
   loadFromLink();
 })();
 </script>
