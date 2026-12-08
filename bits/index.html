@@ -508,7 +508,7 @@ function renderBitCells(value, clickable, prevValue) {
     let idxHtml = (i % 4 === 0) ? i.toString() : '';
     html += '<div class="bit-col">';
     html += '<div class="bit-idx">' + idxHtml + '</div>';
-    let a11y = clickable ? ' role="button" tabindex="0" aria-label="Bit ' + i + '"' : '';
+    let a11y = clickable ? ' data-rove-item aria-label="Bit ' + i + ', ' + bit + '"' : '';
     html += '<div class="bit-cell ' + cls + '" data-bit="' + i + '"' + a11y + '>' + bit + '</div>';
     html += '</div>';
   }
@@ -568,7 +568,7 @@ function renderVarBank() {
     html += '<span class="var-eq">=</span>';
     html += '<input class="inp var-value-input" value="' + escHtml(toSigned(v.value).toString()) + '" data-var-idx="' + i + '" data-field="value" placeholder="0" spellcheck="false" aria-label="Value for variable ' + escHtml(v.name) + '">';
     html += '</div>';
-    html += '<div class="var-bits" data-var-idx="' + i + '">';
+    html += '<div class="var-bits" data-var-idx="' + i + '" data-rove="bits-' + i + '">';
     html += renderBitCells(v.value, true);
     html += '</div>';
     html += '<div class="format-line">' + formatLine(v.value) + '</div>';

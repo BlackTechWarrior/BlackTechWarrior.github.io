@@ -1931,7 +1931,7 @@ body[data-quiz="build"] .tool-layout:has(> .tool-controls[data-quiz-hide~="build
   /* Folded: PM on top, the button under it and exactly as wide */
   body.nav-docked .nav-head { display: grid; width: max-content; margin: 0 auto; gap: var(--s-3); padding: 0; }
   body.nav-docked .app-nav .nav-head .wordmark { padding: var(--s-1) 0 0; }
-  body.nav-docked .nav-dock { width: auto; height: 36px; margin-top: 0; }
+  body.nav-docked .nav-dock { width: auto; height: 36px; margin-top: 0; border: 1px solid var(--border); color: var(--ink-2); }
   /* Folding and unfolding: the contents fade out, the width moves, then they fade back in (see initDock) */
   .app-nav > * { transition: opacity 140ms var(--ease-out); }
   body.nav-fading .app-nav > * { opacity: 0; }

@@ -2234,7 +2234,7 @@ function render() {
   const headHtml = html;
   html = '';
 
-  html += '<div style="overflow-x: auto; padding: 2px 0;"><table class="km-tbl"><thead><tr>';
+  html += '<div style="overflow-x: auto; padding: 2px 0;"><table class="km-tbl" data-rove="kmap" data-rove-grid><thead><tr>';
   html += `<th class="km-hdr" style="border-bottom: 2px solid; border-right: 2px solid;">${kmap.rowVars.join('')} \\ ${kmap.colVars.join('')}</th>`;
   kmap.colCodes.forEach(cc => {
     html += `<th class="km-hdr" style="border-bottom: 2px solid;">${cc}</th>`;
@@ -2280,7 +2280,8 @@ function render() {
       const cls = val === 1 ? 'v1' : val === 'X' ? 'vx' : 'v0';
       const borderStyle = border ? `border: ${border};` : '';
 
-      html += `<td class="km-cell ${cls}${practice.on ? '' : ' click'}${state.checkWrong.has(key) ? ' km-wrong' : ''}" data-r="${ri}" data-c="${ci}"${extra2Attr}${extra1}${extra2Var}background: ${bg}; ${borderStyle}">
+      const roveAttr = practice.on ? '' : ` data-rove-item aria-label="${kmap.rowCodes[ri]} ${kmap.colCodes[ci]}: ${val}"`;
+      html += `<td class="km-cell ${cls}${practice.on ? '' : ' click'}${state.checkWrong.has(key) ? ' km-wrong' : ''}" data-r="${ri}" data-c="${ci}"${roveAttr}${extra2Attr}${extra1}${extra2Var}background: ${bg}; ${borderStyle}">
         <span>${val === 'X' ? 'X' : val}</span>
       </td>`;
     });
@@ -2504,26 +2505,36 @@ function render() {
   }
 
   // Circuit diagram
+  const circuitRun = ++circuitToken;
   if (state.showCircuit && !hide && typeof Circuit !== 'undefined' && sopExpr && sopExpr !== '0') {
-    try {
-      const exprForParser = sopExpr;
-      const tokens = tokenize(exprForParser, varNames);
-      const ast = parse(tokens);
-      const circuit = Circuit.build(ast, 'natural');
-      const svg = Circuit.render(circuit);
-      circuitWrap.innerHTML = '';
-      circuitWrap.appendChild(svg);
-      Circuit.interact(svg, circuit, circuitWrap);
-      circuitPanel.style.display = 'block';
-    } catch (e) {
-      circuitWrap.innerHTML = '<div style="padding:20px;color:var(--muted);font-style:italic;">Could not render circuit: ' + e.message + '</div>';
-      circuitPanel.style.display = 'block';
-    }
+    const draw = () => {
+      if (circuitRun !== circuitToken) return;   // a newer map replaced this one while it waited
+      try {
+        const tokens = tokenize(sopExpr, varNames);
+        const ast = parse(tokens);
+        const circuit = Circuit.build(ast, 'natural');
+        const svg = Circuit.render(circuit);
+        circuitWrap.innerHTML = '';
+        circuitWrap.appendChild(svg);
+        Circuit.interact(svg, circuit, circuitWrap);
+      } catch (e) {
+        circuitWrap.innerHTML = '<div style="padding:20px;color:var(--muted);font-style:italic;">Could not render circuit: ' + e.message + '</div>';
+      }
+      if (dock) dock.refresh();
+    };
+    circuitPanel.style.display = 'block';
+    // A large circuit takes seconds to lay out on a phone: say so, let the page paint, then draw it
+    if (sopExpr.length > 60) {
+      circuitWrap.innerHTML = '<p class="qm-note" role="status" style="margin:0;padding:var(--s-4) 0;">Drawing the circuit\u2026</p>';
+      requestAnimationFrame(() => setTimeout(draw, 0));
+    } else draw();
   } else {
     circuitPanel.style.display = 'none';
   }
   if (dock) dock.refresh();
 }
+
+let circuitToken = 0;
 
 /* ────────── Group highlight: point at a term or a legend swatch to light its cells ────────── */
 let shownGroups = [];
@@ -2567,7 +2578,11 @@ if (window.p14mDock) {
       if (!tbl || stepsPanel.style.display === 'none') return;
       const copy = tbl.cloneNode(true);
       copy.classList.remove('km-focus');
-      copy.querySelectorAll('.km-cell').forEach(c => c.classList.remove('click', 'km-in', 'km-torus'));
+      copy.querySelectorAll('.km-cell').forEach(c => {
+        c.classList.remove('click', 'km-in', 'km-torus');
+        ['data-rove-item', 'tabindex', 'role', 'aria-label'].forEach(a => c.removeAttribute(a));   // a picture of the map, not a second keyboard target
+      });
+      copy.removeAttribute('data-rove');
       copy.classList.add('km-tbl-dock');
       body.appendChild(copy);
     },

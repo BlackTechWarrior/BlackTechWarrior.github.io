@@ -1118,6 +1118,7 @@ function makeBitGrid(w) {
   const fmt = FMT[w];
   const wrap = document.createElement('div');
   wrap.className = 'fp-bits';
+  wrap.setAttribute('data-rove', 'fp-' + w);
 
   // sign field (1 bit)
   wrap.appendChild(makeField('sign', [fmt.w - 1], 'Sign', '1 bit'));
@@ -1144,6 +1145,8 @@ function makeField(cls, indices, label, sub) {
     tile.dataset.on  = '0';
     tile.textContent = '0';
     tile.title = 'bit ' + i + ' (weight 2^' + i + ')';
+    tile.setAttribute('data-rove-item', '');
+    tile.setAttribute('aria-label', 'Bit ' + i);
     tiles.appendChild(tile);
   });
   field.appendChild(tiles);
@@ -1221,6 +1224,7 @@ function updateCardContent(card, bits, skipHexField) {
     const i = parseInt(tile.dataset.idx, 10);
     const b = getBitN(bits, i);
     tile.dataset.on = String(b);
+    tile.setAttribute('aria-label', 'Bit ' + tile.dataset.idx + ', ' + b);
     tile.textContent = String(b);
   });
 
