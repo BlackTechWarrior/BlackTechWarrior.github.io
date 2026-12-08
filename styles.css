@@ -146,15 +146,19 @@ body.view-src .length { margin: 0 0 var(--s-5); }
   .cv-dl dd { margin-bottom: var(--s-3); }
 }
 
+/* Carlito (Calibri's metrics, OFL) for the printed resume; it downloads only when print styles use it */
+@font-face { font-family: "Resume Sans"; src: local("Calibri"), local("Carlito"), url("/fonts/Carlito-Regular.woff2") format("woff2"); font-weight: 400; font-display: swap; }
+@font-face { font-family: "Resume Sans"; src: local("Calibri Bold"), local("Calibri-Bold"), local("Carlito Bold"), local("Carlito-Bold"), url("/fonts/Carlito-Bold.woff2") format("woff2"); font-weight: 700; font-display: swap; }
+
 @media print {
   /* Classic one-page resume: centred capitalised name, ruled all-caps headings, title and date on one line.
      scripts/build-resume-pdf.mjs prints this to peter_moses_resume.pdf, so the page and the PDF stay one source. */
-  @page { size: letter; margin: 0.35in 0.5in; }
+  @page { size: letter; margin: 0.35in 0.45in; }
   body.room, body.room.dark {
     --bg: #FFFFFF; --surface: #FFFFFF; --well: #FFFFFF; --border: #000000; --border-soft: #FFFFFF;
     --ink: #000000; --ink-2: #000000; --muted: #000000; --accent-ink: #000000;
     background: #FFFFFF; color: #000000; padding: 0;
-    font-family: var(--font-sans); font-size: 9.1pt; line-height: 1.18; letter-spacing: -0.008em;
+    font-family: "Resume Sans", Arial, sans-serif; font-size: 10pt; line-height: 1.12;
   }
   .masthead, .site-footer, .skip-link, .cv-download, .to-top { display: none !important; }
   .room main { padding-top: 0; }
@@ -167,7 +171,7 @@ body.view-src .length { margin: 0 0 var(--s-5); }
 
   /* Name and contact line */
   .cv-top { display: block; padding: 0; border: 0; text-align: center; }
-  .cv-top h1 { font-family: var(--font-sans); font-size: 17pt; font-weight: 700; letter-spacing: 0.02em; text-transform: uppercase; margin: 0 0 1pt; line-height: 1.15; }
+  .cv-top h1 { font-family: inherit; font-size: 17pt; font-weight: 700; letter-spacing: 0.02em; text-transform: uppercase; margin: 0 0 1pt; line-height: 1.15; }
   .cv-contact { display: block; font-size: 9pt; color: #000; }
   .cv-contact li { display: inline; }
   .cv-contact li + li::before { content: " \00B7  "; text-decoration: none; }
@@ -175,14 +179,14 @@ body.view-src .length { margin: 0 0 var(--s-5); }
 
   /* Section headings */
   .cv-section { margin-top: 4pt; }
-  .cv-section h2 { font-family: var(--font-sans); font-size: 10.5pt; font-weight: 700; letter-spacing: 0.02em; text-transform: uppercase;
+  .cv-section h2 { font-family: inherit; font-size: 11pt; font-weight: 700; letter-spacing: 0.02em; text-transform: uppercase;
     margin: 0 0 2pt; padding-bottom: 0.5pt; border-bottom: 0.75pt solid #000; line-height: 1.2; }
 
   /* Entries: title · detail · place on the left, date on the right, bullets under */
   .cv-entry { display: flex; flex-wrap: wrap; align-items: baseline; padding: 0 0 2pt; border: 0; break-inside: avoid; }
   .cv-head, .cv-head-2 { display: contents; }
-  .cv-entry, .cv-head, .cv-head-2, .cv-entry h3, .cv-sub, .cv-place, .cv-date, .cv-note, .cv-dl dt, .cv-dl dd, .cv-entry li { font-size: 9.1pt; }
-  .cv-head h3 { order: 1; flex: none; font-family: var(--font-sans); font-size: inherit; font-weight: 700; margin: 0; }
+  .cv-entry, .cv-head, .cv-head-2, .cv-entry h3, .cv-sub, .cv-place, .cv-date, .cv-note, .cv-dl dt, .cv-dl dd, .cv-entry li { font-size: 10pt; }
+  .cv-head h3 { order: 1; flex: none; font-family: inherit; font-size: inherit; font-weight: 700; margin: 0; }
   .cv-sub { order: 2; flex: 1 1 0; min-width: 0; font-size: inherit; }
   .cv-place { order: 5; flex: 0 0 100%; font-size: inherit; }   /* its own line under the title */
   .cv-sub::before { content: "\00A0\00B7\00A0"; }
