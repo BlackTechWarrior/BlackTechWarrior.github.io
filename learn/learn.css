@@ -441,3 +441,7 @@ h1[tabindex="-1"]:focus { outline: none; }
 @keyframes resume-in { from { opacity: 0; transform: translate(-50%, 8px); } }
 @media (prefers-reduced-motion: reduce) { .resume-read { animation: none; transition: none; } }
 @media print { .resume-read { display: none; } }
+
+/* Worked example line at the end of How it works */
+.topic-try { margin: var(--s-4) 0 0; }
+.topic-try a { color: var(--accent-ink); text-decoration: underline; text-underline-offset: 3px; text-decoration-thickness: 1px; }

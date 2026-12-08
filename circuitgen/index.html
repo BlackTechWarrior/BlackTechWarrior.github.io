@@ -199,6 +199,7 @@
             <button class="mode-btn" data-mode="two">2-input only</button>
           </div>
         </div>
+        <div class="btn-row"><button class="btn-t btn-reset" type="button" id="resetBtn" title="Back to how the tool opens (Ctrl+Z undoes it)">Reset</button></div>
         <div id="errorMsg" class="err" style="display:none;"></div>
         <div class="link-row">
           <a class="btn-t" id="kmapLink" href="/kmap/" style="display:none;">Simplify with K-Map</a>
@@ -746,6 +747,14 @@ function exportPNG() {
 /* ── Event Wiring ── */
 document.addEventListener('DOMContentLoaded', function() {
   var input = document.getElementById('exprInput'), debounce;
+  // Reset: an empty expression, as the page opens; Ctrl/Cmd+Z brings the last one back
+  document.getElementById('resetBtn').addEventListener('click', function () {
+    var prev = input.value;
+    P14M.history.push(function () { input.value = prev; generate(); });
+    input.value = '';
+    if (location.search) window.history.replaceState(null, '', location.pathname);
+    generate();
+  });
   input.addEventListener('input', function() { clearTimeout(debounce); debounce = setTimeout(generate, 200); });
   input.addEventListener('keydown', function(e) { if (e.key === 'Enter') { clearTimeout(debounce); generate(); } });
 

@@ -287,6 +287,7 @@
             <button class="btn-t" type="button" data-preset="detector">101 detector</button>
             <button class="btn-t" type="button" data-preset="counter">Up/down counter</button>
             <button class="btn-t" type="button" data-preset="traffic">Traffic light</button>
+            <button class="btn-t btn-reset" type="button" id="resetBtn" title="Back to the 101 detector with default settings">Reset</button>
           </div>
         </div>
 
@@ -1605,6 +1606,12 @@
   });
 
   document.querySelector('.fsm-examples').addEventListener('click', function (e) {
+    if (e.target.closest('#resetBtn')) {   // the machine the page opens with, default encoding and flip-flops
+      enc = 'binary'; ff = 'D';
+      if (location.search) window.history.replaceState(null, '', location.pathname);
+      loadPreset('detector');
+      return;
+    }
     var b = e.target.closest('[data-preset]');
     if (b) loadPreset(b.getAttribute('data-preset'));
   });

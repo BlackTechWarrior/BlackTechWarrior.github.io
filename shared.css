@@ -2027,3 +2027,64 @@ h1[tabindex="-1"]:focus { outline: none; }
 .wordmark-bit.blink { animation: bit-blink 700ms ease-out; }
 @keyframes bit-blink { 0%, 100% { opacity: 1; box-shadow: 0 0 0 0 transparent; } 20% { opacity: .25; } 45% { opacity: 1; box-shadow: 0 0 0 3px color-mix(in srgb, var(--accent) 35%, transparent); } }
 @media (prefers-reduced-motion: reduce) { .roll, .wordmark-bit.blink { animation: none; } }
+
+/* ── Search ── */
+.nav-head { flex-wrap: wrap; }
+.nav-search {
+  order: 3; flex: 0 0 calc(100% - var(--s-4) - var(--s-1)); display: flex; align-items: center; gap: var(--s-2); margin: var(--s-1) 0 var(--s-4) var(--s-4);
+  height: 36px; padding: 0 var(--s-2) 0 var(--s-3); border: 1px solid var(--border); border-radius: 999px;
+  background: transparent; color: var(--muted); font: inherit; font-size: var(--fs-md); cursor: pointer; text-align: left;
+  transition: background var(--dur-quick) var(--ease-out), border-color var(--dur-quick) var(--ease-out);
+}
+.nav-search svg { width: 16px; height: 16px; flex: none; }
+.nav-search-label { flex: 1; }
+.nav-search kbd, .search-field kbd { font-family: var(--font-sans); font-size: var(--fs-2xs); padding: 1px 6px; border: 1px solid var(--border); border-radius: 6px; color: var(--muted); }
+@media (hover: hover) { .nav-search:hover { background: var(--hover); color: var(--ink); } }
+@media (max-width: 1023px) { .nav-search { display: none; } }
+@media (min-width: 1024px) {
+  /* folded menu: the search button becomes an icon under the fold button, as wide as the letters PM */
+  body.nav-docked .nav-head > .nav-search { display: grid; place-items: center; justify-self: start; width: calc(100% - 12px); height: 36px; margin: 0; padding: 0; border: 0; border-radius: 8px; }
+  body.nav-docked .nav-head > .nav-search .nav-search-label, body.nav-docked .nav-head > .nav-search kbd { display: none; }
+  body.nav-docked .nav-head > .nav-search svg { width: 20px; height: 20px; }
+}
+.top-search { display: none; }
+@media (max-width: 1023px) {
+  .top-search { display: inline-grid; place-items: center; width: 44px; height: 44px; margin-left: auto; padding: 0; border: 0; border-radius: 999px; background: transparent; color: var(--ink); cursor: pointer; }
+  .top-search svg { width: 22px; height: 22px; }
+}
+
+.search-dlg {
+  width: min(640px, calc(100vw - 24px)); max-height: min(560px, calc(100dvh - 24px)); margin: 12vh auto auto; padding: 0;
+  border: 1px solid var(--border); border-radius: var(--radius-card, 16px); background: var(--surface); color: var(--ink);
+  box-shadow: 0 24px 64px rgba(0,0,0,.18); overflow: hidden; display: none; flex-direction: column;
+}
+.search-dlg[open] { display: flex; animation: search-in 160ms var(--ease-out); }
+.search-dlg::backdrop { background: rgba(20, 16, 10, .28); }
+@keyframes search-in { from { opacity: 0; transform: translateY(-6px) scale(.99); } }
+@media (max-width: 600px) { .search-dlg { margin-top: 8px; } }
+.search-field { display: flex; align-items: center; gap: var(--s-3); padding: 0 var(--s-4); border-bottom: 1px solid var(--border); }
+.search-field svg { width: 18px; height: 18px; color: var(--muted); flex: none; }
+.search-field input { flex: 1; min-width: 0; height: 56px; border: 0; outline: none; background: none; color: inherit; font: inherit; font-size: var(--fs-lg); }
+.search-list { list-style: none; margin: 0; padding: var(--s-2); overflow-y: auto; }
+.search-list:empty { display: none; }
+.search-list li[role="option"] { display: grid; grid-template-columns: minmax(0, 1fr) auto; column-gap: var(--s-3); padding: var(--s-2) var(--s-3); border-radius: 10px; cursor: pointer; }
+.search-list li[aria-selected="true"] { background: var(--select); }
+.sr-t { font-weight: 600; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.sr-d { grid-column: 1; color: var(--muted); font-size: var(--fs-sm); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.sr-k { grid-column: 2; grid-row: 1 / span 2; align-self: center; color: var(--muted); font-size: var(--fs-xs); }
+.is-action .sr-k { color: var(--accent-ink); font-weight: 600; }
+.sr-none { padding: var(--s-4); color: var(--muted); font-size: var(--fs-md); }
+.search-hint { margin: 0; padding: var(--s-3) var(--s-4) var(--s-4); color: var(--muted); font-size: var(--fs-sm); display: flex; flex-wrap: wrap; gap: var(--s-2); align-items: center; }
+.search-dlg.has-query .search-hint { display: none; }
+.search-hint button { border: 1px solid var(--border); border-radius: 999px; background: none; color: var(--ink-2); font: inherit; padding: 2px 10px; cursor: pointer; }
+@media (hover: hover) { .search-hint button:hover { background: var(--hover); } }
+@media (prefers-reduced-motion: reduce) { .search-dlg[open] { animation: none; } }
+@media print { .nav-search, .top-search { display: none !important; } }
+
+/* Reset: quiet, sized to its text, an arrow turning back; it never competes with a tool's main action */
+.btn-reset { display: inline-flex !important; align-items: center; gap: 6px; flex: none !important; width: auto !important; justify-self: start; align-self: flex-start;
+  min-height: 44px; padding: 0 var(--s-3) !important; border: 0 !important; background: none !important; color: var(--muted) !important; font-weight: 500; }
+.btn-reset::before { content: ""; width: 15px; height: 15px; flex: none; background: currentColor;
+  -webkit-mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 256 256'%3E%3Cpath d='M224,128a96,96,0,0,1-94.71,96H128A95.38,95.38,0,0,1,62.1,197.8a8,8,0,0,1,11-11.63A80,80,0,1,0,71.43,71.39a3.07,3.07,0,0,1-.26.25L44.59,96H72a8,8,0,0,1,0,16H24a8,8,0,0,1-8-8V56a8,8,0,0,1,16,0V85.8L60.25,60A96,96,0,0,1,224,128Z'/%3E%3C/svg%3E") center / contain no-repeat;
+          mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 256 256'%3E%3Cpath d='M224,128a96,96,0,0,1-94.71,96H128A95.38,95.38,0,0,1,62.1,197.8a8,8,0,0,1,11-11.63A80,80,0,1,0,71.43,71.39a3.07,3.07,0,0,1-.26.25L44.59,96H72a8,8,0,0,1,0,16H24a8,8,0,0,1-8-8V56a8,8,0,0,1,16,0V85.8L60.25,60A96,96,0,0,1,224,128Z'/%3E%3C/svg%3E") center / contain no-repeat; }
+@media (hover: hover) { .btn-reset:hover { color: var(--ink) !important; background: var(--hover) !important; } }

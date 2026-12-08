@@ -2626,6 +2626,29 @@ function landingHTML() {
 }
 
 /* Topic body markup shared by the static generator and mountTopic. */
+/* Worked examples: one per topic, at the end of How it works, opening the tool with that case loaded */
+const EXAMPLES = {
+  'logic-gates': ['A·B + C′ drawn as gates', '/circuitgen/?expr=A*B%2BC%27'],
+  'circuit-diagrams': ['(A + B)·C′ as a circuit', '/circuitgen/?expr=(A%2BB)*C%27'],
+  'karnaugh-maps': ['Σm(0, 2, 5, 7, 8, 10, 13, 15), where the four corners form one group', '/kmap/?vars=A,B,C,D&m=0,2,5,7,8,10,13,15'],
+  'twos-complement': ['−5 in 8 bits', '/bits/?a=-5&bits=8'],
+  'full-adder': ['7 + 9 through four full adders', '/adders/?a=7&b=9&bits=4'],
+  'partial-products': ['1011 × 1101 (11 × 13)', '/multipliers/?a=11&b=13&bits=4'],
+  'shift-and-add': ['13 × 11, one shift and add per bit', '/multipliers/?a=13&b=11&bits=4'],
+  'booth-algorithm': ['7 × 30, where 30 is 00011110: one run of 1s that Booth turns into a subtract and an add', '/multipliers/?a=7&b=30&bits=8'],
+  'array-multiplier': ['9 × 6 in 4 bits', '/multipliers/?a=9&b=6&bits=4'],
+  'wallace-tree': ['255 × 255, every partial-product row full', '/multipliers/?a=255&b=255&bits=8'],
+  'rca': ['255 + 1, where the carry ripples through all 8 bits', '/adders/?a=255&b=1&bits=8'],
+  'critical-path': ['255 + 1, the longest carry chain in 8 bits', '/adders/?a=255&b=1&bits=8'],
+  'gate-delay': ['65535 + 1 in 16 bits', '/adders/?a=65535&b=1&bits=16'],
+  'cla': ['65535 + 1, which ripples 16 bits but looks ahead in groups', '/adders/?a=65535&b=1&bits=16'],
+  'carry-select': ['65535 + 1 in 16 bits', '/adders/?a=65535&b=1&bits=16'],
+  'area-vs-speed': ['the same 16-bit sum across every adder', '/adders/?a=65535&b=1&bits=16'],
+  'ieee754': ['−0.15625 in half precision', '/float/?v=-0.15625&w=16'],
+  'cache-fundamentals': ['a sequential scan, where each miss brings in the next few bytes', '/cache/?preset=sequential'],
+  'replacement-policies': ['a thrashing pattern, two addresses evicting each other', '/cache/?preset=thrashing'],
+};
+
 function renderTopicHTML(topic) {
   const c = topic.content || {};
   const cat = CATEGORIES[topic.category];
@@ -2649,7 +2672,10 @@ function renderTopicHTML(topic) {
     return `<section class="topic-section" id="${id}"><h2>${heading}</h2><div class="topic-body">${body}</div></section>`;
   }
   if (c.problem) html += section('problem', 'Problem', c.problem);
-  if (c.howItWorks) html += section('how-it-works', 'How it works', c.howItWorks);
+  const ex = EXAMPLES[topic.id];
+  const exLine = ex ? `<p class="topic-try">See it worked: <a href="${ex[1]}">${ex[0]}</a>.</p>` : '';
+  if (c.howItWorks) html += section('how-it-works', 'How it works', c.howItWorks + exLine);
+  else if (exLine) html += exLine;
   if (c.keyInsight) {
     onPage.push(['key-insight', 'Key insight']);
     html += `<div class="insight" id="key-insight"><strong>Key insight</strong>${c.keyInsight}</div>`;

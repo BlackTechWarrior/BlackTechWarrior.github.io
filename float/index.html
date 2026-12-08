@@ -471,7 +471,7 @@
   <div class="fp-mode-row">
     <div class="mode-selector" role="tablist">
       <button class="mode-btn on" data-mode="encode" onclick="setMode('encode')" role="tab">Encode: value to bits</button>
-      <button class="mode-btn" data-mode="decode" onclick="setMode('decode')" role="tab">Decode: bits to value</button>
+      <button class="mode-btn" data-param="mode" data-param-value="decode" data-mode="decode" onclick="setMode('decode')" role="tab">Decode: bits to value</button>
     </div>
   </div>
 
@@ -489,17 +489,17 @@
 
       <div class="fp-control-row">
         <label class="lbl" for="fp-value">Value</label>
-        <input id="fp-value" class="inp fp-value-input" autocomplete="off" spellcheck="false"
+        <input id="fp-value" class="inp fp-value-input" data-param="v" data-param-then="#fp-encode" autocomplete="off" spellcheck="false"
                placeholder="3.14159, -1.5e-10, or -1.101e+4 for binary" />
       </div>
 
       <div class="fp-control-row">
         <span class="lbl">Width</span>
         <div class="fp-chip-group" role="radiogroup" aria-label="Target width">
-          <button class="fp-chip on" data-w="auto" onclick="setTargetWidth('auto')">Auto</button>
-          <button class="fp-chip"    data-w="16"   onclick="setTargetWidth('16')">16</button>
-          <button class="fp-chip"    data-w="32"   onclick="setTargetWidth('32')">32</button>
-          <button class="fp-chip"    data-w="64"   onclick="setTargetWidth('64')">64</button>
+          <button class="fp-chip on" data-param="w" data-param-value="auto" data-w="auto" onclick="setTargetWidth('auto')">Auto</button>
+          <button class="fp-chip"    data-param="w" data-param-value="16" data-w="16"   onclick="setTargetWidth('16')">16</button>
+          <button class="fp-chip"    data-param="w" data-param-value="32" data-w="32"   onclick="setTargetWidth('32')">32</button>
+          <button class="fp-chip"    data-param="w" data-param-value="64" data-w="64"   onclick="setTargetWidth('64')">64</button>
         </div>
       </div>
 
@@ -515,7 +515,8 @@
           <button class="fp-preset" onclick="loadPreset('negzero')">&minus;0</button>
           <button class="fp-preset" onclick="loadPreset('nan')">NaN</button>
         </div>
-        <button class="btn-go" onclick="doEncode()">Convert</button>
+        <button class="btn-t btn-reset" type="button" id="resetBtn" title="Back to how the tool opens (Ctrl+Z undoes it)">Reset</button>   <!-- the row runs in reverse in the side panel: this shows under Convert -->
+        <button class="btn-go" id="fp-encode" onclick="doEncode()">Convert</button>
       </div>
 
       <div id="fp-encode-err"></div>
@@ -535,7 +536,7 @@
       </div>
       <div class="fp-control-row">
         <label class="lbl" for="fp-hex">Hex</label>
-        <input id="fp-hex" class="inp fp-value-input" data-literal autocomplete="off" spellcheck="false"
+        <input id="fp-hex" class="inp fp-value-input" data-literal data-param="hex" data-param-then="#fp-decode" autocomplete="off" spellcheck="false"
                placeholder="0x40490FDB" />
       </div>
       <div class="fp-go-row">
@@ -547,7 +548,7 @@
           <button class="fp-preset" onclick="loadHexPreset(64, '0x400921FB54442D18')">double π</button>
           <button class="fp-preset" onclick="loadHexPreset(64, '0x7FF8000000000000')">double NaN</button>
         </div>
-        <button class="btn-go" onclick="doDecode()">Decode</button>
+        <button class="btn-go" id="fp-decode" onclick="doDecode()">Decode</button>
       </div>
       <div id="fp-decode-err"></div>
     </div>
@@ -1433,6 +1434,23 @@ function renderRounds() {
 // ── Bit build: flip bits in the 16-bit card until it reads the target ──
 const build = { on: false, done: false, v: 0, bits: 0n, flips: 0 };
 function popcountBig(x) { let n = 0; while (x) { n += Number(x & 1n); x >>= 1n; } return n; }
+
+// Reset: pi in the converter and every card from it, as the page opens; Ctrl/Cmd+Z brings back the last state
+function resetFloat() {
+  const b = { mode: state.mode, decodeWidth: state.decodeWidth, cards: Object.assign({}, state.cards),
+    hex: document.getElementById('fp-hex').value, value: document.getElementById('fp-value').value };
+  P14M.history.push(() => {
+    setMode(b.mode); setDecodeWidth(b.decodeWidth);
+    document.getElementById('fp-hex').value = b.hex; document.getElementById('fp-value').value = b.value;
+    state.cards = b.cards; renderResults(); syncMagic();
+  });
+  setMode('encode');
+  document.getElementById('fp-hex').value = '';
+  document.getElementById('fp-value').value = '3.141592653589793';
+  if (location.search) window.history.replaceState(null, '', location.pathname);
+  doEncode();
+}
+document.addEventListener('DOMContentLoaded', () => document.getElementById('resetBtn').addEventListener('click', resetFloat));
 
 // Build a float borrows the converter; Done puts back what was there
 let beforeBuild = null;

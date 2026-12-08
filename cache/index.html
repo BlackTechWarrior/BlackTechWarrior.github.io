@@ -473,19 +473,19 @@
       <div class="ca-group">
         <h3>Patterns</h3>
         <div class="ca-preset-grid">
-          <button class="ca-preset-btn" data-preset="sequential" onclick="loadPreset('sequential')">
+          <button class="ca-preset-btn" data-param="preset" data-param-value="sequential" data-preset="sequential" onclick="loadPreset('sequential')">
             <strong>Sequential</strong>
             Consecutive addresses. Spatial locality means most accesses hit after the first block fetch. <em data-hint></em>
           </button>
-          <button class="ca-preset-btn" data-preset="temporal" onclick="loadPreset('temporal')">
+          <button class="ca-preset-btn" data-param="preset" data-param-value="temporal" data-preset="temporal" onclick="loadPreset('temporal')">
             <strong>Temporal loop</strong>
             The same blocks accessed twice, like a loop body re-reading its variables. The second pass hits. <em data-hint></em>
           </button>
-          <button class="ca-preset-btn" data-preset="thrashing" onclick="loadPreset('thrashing')">
+          <button class="ca-preset-btn" data-param="preset" data-param-value="thrashing" data-preset="thrashing" onclick="loadPreset('thrashing')">
             <strong>Thrashing</strong>
             Two addresses fight for the same set. <em data-hint></em>
           </button>
-          <button class="ca-preset-btn" data-preset="stride" onclick="loadPreset('stride')">
+          <button class="ca-preset-btn" data-param="preset" data-param-value="stride" data-preset="stride" onclick="loadPreset('stride')">
             <strong>Power-of-2 stride</strong>
             A power-of-2 stride that leaves half the sets empty and causes conflict misses. <em data-hint></em>
           </button>
@@ -493,11 +493,11 @@
             <strong>LRU vs FIFO</strong>
             Overfill a set, then re-access early entries to see the two policies evict differently. <em data-hint></em>
           </button>
-          <button class="ca-preset-btn" data-preset="column" onclick="loadPreset('column')">
+          <button class="ca-preset-btn" data-param="preset" data-param-value="column" data-preset="column" onclick="loadPreset('column')">
             <strong>Column traversal</strong>
             Column 0 of a row-major matrix. Every row maps to the same set, so each access conflicts. <em data-hint></em>
           </button>
-          <button class="ca-preset-btn" data-preset="random" onclick="loadPreset('random')">
+          <button class="ca-preset-btn" data-param="preset" data-param-value="random" data-preset="random" onclick="loadPreset('random')">
             <strong>Random</strong>
             20 random addresses with no locality: the baseline for the structured patterns. <em data-hint></em>
           </button>

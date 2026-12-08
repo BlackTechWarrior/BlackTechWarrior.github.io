@@ -276,23 +276,24 @@
           <span class="lbl" id="widthLabel">Bit width</span>
           <div class="var-controls">
             <div class="mode-selector" id="bitWidthSelector" role="group" aria-labelledby="widthLabel">
-              <button class="mode-btn" data-bits="4">4-bit</button>
-              <button class="mode-btn on" data-bits="8">8-bit</button>
-              <button class="mode-btn" data-bits="16">16-bit</button>
-              <button class="mode-btn" data-bits="32">32-bit</button>
+              <button class="mode-btn" data-param="bits" data-param-value="4" data-bits="4">4-bit</button>
+              <button class="mode-btn on" data-param="bits" data-param-value="8" data-bits="8">8-bit</button>
+              <button class="mode-btn" data-param="bits" data-param-value="16" data-bits="16">16-bit</button>
+              <button class="mode-btn" data-param="bits" data-param-value="32" data-bits="32">32-bit</button>
             </div>
           </div>
           <div class="var-controls" style="margin-bottom:0;">
             <button class="btn-t" id="addVarBtn">Add variable</button>
             <button class="btn-t" id="rmVarBtn">Remove variable</button>
+            <button class="btn-t btn-reset" type="button" id="resetBtn" title="Back to how the tool opens (Ctrl+Z undoes it)">Reset</button>
           </div>
         </div>
 
         <div class="section workbench" id="exprSection">
           <label class="lbl" for="exprInput">Expression</label>
-          <input class="inp expr-input" id="exprInput" data-literal aria-label="Bitwise expression" placeholder="(A >> 4) & 0xF" spellcheck="false" autocomplete="off">
+          <input class="inp expr-input" id="exprInput" data-literal data-param="expr" data-param-then="#evalBtn" aria-label="Bitwise expression" placeholder="(A >> 4) & 0xF" spellcheck="false" autocomplete="off">
           <div class="chain-controls">
-            <button class="btn-go" id="evalBtn" onclick="evaluate()">Evaluate</button>
+            <button class="btn-go" id="evalBtn" onclick="window.evaluate()">Evaluate</button>
             <button class="btn-t" id="chainToggle" onclick="toggleChainMode()" aria-pressed="false">Chain mode</button>
             <button class="btn-t" id="chainClear" onclick="clearChain()" style="display:none;">Clear chain</button>
           </div>
@@ -576,7 +577,7 @@ function renderVarBank() {
     html += '<div class="var-top">';
     html += '<input class="inp var-name-input" value="' + escHtml(v.name) + '" data-var-idx="' + i + '" data-field="name" maxlength="4" spellcheck="false" aria-label="Variable name">';
     html += '<span class="var-eq">=</span>';
-    html += '<input class="inp var-value-input" value="' + escHtml(toSigned(v.value).toString()) + '" data-var-idx="' + i + '" data-field="value" placeholder="0" spellcheck="false" data-literal data-step aria-label="Value for variable ' + escHtml(v.name) + '">';
+    html += '<input class="inp var-value-input" value="' + escHtml(toSigned(v.value).toString()) + '" data-var-idx="' + i + '" data-field="value" placeholder="0" spellcheck="false" data-literal data-step' + (i < 2 ? ' data-param="' + 'ab'[i] + '"' : '') + ' aria-label="Value for variable ' + escHtml(v.name) + '">';
     html += '</div>';
     html += '<div class="var-bits" data-var-idx="' + i + '" data-rove="bits-' + i + '">';
     html += renderBitCells(v.value, true);
@@ -1492,6 +1493,19 @@ function toggleChainMode() {
   document.getElementById('exprResult').innerHTML = '';
   document.getElementById('exprSteps').innerHTML = '';
 }
+
+// Reset: every variable back to 0 and the expression cleared; Ctrl/Cmd+Z brings them back
+function resetBits() {
+  const restoreVars = snapVars();
+  const ex = document.getElementById('exprInput'), prevExpr = ex.value;
+  P14M.history.push(() => { ex.value = prevExpr; restoreVars(); });
+  variables.forEach(v => { v.value = 0; });
+  ex.value = '';
+  clearChain();
+  if (location.search) window.history.replaceState(null, '', location.pathname);
+  renderAll();
+}
+document.addEventListener('DOMContentLoaded', () => { const b = document.getElementById('resetBtn'); if (b) b.addEventListener('click', resetBits); });
 
 function clearChain() {
   chainSteps = [];

@@ -146,4 +146,11 @@ for (const topic of L.TOPICS) {
   added++;
 }
 fs.writeFileSync(smPath, sm);
+// Search index for the site-wide search box (lib/site.js loads it when the box first opens)
+const plain = (h) => String(h || "").replace(/<[^>]+>/g, "").replace(/&[a-z]+;/g, " ");
+const index = L.TOPICS.map((t) => ({
+  t: plain(t.title), d: plain(t.shortDescription), u: `/learn/${t.id}/`,
+  k: [...(t.tags || []), (L.CATEGORIES[t.category] || {}).name || ''].join(' ').replace(/-/g, ' '),
+}));
+fs.writeFileSync(path.join(ROOT, 'lib/search-index.json'), JSON.stringify(index));
 console.log(`learn: wrote ${n} topic pages, ${added} sitemap entries added`);

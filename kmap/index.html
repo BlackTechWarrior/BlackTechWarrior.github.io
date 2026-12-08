@@ -415,6 +415,7 @@
 
       <div class="btn-row">
         <button class="btn-go" id="generateBtn">Generate map</button>
+        <button class="btn-t btn-reset" type="button" id="resetBtn" title="Back to how the tool opens (Ctrl+Z undoes it)">Reset</button>
         <div class="toggle-btns">
           <button class="btn-t on" id="groupsBtn">Groups</button>
           <button class="btn-t" id="posBtn">POS</button>
@@ -2918,6 +2919,16 @@ let liveTimer = null;
 });
 
 document.getElementById('checkBtn').addEventListener('click', checkAnswer);
+// Reset: back to the empty three-variable map the page opens with; Ctrl/Cmd+Z brings the last map back
+document.getElementById('resetBtn').addEventListener('click', () => {
+  P14M.history.push(snapMap());
+  if (practice.on) { beforePractice = null; setPractice(false); }
+  varInput.value = 'A, B, C'; exprInput.value = ''; mintermsInput.value = ''; maxtermsInput.value = ''; dcInput.value = '';
+  document.getElementById('checkInput').value = '';
+  state.manualOverrides = {};
+  setInputMode('expression');
+  generate();
+});
 document.getElementById('checkInput').addEventListener('keydown', (e) => { if (e.key === 'Enter') checkAnswer(); });
 
 // Pre-fill from URL params: vars, expr | m | max, d, show, view

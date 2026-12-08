@@ -286,31 +286,31 @@
         <div>
           <span class="lbl" id="bitWidthLabel">Bit width</span>
           <div class="mode-selector" id="bitWidthSelector" role="group" aria-labelledby="bitWidthLabel">
-            <button class="mode-btn" data-bits="4">4</button>
-            <button class="mode-btn on" data-bits="8">8</button>
-            <button class="mode-btn" data-bits="16">16</button>
-            <button class="mode-btn" data-bits="32">32</button>
+            <button class="mode-btn" data-param="bits" data-param-value="4" data-bits="4">4</button>
+            <button class="mode-btn on" data-param="bits" data-param-value="8" data-bits="8">8</button>
+            <button class="mode-btn" data-param="bits" data-param-value="16" data-bits="16">16</button>
+            <button class="mode-btn" data-param="bits" data-param-value="32" data-bits="32">32</button>
           </div>
         </div>
         <div>
           <label class="lbl" for="inputA">Operand A</label>
-          <input class="inp" id="inputA" value="107" placeholder="0" spellcheck="false">
+          <input class="inp" id="inputA" data-param="a" data-param-then="#computeBtn" value="107" placeholder="0" spellcheck="false">
         </div>
         <div>
           <label class="lbl" for="inputB">Operand B</label>
-          <input class="inp" id="inputB" value="53" placeholder="0" spellcheck="false">
+          <input class="inp" id="inputB" data-param="b" data-param-then="#computeBtn" value="53" placeholder="0" spellcheck="false">
         </div>
       </div>
       <div id="operandCWrap" class="hidden" style="margin-bottom:15px;">
         <label class="lbl" for="inputC">Operand C <span class="lbl-hint">(carry save only)</span></label>
-        <input class="inp" id="inputC" value="0" placeholder="0" spellcheck="false">
+        <input class="inp" id="inputC" data-param="c" data-param-then="#computeBtn" value="0" placeholder="0" spellcheck="false">
       </div>
 
       <div style="margin-bottom:15px;">
         <span class="lbl" id="signLabel">Interpretation</span>
         <div class="mode-selector" id="signSelector" role="group" aria-labelledby="signLabel">
-          <button class="mode-btn on" data-sign="unsigned">Unsigned</button>
-          <button class="mode-btn" data-sign="signed">Signed (two's complement)</button>
+          <button class="mode-btn on" data-param="sign" data-param-value="unsigned" data-sign="unsigned">Unsigned</button>
+          <button class="mode-btn" data-param="sign" data-param-value="signed" data-sign="signed">Signed (two's complement)</button>
         </div>
       </div>
 
@@ -331,6 +331,7 @@
 
       <div class="btn-row">
         <button class="btn-go" id="computeBtn">Compute sum</button>
+            <button class="btn-t btn-reset" type="button" id="resetBtn" title="Back to how the tool opens (Ctrl+Z undoes it)">Reset</button>
       </div>
 
       <div id="errorBox" class="err" style="display:none;"></div>
@@ -1611,6 +1612,18 @@ document.addEventListener('DOMContentLoaded', function() {
 
   // Compute button
   document.getElementById('computeBtn').addEventListener('click', () => compute(true));
+  // Reset: the operands and width the page opens with; Ctrl/Cmd+Z brings the last ones back
+  document.getElementById('resetBtn').addEventListener('click', () => {
+    const fields = [...document.querySelectorAll('.workbench input.inp')];
+    const width = document.querySelector('[data-bits].on');
+    const before = fields.map(f => f.value);
+    P14M.history.push(() => { fields.forEach((f, i) => { f.value = before[i]; }); if (width) width.click(); compute(true); });
+    fields.forEach(f => { f.value = f.defaultValue; });
+    const first = document.querySelector('[data-bits][data-param-value="8"]');
+    if (first) first.click();
+    if (location.search) window.history.replaceState(null, '', location.pathname);
+    compute(true);
+  });
 
   // Enter key on inputs
   ['inputA', 'inputB', 'inputC'].forEach(id => {
