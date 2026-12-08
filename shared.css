@@ -1929,3 +1929,10 @@ body[data-quiz="build"] .tool-layout:has(> .tool-controls[data-quiz-hide~="build
   body.nav-docked .nav-dock { margin-top: 0; }
 }
 @media (prefers-reduced-motion: reduce) { .app-nav, .app-main { transition: none; } }
+
+/* Phones and tablets: while the menu or a sheet is open, the page under it stays put.
+   overflow on the root keeps sticky bars in place (a fixed body would not). */
+@media (max-width: 1023px), (pointer: coarse) {
+  html:has(body.nav-open), html:has(dialog[open]) { overflow: hidden; overscroll-behavior: none; }
+}
+.sheet-body, .app-nav, .blind { overscroll-behavior: contain; }
