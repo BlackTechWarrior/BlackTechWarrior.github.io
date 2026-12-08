@@ -93,7 +93,7 @@
 
     .tt {
       border-collapse: collapse;
-      font-size: 13px;
+      font-size: var(--fs-sm);
       margin: 0 auto;
       font-family: var(--f-mono);
     }
@@ -123,7 +123,7 @@
     .tag.xor { background: var(--d6-wash); color: var(--d6); }
     
     .mint-box {
-      font-size: 13px;
+      font-size: var(--fs-sm);
       font-family: var(--f-mono);
       color: var(--muted);
       line-height: 1.8;
@@ -134,7 +134,7 @@
 
     .steps-box {
       padding: 14px 16px;
-      font-size: 13px;
+      font-size: var(--fs-sm);
       line-height: 1.7;
     }
     body.dark .steps-box { color: var(--ink-2); }
@@ -151,17 +151,17 @@
     .steps-head { display: flex; align-items: center; justify-content: space-between; gap: 12px; flex-wrap: wrap; margin-bottom: 12px; }
     .steps-head .result-label { margin: 0; }
     .steps-head .mode-selector { margin-bottom: 0; }
-    .alg-row { display: flex; gap: 8px; font-family: var(--f-mono); font-size: 13px; line-height: 1.6; }
+    .alg-row { display: flex; gap: 8px; font-family: var(--f-mono); font-size: var(--fs-sm); line-height: 1.6; }
     .alg-eq { color: var(--muted); flex-shrink: 0; }
     .alg-expr { color: var(--ink); overflow-wrap: anywhere; }
     .alg-step { margin-top: 14px; }
     .alg-law { font-weight: 600; }
-    .alg-form { font-family: var(--f-mono); font-size: 12px; font-weight: 400; color: var(--muted); margin-left: 8px; }
+    .alg-form { font-family: var(--f-mono); font-size: var(--fs-xs); font-weight: 400; color: var(--muted); margin-left: 8px; }
     .alg-step .alg-row, .alg-details, .alg-note { margin-left: 20px; }
-    .alg-details { list-style: none; padding: 0; margin-top: 2px; margin-bottom: 0; font-family: var(--f-mono); font-size: 12px; color: var(--muted); }
+    .alg-details { list-style: none; padding: 0; margin-top: 2px; margin-bottom: 0; font-family: var(--f-mono); font-size: var(--fs-xs); color: var(--muted); }
     .alg-details li { overflow-wrap: anywhere; }
-    .alg-note { font-size: 12px; color: var(--muted); margin-top: 4px; margin-bottom: 0; }
-    .alg-end { margin: 16px 0 0; font-size: 13px; color: var(--muted); }
+    .alg-note { font-size: var(--fs-xs); color: var(--muted); margin-top: 4px; margin-bottom: 0; }
+    .alg-end { margin: 16px 0 0; font-size: var(--fs-sm); color: var(--muted); }
     .alg-end code { font-family: var(--f-mono); color: var(--ink); }
 
     /* Wrong cells from Check an expression */
@@ -169,7 +169,7 @@
     .km-cell.km-wrong span { color: var(--error); }
     .check-row { display: flex; gap: 8px; align-items: stretch; }
     .check-row .inp { flex: 1; min-width: 0; }
-    .check-result { margin-top: 12px; font-size: 0.875rem; line-height: 1.55; }
+    .check-result { margin-top: 12px; font-size: var(--fs-md); line-height: 1.55; }
     .check-result .check-verdict { font-weight: 600; }
     .check-result .check-verdict.ok { color: var(--success); }
     .check-result .check-verdict.bad { color: var(--error); }
@@ -183,34 +183,34 @@
     .law:first-child { border-top: 0; }
     .law-name { color: var(--ink); font-weight: 500; }
     .law-body code { display: inline-block; margin: 0 6px 4px 0; }
-    .law-ex { font-size: 0.8125rem; color: var(--muted); }
+    .law-ex { font-size: var(--fs-sm); color: var(--muted); }
     @media (max-width: 640px) { .law { grid-template-columns: minmax(0, 1fr); } }
 
     /* Quine-McCluskey tables */
     .qm-cols { display: flex; gap: 16px; overflow-x: auto; padding-bottom: 4px; }
     .qm-col { flex-shrink: 0; }
-    .qm-col-title { font-size: 0.8125rem; font-weight: 600; color: var(--ink-2); margin-bottom: 6px; }
-    .qm-tbl { border-collapse: collapse; font-family: var(--f-mono); font-size: 12px; }
+    .qm-col-title { font-size: var(--fs-sm); font-weight: 600; color: var(--ink-2); margin-bottom: 6px; }
+    .qm-tbl { border-collapse: collapse; font-family: var(--f-mono); font-size: var(--fs-xs); }
     .qm-tbl td, .qm-tbl th { padding: 3px 8px; text-align: left; white-space: nowrap; }
     .qm-tbl th { font-family: var(--font-sans); font-weight: 500; color: var(--muted); }
     .qm-tbl tr.qm-group-start td { border-top: 1px solid var(--border); }
     .qm-tbl .qm-used { color: var(--muted); }
     .qm-tbl .qm-prime { color: var(--ink); font-weight: 600; }
-    .qm-chart { border-collapse: collapse; font-family: var(--f-mono); font-size: 12px; }
+    .qm-chart { border-collapse: collapse; font-family: var(--f-mono); font-size: var(--fs-xs); }
     .qm-chart th, .qm-chart td { padding: 3px 6px; text-align: center; border-bottom: 1px solid var(--border); }
     .qm-chart thead th:first-child { font-family: var(--font-sans); font-weight: 500; color: var(--muted); }
     .qm-chart th:first-child, .qm-chart td:first-child { text-align: left; white-space: nowrap; }
     .qm-chart tr.qm-chosen td { background: var(--accent-wash); }
     .qm-chart .qm-x-ess { font-weight: 700; color: var(--ink); }
     .qm-chart .qm-x { color: var(--ink-2); }
-    .qm-note { font-size: 12px; color: var(--muted); margin: 8px 0 0; }
+    .qm-note { font-size: var(--fs-xs); color: var(--muted); margin: 8px 0 0; }
 
     .group-legend {
       margin-top: 15px;
       display: flex;
       gap: 12px;
       flex-wrap: wrap;
-      font-size: 12px;
+      font-size: var(--fs-xs);
     }
     .group-item { display: flex; align-items: center; gap: 6px; }
     .group-swatch { width: 14px; height: 14px; border-radius: 3px; flex-shrink: 0; }
@@ -232,20 +232,20 @@
 
     /* Practice */
     .practice-head { display: flex; align-items: baseline; justify-content: space-between; gap: var(--s-2) var(--s-4); flex-wrap: wrap; }
-    .practice-stats { display: flex; gap: var(--s-4); font-size: 0.875rem; color: var(--ink-2); flex-wrap: wrap; }
+    .practice-stats { display: flex; gap: var(--s-4); font-size: var(--fs-md); color: var(--ink-2); flex-wrap: wrap; }
     .practice-stats b { font-family: var(--font-mono); font-weight: 600; color: var(--ink); }
     .practice-opts { display: flex; gap: var(--s-3); align-items: center; flex-wrap: wrap; margin-bottom: var(--s-3); }
     .practice-opts .mode-selector { margin: 0; }
     .check-row .btn-go { flex: none; }
 
     /* Easter egg: four corners make a torus */
-    .km-egg { margin: var(--s-3) 0 0; font-size: 0.875rem; color: var(--ink-2); text-align: center; }
+    .km-egg { margin: var(--s-3) 0 0; font-size: var(--fs-md); color: var(--ink-2); text-align: center; }
     .km-cell.km-torus { animation: km-torus 1.2s var(--ease-out) 2; }
     @keyframes km-torus { 50% { box-shadow: inset 0 0 0 4px var(--d1); } }
     @media (prefers-reduced-motion: reduce) { .km-cell.km-torus { animation: none; } .km-cell { transition: none; } }
 
     .manual-indicator {
-      font-size: 12px;
+      font-size: var(--fs-xs);
       color: var(--mant);
       font-weight: 500;
     }
@@ -268,8 +268,8 @@
     .tool-controls .btn-row { flex-direction: column; align-items: stretch; }
     .tool-controls .btn-go { width: 100%; }
     .tool-controls .toggle-btns { margin-left: 0; }
-    .tool-controls .ref-section { font-size: 0.75rem; }
-    .empty-state { color: var(--muted); font-size: 0.9375rem; padding: var(--s-6) 0; }
+    .tool-controls .ref-section { font-size: var(--fs-xs); }
+    .empty-state { color: var(--muted); font-size: var(--fs-ui); padding: var(--s-6) 0; }
     /* The map is the page's hero: larger cells where there is room */
     @media (min-width: 1200px) {
       .km-cell { width: 58px; height: 58px; font-size: 18px; }
@@ -1966,7 +1966,7 @@ function renderQMSteps(result, sopExpr) {
   h += `<p class="qm-note" style="margin-left:20px;">⊗ marks a minterm that only one prime covers, which makes that prime essential. Shaded rows are the chosen cover.</p></div>`;
 
   const rest = cover.filter(c => !essKeys.has(key(c)));
-  h += '<div class="alg-step"><div class="alg-law"><span class="step-num">4.</span> Choose the cover</div><ul class="alg-details" style="font-family:var(--font-sans);font-size:13px;color:var(--ink-2);">';
+  h += '<div class="alg-step"><div class="alg-law"><span class="step-num">4.</span> Choose the cover</div><ul class="alg-details" style="font-family:var(--font-sans);font-size:var(--fs-sm);color:var(--ink-2);">';
   h += `<li>Essential primes: ${essential.length ? essential.map(c => '<code>' + term(c) + '</code>').join(', ') : 'none'}.</li>`;
   const left = ones.filter(m => !essential.some(c => (m & c.mask) === c.value));
   if (left.length) {

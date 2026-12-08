@@ -45,7 +45,7 @@
     .var-top { display: flex; align-items: center; gap: var(--s-2); margin-bottom: var(--s-2); }
     .var-name-input { width: 44px; text-align: center; font-weight: 600; padding: 6px 4px; }
     .var-value-input { flex: 1; max-width: 180px; padding: 6px 10px; }
-    .var-eq { color: var(--muted); font-size: 0.8125rem; }
+    .var-eq { color: var(--muted); font-size: var(--fs-sm); }
     .var-bits { overflow-x: auto; max-width: 100%; padding-bottom: 2px; }
 
     /* ── Bit sprint ── */
@@ -53,28 +53,28 @@
     .sprint-head .result-label { margin: 0; }
     .sprint-clock { font-family: var(--font-mono); font-variant-numeric: tabular-nums; font-weight: 600; color: var(--ink); }
     .sprint-clock.low { color: var(--warn); }
-    .sprint-x { font-family: var(--font-mono); font-variant-numeric: tabular-nums; font-size: 1.125rem; color: var(--ink); margin: 0 0 2px; overflow-wrap: anywhere; }
-    .sprint-x-alt { font-family: var(--font-mono); font-size: 0.8125rem; color: var(--muted); margin: 0 0 var(--s-3); }
-    .sprint-task { margin: 0 0 var(--s-2); color: var(--ink-2); font-size: 0.9375rem; }
+    .sprint-x { font-family: var(--font-mono); font-variant-numeric: tabular-nums; font-size: var(--fs-xl); color: var(--ink); margin: 0 0 2px; overflow-wrap: anywhere; }
+    .sprint-x-alt { font-family: var(--font-mono); font-size: var(--fs-sm); color: var(--muted); margin: 0 0 var(--s-3); }
+    .sprint-task { margin: 0 0 var(--s-2); color: var(--ink-2); font-size: var(--fs-ui); }
     .sprint-task code { font-family: var(--font-mono); color: var(--ink); background: var(--well); padding: 1px 6px; border-radius: 6px; }
     .sprint-answer { display: flex; gap: var(--s-2); flex-wrap: wrap; margin-bottom: var(--s-3); }
     .sprint-answer .inp { flex: 1 1 9rem; min-width: 0; }
-    .sprint-verdict { margin: 0 0 var(--s-2); font-size: 0.875rem; overflow-wrap: anywhere; }
+    .sprint-verdict { margin: 0 0 var(--s-2); font-size: var(--fs-md); overflow-wrap: anywhere; }
     .sprint-verdict.right { color: var(--success); }
     .sprint-verdict.wrong { color: var(--error); }
-    .sprint-score { display: flex; flex-wrap: wrap; gap: 2px var(--s-4); font-size: 0.8125rem; color: var(--muted); margin: 0; }
+    .sprint-score { display: flex; flex-wrap: wrap; gap: 2px var(--s-4); font-size: var(--fs-sm); color: var(--muted); margin: 0; }
     .sprint-score b { color: var(--ink); font-weight: 600; font-variant-numeric: tabular-nums; }
-    .sprint-intro { margin: 0 0 var(--s-3); color: var(--ink-2); font-size: 0.9375rem; }
+    .sprint-intro { margin: 0 0 var(--s-3); color: var(--ink-2); font-size: var(--fs-ui); }
 
     /* ── Target practice ── */
-    .target-line { margin: 0 0 var(--s-3); font-size: 0.9375rem; color: var(--ink-2); display: flex; flex-wrap: wrap; align-items: baseline; gap: var(--s-1) var(--s-3); }
+    .target-line { margin: 0 0 var(--s-3); font-size: var(--fs-ui); color: var(--ink-2); display: flex; flex-wrap: wrap; align-items: baseline; gap: var(--s-1) var(--s-3); }
     .target-line[hidden], .target-done[hidden] { display: none; }
     .target-more { margin: 0 0 var(--s-4); }
     .target-line b { font-family: var(--font-mono); color: var(--ink); font-weight: 600; }
     .target-line .right { color: var(--success); }
     .var-head { display: flex; align-items: baseline; justify-content: space-between; gap: var(--s-2) var(--s-3); flex-wrap: wrap; margin-bottom: var(--s-3); }
     .var-head .result-label { margin: 0; }
-    .magic-note { font-size: 0.875rem; color: var(--muted); margin: var(--s-2) 0 0; }
+    .magic-note { font-size: var(--fs-md); color: var(--muted); margin: var(--s-2) 0 0; }
 
     /* ── Bit cells ── */
     .bit-row { display: flex; align-items: flex-end; gap: 1px; flex-wrap: nowrap; width: max-content; max-width: 100%; min-width: 0; overflow-x: auto; }
@@ -102,62 +102,62 @@
     .bit-small { width: 20px; height: 20px; font-size: 10px; }
 
     /* ── Value readout: Dec 0  Unsigned 0  Hex 0x00 ── */
-    .format-line { display: flex; flex-wrap: wrap; gap: 2px 14px; font-family: var(--font-mono); font-variant-numeric: tabular-nums; font-size: 12px; color: var(--ink-2); margin-top: var(--s-2); }
+    .format-line { display: flex; flex-wrap: wrap; gap: 2px 14px; font-family: var(--font-mono); font-variant-numeric: tabular-nums; font-size: var(--fs-xs); color: var(--ink-2); margin-top: var(--s-2); }
     .format-line .fk { font-family: var(--font-sans); color: var(--muted); margin-right: 5px; }
     .overflow-val { color: var(--error); background: var(--error-wash); border-radius: 3px; padding: 0 3px; }
 
     /* ── Expression ── */
-    .expr-input { font-size: 1rem; padding: 12px 14px; }
+    .expr-input { font-size: var(--fs-body); padding: 12px 14px; }
     .chain-controls { display: flex; align-items: center; gap: var(--s-2); margin-top: var(--s-3); flex-wrap: wrap; }
-    .chain-hint { display: block; font-size: 0.8125rem; color: var(--muted); margin-top: var(--s-2); }
-    .chain-hint code { font-size: 0.8125rem; color: var(--ink); }
+    .chain-hint { display: block; font-size: var(--fs-sm); color: var(--muted); margin-top: var(--s-2); }
+    .chain-hint code { font-size: var(--fs-sm); color: var(--ink); }
     .chain-pipeline { margin-top: var(--s-3); background: var(--well); border-radius: var(--radius-control); padding: var(--s-1) var(--s-3); }
-    .chain-step { display: flex; align-items: center; gap: var(--s-3); padding: 6px 0; font-family: var(--font-mono); font-size: 13px; flex-wrap: wrap; border-top: 1px solid var(--border-soft); }
+    .chain-step { display: flex; align-items: center; gap: var(--s-3); padding: 6px 0; font-family: var(--font-mono); font-size: var(--fs-sm); flex-wrap: wrap; border-top: 1px solid var(--border-soft); }
     .chain-step:first-child { border-top: 0; }
-    .chain-num { font-family: var(--font-sans); font-weight: 500; font-size: 12px; color: var(--muted); min-width: 24px; flex-shrink: 0; }
+    .chain-num { font-family: var(--font-sans); font-weight: 500; font-size: var(--fs-xs); color: var(--muted); min-width: 24px; flex-shrink: 0; }
     .chain-expr { min-width: 100px; flex-shrink: 0; }
-    .chain-vals { font-size: 12px; color: var(--muted); flex-shrink: 0; }
+    .chain-vals { font-size: var(--fs-xs); color: var(--muted); flex-shrink: 0; }
 
     /* ── Result and steps ── */
-    .eval-empty { margin: 0; color: var(--muted); font-size: 0.9375rem; }
+    .eval-empty { margin: 0; color: var(--muted); font-size: var(--fs-ui); }
     #evalSection:has(#exprResult > *) .eval-empty, #evalSection:has(#historyContainer[style*="block"]) .eval-empty { display: none; }
     #exprResult .result-label { margin-top: 0; }
     #exprSteps .result-label, #historyContainer .result-label { margin-top: var(--s-5); }
     .result-box { display: flex; align-items: center; gap: var(--s-3); margin-top: var(--s-2); flex-wrap: wrap; }
-    .result-dec { font-family: var(--font-mono); font-size: 15px; font-weight: 600; font-variant-numeric: tabular-nums; }
-    .result-hex { font-family: var(--font-mono); font-size: 12px; color: var(--muted); }
+    .result-dec { font-family: var(--font-mono); font-size: var(--fs-ui); font-weight: 600; font-variant-numeric: tabular-nums; }
+    .result-hex { font-family: var(--font-mono); font-size: var(--fs-xs); color: var(--muted); }
     .step-group { padding: var(--s-2) 0; border-top: 1px solid var(--border-soft); }
     .step-group:first-of-type { border-top: 0; }
-    .step-header { display: flex; align-items: center; gap: var(--s-3); padding: 4px 0; font-family: var(--font-mono); font-size: 13px; flex-wrap: wrap; }
-    .step-label { font-family: var(--font-sans); font-weight: 500; font-size: 12px; color: var(--muted); min-width: 48px; flex-shrink: 0; }
+    .step-header { display: flex; align-items: center; gap: var(--s-3); padding: 4px 0; font-family: var(--font-mono); font-size: var(--fs-sm); flex-wrap: wrap; }
+    .step-label { font-family: var(--font-sans); font-weight: 500; font-size: var(--fs-xs); color: var(--muted); min-width: 48px; flex-shrink: 0; }
     .step-expr { min-width: 120px; flex-shrink: 0; font-weight: 500; }
     .step-eq { color: var(--muted); flex-shrink: 0; }
-    .step-vals { font-size: 12px; color: var(--muted); flex-shrink: 0; }
-    .step-operand { display: flex; align-items: center; gap: var(--s-3); padding: 3px 0 3px 60px; font-family: var(--font-mono); font-size: 12px; color: var(--ink-2); flex-wrap: wrap; }
+    .step-vals { font-size: var(--fs-xs); color: var(--muted); flex-shrink: 0; }
+    .step-operand { display: flex; align-items: center; gap: var(--s-3); padding: 3px 0 3px 60px; font-family: var(--font-mono); font-size: var(--fs-xs); color: var(--ink-2); flex-wrap: wrap; }
     .step-operand-expr { min-width: 80px; flex-shrink: 0; }
-    .step-applied { padding: 2px 0 4px 60px; font-size: 12px; color: var(--muted); }
-    .step-from-ref { font-family: var(--font-sans); font-size: 11px; color: var(--muted); }
+    .step-applied { padding: 2px 0 4px 60px; font-size: var(--fs-xs); color: var(--muted); }
+    .step-from-ref { font-family: var(--font-sans); font-size: var(--fs-2xs); color: var(--muted); }
     .step-overflow { padding-left: 60px; margin-top: 2px; }
 
     /* ── History ── */
     .history-list { max-height: 200px; overflow-y: auto; margin-top: var(--s-2); }
-    .history-item { font-family: var(--font-mono); font-size: 13px; padding: 4px 8px; cursor: pointer; border-radius: var(--radius-control-sm); color: var(--ink-2); transition: background var(--dur-quick) var(--ease-out); }
+    .history-item { font-family: var(--font-mono); font-size: var(--fs-sm); padding: 4px 8px; cursor: pointer; border-radius: var(--radius-control-sm); color: var(--ink-2); transition: background var(--dur-quick) var(--ease-out); }
     .history-item:hover { background: var(--well); color: var(--ink); }
 
     /* ── Operator reference ── */
-    .ref-table { border-collapse: collapse; width: 100%; font-size: 0.8125rem; }
+    .ref-table { border-collapse: collapse; width: 100%; font-size: var(--fs-sm); }
     .ref-table th { text-align: left; font-weight: 500; color: var(--ink-2); padding: 3px 10px 3px 0; white-space: nowrap; width: 1%; vertical-align: top; }
     .ref-table td { padding: 3px 18px 3px 0; color: var(--muted); vertical-align: top; }
-    .ref-table code { color: var(--ink); background: var(--well); padding: 0 5px; border-radius: 4px; font-size: 0.75rem; margin-right: 2px; white-space: nowrap; }
+    .ref-table code { color: var(--ink); background: var(--well); padding: 0 5px; border-radius: 4px; font-size: var(--fs-xs); margin-right: 2px; white-space: nowrap; }
     .ref-table .ref-note code { margin: 0; }
     .ref-table .ref-note { font-weight: 400; color: var(--muted); white-space: normal; }
 
     /* ── Bit tricks ── */
-    .trick-row { display: flex; align-items: center; gap: var(--s-3); padding: 7px 0; font-family: var(--font-mono); font-size: 13px; flex-wrap: wrap; border-top: 1px solid var(--border-soft); }
+    .trick-row { display: flex; align-items: center; gap: var(--s-3); padding: 7px 0; font-family: var(--font-mono); font-size: var(--fs-sm); flex-wrap: wrap; border-top: 1px solid var(--border-soft); }
     .trick-row:first-child { border-top: 0; }
-    .trick-name { font-family: var(--font-sans); font-size: 13px; min-width: 140px; flex-shrink: 0; font-weight: 500; color: var(--ink-2); }
+    .trick-name { font-family: var(--font-sans); font-size: var(--fs-sm); min-width: 140px; flex-shrink: 0; font-weight: 500; color: var(--ink-2); }
     .trick-expr { min-width: 120px; flex-shrink: 0; color: var(--ink-2); }
-    .trick-vals { font-size: 12px; color: var(--muted); }
+    .trick-vals { font-size: var(--fs-xs); color: var(--muted); }
 
     @media (max-width: 640px) {
       .bit-4 { width: 28px; height: 28px; font-size: 13px; }
@@ -167,7 +167,7 @@
       .bit-small { width: 16px; height: 16px; font-size: 9px; }
       .var-top { flex-wrap: wrap; }
       .var-value-input { max-width: 140px; }
-      .step-header, .trick-row { font-size: 12px; gap: var(--s-2); }
+      .step-header, .trick-row { font-size: var(--fs-xs); gap: var(--s-2); }
       .step-operand, .step-applied, .step-overflow { padding-left: 0; }
       .step-label { min-width: 0; }
       .step-expr { min-width: 0; }

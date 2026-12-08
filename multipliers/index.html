@@ -49,10 +49,10 @@
     .field-block .mode-selector { margin-bottom: 0; }
 
     .arch-checks { display: grid; grid-template-columns: 1fr; gap: var(--s-2); margin-bottom: var(--s-4); }
-    .arch-checks label { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; font-size: 0.875rem; cursor: pointer; user-select: none; }
+    .arch-checks label { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; font-size: var(--fs-md); cursor: pointer; user-select: none; }
     .arch-checks input[type="checkbox"] { accent-color: var(--ink); width: 15px; height: 15px; margin: 0; }
-    .wt-final { font-size: 0.8125rem; color: var(--muted); margin-left: auto; display: inline-flex; align-items: center; gap: 6px; }
-    .wt-final select { font-size: 0.8125rem; font-family: var(--font-sans); background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius-control-sm); padding: 2px 6px; color: var(--ink); }
+    .wt-final { font-size: var(--fs-sm); color: var(--muted); margin-left: auto; display: inline-flex; align-items: center; gap: 6px; }
+    .wt-final select { font-size: var(--fs-sm); font-family: var(--font-sans); background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius-control-sm); padding: 2px 6px; color: var(--ink); }
     .wt-final select:focus { border-color: var(--accent-ink); outline: none; }
 
     /* Player, the race call, Booth savings */
@@ -68,26 +68,26 @@
     .call-verdict { margin: 0 0 var(--s-2); color: var(--ink); }
     .call-verdict.right { color: var(--success); }
     .call-verdict.wrong { color: var(--error); }
-    .call-score { display: flex; flex-wrap: wrap; gap: var(--s-1) var(--s-5); font-size: 0.875rem; color: var(--muted); margin: 0; }
+    .call-score { display: flex; flex-wrap: wrap; gap: var(--s-1) var(--s-5); font-size: var(--fs-md); color: var(--muted); margin: 0; }
     .call-score b { font-weight: 600; color: var(--ink); font-variant-numeric: tabular-nums; }
-    .call-toggle { margin-bottom: var(--s-4); font-size: 0.875rem; color: var(--ink-2); }
-    .ops-line { font-family: var(--font-sans); font-size: 0.875rem; color: var(--ink-2); margin: var(--s-3) 0 0; width: 100%; }
+    .call-toggle { margin-bottom: var(--s-4); font-size: var(--fs-md); color: var(--ink-2); }
+    .ops-line { font-family: var(--font-sans); font-size: var(--fs-md); color: var(--ink-2); margin: var(--s-3) 0 0; width: 100%; }
     .ops-line .tag { margin-left: var(--s-2); background: var(--d5-wash); color: var(--d5); }
-    .egg-line { font-family: var(--font-sans); font-size: 0.875rem; color: var(--muted); margin: var(--s-2) 0 0; width: 100%; }
+    .egg-line { font-family: var(--font-sans); font-size: var(--fs-md); color: var(--muted); margin: var(--s-2) 0 0; width: 100%; }
     /* Docked race: one row per lane */
     .dock-race { display: grid; gap: var(--s-2); }
-    .dock-race-row { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 2px var(--s-3); align-items: baseline; font-size: 0.8125rem; }
+    .dock-race-row { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 2px var(--s-3); align-items: baseline; font-size: var(--fs-sm); }
     .dock-race-row .nm { color: var(--ink); font-weight: 500; overflow-wrap: anywhere; }
     .dock-race-row .tm { color: var(--muted); font-variant-numeric: tabular-nums; }
     .dock-race-row .progress-bar { grid-column: 1 / -1; margin-top: 0; }
-    .dock-race-time { font-size: 0.8125rem; color: var(--ink-2); margin: 0 0 var(--s-2); }
+    .dock-race-time { font-size: var(--fs-sm); color: var(--ink-2); margin: 0 0 var(--s-2); }
     .dock-race-act { margin-top: var(--s-3); }
 
     /* Result */
-    .result-row { display: flex; align-items: baseline; gap: var(--s-3); font-family: var(--font-mono); font-variant-numeric: tabular-nums; font-size: 0.9375rem; flex-wrap: wrap; }
-    .result-val { font-weight: 700; font-size: 1.25rem; color: var(--ink); }
-    .result-fmt { font-size: 0.8125rem; color: var(--muted); overflow-wrap: anywhere; min-width: 0; }
-    .signed-info { font-size: 0.8125rem; color: var(--muted); margin-top: var(--s-2); width: 100%; font-family: var(--font-sans); }
+    .result-row { display: flex; align-items: baseline; gap: var(--s-3); font-family: var(--font-mono); font-variant-numeric: tabular-nums; font-size: var(--fs-ui); flex-wrap: wrap; }
+    .result-val { font-weight: 700; font-size: var(--fs-2xl); color: var(--ink); }
+    .result-fmt { font-size: var(--fs-sm); color: var(--muted); overflow-wrap: anywhere; min-width: 0; }
+    .signed-info { font-size: var(--fs-sm); color: var(--muted); margin-top: var(--s-2); width: 100%; font-family: var(--font-sans); }
 
     /* Race lanes: hairline-separated rows inside one panel */
     .race-container { display: flex; flex-direction: column; }
@@ -95,11 +95,11 @@
     .race-lane:first-child { border-top: 0; padding-top: 0; }
     .race-lane:last-child { padding-bottom: 0; }
     .lane-header { display: flex; justify-content: space-between; align-items: baseline; gap: var(--s-3); margin-bottom: var(--s-2); flex-wrap: wrap; }
-    .lane-title { font-weight: 600; font-size: 0.9375rem; }
-    .lane-title .lane-done { font-weight: 500; font-size: 0.8125rem; color: var(--success); margin-left: var(--s-2); }
-    .lane-stats { font-size: 0.8125rem; color: var(--muted); font-variant-numeric: tabular-nums; }
+    .lane-title { font-weight: 600; font-size: var(--fs-ui); }
+    .lane-title .lane-done { font-weight: 500; font-size: var(--fs-sm); color: var(--success); margin-left: var(--s-2); }
+    .lane-stats { font-size: var(--fs-sm); color: var(--muted); font-variant-numeric: tabular-nums; }
     .lane-stats b { font-weight: 500; color: var(--ink-2); font-family: var(--font-mono); }
-    .lane-step { font-size: 0.8125rem; color: var(--ink-2); margin-top: var(--s-2); min-height: 1.3em; }
+    .lane-step { font-size: var(--fs-sm); color: var(--ink-2); margin-top: var(--s-2); min-height: 1.3em; }
     .lane-step b { font-family: var(--font-mono); font-weight: 500; color: var(--muted); margin-right: 6px; font-variant-numeric: tabular-nums; }
 
     /* Partial product matrix */
@@ -123,12 +123,12 @@
     .pp-dot.result { background: var(--surface); color: var(--ink); border-color: var(--border-strong); font-weight: 600; }
     .pp-dot.result.done { background: var(--d5-wash); color: var(--d5); border-color: var(--d5); }
 
-    .booth-encoding { font-size: 0.8125rem; font-family: var(--font-mono); color: var(--muted); margin: 0 0 var(--s-2); }
+    .booth-encoding { font-size: var(--fs-sm); font-family: var(--font-mono); color: var(--muted); margin: 0 0 var(--s-2); }
     .booth-encoding .booth-neg { color: var(--error); font-weight: 600; }
     .booth-encoding .booth-pos { color: var(--d5); font-weight: 600; }
     .booth-encoding .booth-zero { color: var(--muted); }
 
-    .pp-legend { display: flex; gap: var(--s-4); flex-wrap: wrap; font-size: 0.75rem; color: var(--muted); margin-bottom: var(--s-3); }
+    .pp-legend { display: flex; gap: var(--s-4); flex-wrap: wrap; font-size: var(--fs-xs); color: var(--muted); margin-bottom: var(--s-3); }
     .pp-legend span { display: inline-flex; align-items: center; gap: 6px; }
     .pp-legend i { width: 12px; height: 12px; border-radius: 3px; border: 1px solid; }
     .pp-legend .l-wait i { background: var(--well); border-color: var(--border); }
@@ -146,9 +146,9 @@
     .summary-tbl .arch-name { font-family: var(--font-sans); font-weight: 500; color: var(--ink); }
     .summary-tbl .best { color: var(--d5); font-weight: 600; }
     .summary-tbl tr:last-child td { border-bottom: none; }
-    .formula-hint { font-size: 0.75rem; color: var(--muted); font-family: var(--font-mono); font-weight: 400; margin-left: 4px; }
+    .formula-hint { font-size: var(--fs-xs); color: var(--muted); font-family: var(--font-mono); font-weight: 400; margin-left: 4px; }
 
-    .results-empty { color: var(--muted); font-size: 0.9375rem; }
+    .results-empty { color: var(--muted); font-size: var(--fs-ui); }
     .tool-actions { margin-top: var(--s-4); }
 
     @media (max-width: 960px) {

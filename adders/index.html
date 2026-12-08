@@ -61,15 +61,15 @@
       display: flex;
       align-items: center;
       gap: 6px;
-      font-size: 0.875rem;
+      font-size: var(--fs-md);
       cursor: pointer;
       user-select: none;
     }
     .arch-checks input[type="checkbox"] { accent-color: var(--ink); width: 15px; height: 15px; margin: 0; }
 
-    .csa-final { font-size: 0.8125rem; color: var(--muted); margin-left: 4px; display: inline-flex; align-items: center; gap: 4px; }
+    .csa-final { font-size: var(--fs-sm); color: var(--muted); margin-left: 4px; display: inline-flex; align-items: center; gap: 4px; }
     .csa-final select {
-      font-size: 0.8125rem;
+      font-size: var(--fs-sm);
       font-family: inherit;
       background: var(--surface);
       border: 1px solid var(--border);
@@ -90,13 +90,13 @@
     .call-verdict { margin: 0 0 var(--s-2); color: var(--ink); }
     .call-verdict.right { color: var(--success); }
     .call-verdict.wrong { color: var(--error); }
-    .call-score { display: flex; flex-wrap: wrap; gap: var(--s-1) var(--s-5); font-size: 0.875rem; color: var(--muted); margin: 0; }
+    .call-score { display: flex; flex-wrap: wrap; gap: var(--s-1) var(--s-5); font-size: var(--fs-md); color: var(--muted); margin: 0; }
     .call-score b { font-weight: 600; color: var(--ink); font-variant-numeric: tabular-nums; }
-    .call-toggle { margin-top: var(--s-2); font-size: 0.875rem; color: var(--ink-2); }
-    .chain-line { font-family: var(--font-sans); font-size: 0.875rem; color: var(--ink-2); margin: var(--s-3) 0 0; width: 100%; }
+    .call-toggle { margin-top: var(--s-2); font-size: var(--fs-md); color: var(--ink-2); }
+    .chain-line { font-family: var(--font-sans); font-size: var(--fs-md); color: var(--ink-2); margin: var(--s-3) 0 0; width: 100%; }
     .chain-line .tag { margin-left: var(--s-2); }
     .tag.chain-max { background: var(--d4-wash); color: var(--d4); }
-    .rollover { font-family: var(--font-sans); font-size: 0.875rem; color: var(--muted); margin: var(--s-2) 0 0; width: 100%; }
+    .rollover { font-family: var(--font-sans); font-size: var(--fs-md); color: var(--muted); margin: var(--s-2) 0 0; width: 100%; }
 
     /* ── Race lanes (one flat panel per architecture) ── */
     .race-container { display: flex; flex-direction: column; gap: var(--s-4); margin-bottom: var(--s-5); }
@@ -107,12 +107,12 @@
       padding: var(--s-4) var(--s-5);
     }
     .lane-header { display: flex; justify-content: space-between; align-items: baseline; gap: var(--s-3); margin-bottom: var(--s-3); flex-wrap: wrap; }
-    .lane-title { font-weight: 600; font-size: 0.9375rem; }
-    .lane-stats { font-size: 0.8125rem; color: var(--muted); font-variant-numeric: tabular-nums; }
-    .lane-step { font-size: 0.8125rem; color: var(--ink-2); margin-top: var(--s-2); min-height: 18px; font-variant-numeric: tabular-nums; }
+    .lane-title { font-weight: 600; font-size: var(--fs-ui); }
+    .lane-stats { font-size: var(--fs-sm); color: var(--muted); font-variant-numeric: tabular-nums; }
+    .lane-step { font-size: var(--fs-sm); color: var(--ink-2); margin-top: var(--s-2); min-height: 18px; font-variant-numeric: tabular-nums; }
     .lane-step.done { color: var(--success); }
 
-    .race-legend { display: flex; flex-wrap: wrap; gap: var(--s-2) var(--s-4); font-size: 0.75rem; color: var(--muted); margin: 0 0 var(--s-3); }
+    .race-legend { display: flex; flex-wrap: wrap; gap: var(--s-2) var(--s-4); font-size: var(--fs-xs); color: var(--muted); margin: 0 0 var(--s-3); }
     .race-legend span { display: inline-flex; align-items: center; gap: 6px; }
     .race-legend i { width: 12px; height: 12px; border-radius: 3px; border: 1.5px solid; }
     .race-legend .lg-idle { background: var(--well); border-color: var(--border-strong); }
@@ -152,16 +152,16 @@
     .mux-text { font-family: var(--font-mono); font-size: 9px; fill: var(--d3); text-anchor: middle; dominant-baseline: central; pointer-events: none; }
 
     /* ── Result ── */
-    .result-row { display: flex; align-items: baseline; gap: var(--s-3); font-family: var(--font-mono); font-size: 0.9375rem; flex-wrap: wrap; font-variant-numeric: tabular-nums; }
-    .result-val { font-weight: 700; font-size: 1.5rem; color: var(--ink); }
-    .result-fmt { font-size: 0.8125rem; color: var(--muted); }
+    .result-row { display: flex; align-items: baseline; gap: var(--s-3); font-family: var(--font-mono); font-size: var(--fs-ui); flex-wrap: wrap; font-variant-numeric: tabular-nums; }
+    .result-val { font-weight: 700; font-size: var(--fs-4xl); color: var(--ink); }
+    .result-fmt { font-size: var(--fs-sm); color: var(--muted); }
     .result-fmt.carry-out { color: var(--warn); }
-    .signed-info { font-size: 0.8125rem; color: var(--muted); margin-top: var(--s-2); width: 100%; }
+    .signed-info { font-size: var(--fs-sm); color: var(--muted); margin-top: var(--s-2); width: 100%; }
 
     /* ── Summary table ── */
     .summary-tbl .best { color: var(--success); font-weight: 600; }
     .summary-tbl .arch-name { font-family: var(--font-sans); font-weight: 500; }
-    .formula-hint { font-size: 0.75rem; color: var(--muted); font-family: var(--font-mono); font-weight: 400; }
+    .formula-hint { font-size: var(--fs-xs); color: var(--muted); font-family: var(--font-mono); font-weight: 400; }
     .summary-tbl th .formula-hint { font-family: var(--font-sans); }
     .summary-wrap { overflow-x: auto; }
 
@@ -177,7 +177,7 @@
       border-radius: 999px;
       padding: 1px 10px;
       color: var(--error);
-      font-size: 0.75rem;
+      font-size: var(--fs-xs);
       font-weight: 600;
       font-family: var(--font-sans);
     }
@@ -192,7 +192,7 @@
       .race-lane { padding: var(--s-3) var(--s-4); }
       .adder-svg-wrap { margin: 0 calc(-1 * var(--s-4)); padding: 0 var(--s-4); }
       .lane-header { flex-direction: column; gap: 2px; }
-      .result-val { font-size: 1.25rem; }
+      .result-val { font-size: var(--fs-2xl); }
     }
   </style>
 </head>

@@ -925,7 +925,7 @@ function boothWidget(container) {
   html += '</select>';
   html += `<input class="booth-input" id="boothVal" value="${val}" placeholder="e.g. 11, -5, 0xFF, 0b1010" type="text" aria-label="Multiplier B, n-bit two\u2019s complement">`;
   html += '</div>';
-  html += '<div style="font-size:12px;color:var(--muted);margin:-2px 0 8px;">B is read as an n-bit two\u2019s complement (signed) number, as in the multipliers tool\u2019s signed mode.</div>';
+  html += '<div style="font-size:var(--fs-xs);color:var(--muted);margin:-2px 0 8px;">B is read as an n-bit two\u2019s complement (signed) number, as in the multipliers tool\u2019s signed mode.</div>';
   html += '<div id="boothOutput"></div>';
   container.innerHTML = html;
 
@@ -938,7 +938,7 @@ function boothWidget(container) {
     const isPattern = /^\s*-?0[xXbBoO]/.test(container.querySelector('#boothVal').value);
     const wrapped = !isPattern && signedVal !== val;
 
-    let h = `<div style="margin-bottom:6px;font-size:12px;color:var(--muted);">B = ${signedVal} as ${bits}-bit signed${wrapped ? ` (${val} does not fit in ${bits}-bit signed, so it wraps to this pattern)` : ''}. Binary:</div>`;
+    let h = `<div style="margin-bottom:6px;font-size:var(--fs-xs);color:var(--muted);">B = ${signedVal} as ${bits}-bit signed${wrapped ? ` (${val} does not fit in ${bits}-bit signed, so it wraps to this pattern)` : ''}. Binary:</div>`;
     h += '<div class="booth-bits" style="overflow-x:auto;">';
     for (let i = bits - 1; i >= 0; i--) {
       h += `<div class="booth-bit">${(clamped >>> i) & 1}</div>`;
@@ -951,7 +951,7 @@ function boothWidget(container) {
     h += '</div>';
 
     // Booth encoding
-    h += '<div style="margin-bottom:6px;font-size:12px;color:var(--muted);">Booth encoding (d[i] = b[i\u22121] \u2212 b[i]):</div>';
+    h += '<div style="margin-bottom:6px;font-size:var(--fs-xs);color:var(--muted);">Booth encoding (d[i] = b[i\u22121] \u2212 b[i]):</div>';
     h += '<div class="booth-bits" style="overflow-x:auto;">';
     for (let i = bits - 1; i >= 0; i--) {
       const d = digits[i];
@@ -981,7 +981,7 @@ function boothWidget(container) {
     const nonZero = digits.filter(d => d !== 0).length;
     // Signed shift-and-add does one operation per 1 bit: an add for b0..b(n-2), a subtract for the sign bit
     const onesInBinary = clamped.toString(2).split('').filter(c => c === '1').length;
-    h += '<div class="booth-result-row" style="color:var(--muted);font-size:11px;margin-top:4px;">';
+    h += '<div class="booth-result-row" style="color:var(--muted);font-size:var(--fs-2xs);margin-top:4px;">';
     h += `Signed shift-and-add does one operation per 1 bit (the sign bit is a subtract): ${onesInBinary} op${onesInBinary !== 1 ? 's' : ''}. `;
     if (nonZero < onesInBinary) {
       h += `Booth wins: ${nonZero} op${nonZero !== 1 ? 's' : ''} vs ${onesInBinary}. Ideal when bits have long runs of 1s (e.g. 0b0111110), since Booth collapses each run into just a subtract and an add.`;
@@ -1026,8 +1026,8 @@ function overflowWidget(container) {
     html += `<option value="${b}" ${b === bits ? 'selected' : ''}>${b}-bit</option>`;
   }
   html += '</select>';
-  html += `<span style="font-size:12px;">A:</span><input class="overflow-input" id="ovA" value="${valA}" type="number">`;
-  html += `<span style="font-size:12px;">B:</span><input class="overflow-input" id="ovB" value="${valB}" type="number">`;
+  html += `<span style="font-size:var(--fs-xs);">A:</span><input class="overflow-input" id="ovA" value="${valA}" type="number">`;
+  html += `<span style="font-size:var(--fs-xs);">B:</span><input class="overflow-input" id="ovB" value="${valB}" type="number">`;
   html += '</div>';
   html += '<div id="ovOutput"></div>';
   container.innerHTML = html;
@@ -1035,7 +1035,7 @@ function overflowWidget(container) {
   const ovOutput = container.querySelector('#ovOutput');
 
   function renderBits(val, label) {
-    let h = `<div style="font-size:12px;color:var(--muted);margin-bottom:2px;">${label} (signed: ${toSigned(val, bits)}):</div>`;
+    let h = `<div style="font-size:var(--fs-xs);color:var(--muted);margin-bottom:2px;">${label} (signed: ${toSigned(val, bits)}):</div>`;
     h += '<div class="overflow-bits" style="overflow-x:auto;">';
     for (let i = bits - 1; i >= 0; i--) {
       const cls = i === bits - 1 ? ' sign' : '';
@@ -1328,8 +1328,8 @@ function comparatorWidget(container) {
   html += '<select class="cmp-input" style="width:60px;" id="cmpBits">';
   for (const b of [4, 8]) html += `<option value="${b}" ${b === bits ? 'selected' : ''}>${b}-bit</option>`;
   html += '</select>';
-  html += '<span style="font-size:12px;">A:</span><input class="cmp-input" id="cmpA" value="' + valA + '" type="number">';
-  html += '<span style="font-size:12px;">B:</span><input class="cmp-input" id="cmpB" value="' + valB + '" type="number">';
+  html += '<span style="font-size:var(--fs-xs);">A:</span><input class="cmp-input" id="cmpA" value="' + valA + '" type="number">';
+  html += '<span style="font-size:var(--fs-xs);">B:</span><input class="cmp-input" id="cmpB" value="' + valB + '" type="number">';
   html += '</div>';
   html += '<div id="cmpOutput"></div>';
   container.innerHTML = html;
@@ -1352,11 +1352,11 @@ function comparatorWidget(container) {
     let h = '';
     // Unsigned n-bit comparator: say so when an input does not fit
     [['A', valA, a], ['B', valB, b]].forEach(([nm, v, m]) => {
-      if (v !== m) h += '<div style="font-size:12px;color:var(--warn);margin-bottom:6px;">' + nm + ' = ' + v + ' does not fit in ' + bits + ' unsigned bits (0 to ' + mask + '), so the comparator sees its low ' + bits + ' bits: ' + m + '.</div>';
+      if (v !== m) h += '<div style="font-size:var(--fs-xs);color:var(--warn);margin-bottom:6px;">' + nm + ' = ' + v + ' does not fit in ' + bits + ' unsigned bits (0 to ' + mask + '), so the comparator sees its low ' + bits + ' bits: ' + m + '.</div>';
     });
 
     // Render A bits
-    h += '<div style="font-size:12px;color:var(--muted);margin-bottom:2px;">A = ' + a + ':</div>';
+    h += '<div style="font-size:var(--fs-xs);color:var(--muted);margin-bottom:2px;">A = ' + a + ':</div>';
     h += '<div class="cmp-bits-row">';
     for (let i = bits - 1; i >= 0; i--) {
       const bit = (a >>> i) & 1;
@@ -1369,7 +1369,7 @@ function comparatorWidget(container) {
     h += '</div>';
 
     // Render B bits
-    h += '<div style="font-size:12px;color:var(--muted);margin-bottom:2px;margin-top:4px;">B = ' + b + ':</div>';
+    h += '<div style="font-size:var(--fs-xs);color:var(--muted);margin-bottom:2px;margin-top:4px;">B = ' + b + ':</div>';
     h += '<div class="cmp-bits-row">';
     for (let i = bits - 1; i >= 0; i--) {
       const bit = (b >>> i) & 1;
@@ -1595,26 +1595,26 @@ function writePolicyWidget(container) {
     h += '<div style="display:flex;gap:6px;margin-bottom:10px;flex-wrap:wrap;align-items:center">';
     h += `<button class="wp-pol btn-t ${policy === 'write-through' ? 'on' : ''}" data-p="write-through">Write-through</button>`;
     h += `<button class="wp-pol btn-t ${policy === 'write-back' ? 'on' : ''}" data-p="write-back">Write-back</button>`;
-    h += '<span style="margin-left:auto;font-size:12px;color:var(--muted)">Memory writes: <strong>' + memWrites + '</strong></span>';
+    h += '<span style="margin-left:auto;font-size:var(--fs-xs);color:var(--muted)">Memory writes: <strong>' + memWrites + '</strong></span>';
     h += '</div>';
 
     // Input row
     h += '<div style="display:flex;gap:8px;margin-bottom:12px;flex-wrap:wrap">';
-    h += '<label style="font-size:12px;display:flex;align-items:center;gap:4px">Addr <select id="wpAddr" class="w-input">';
+    h += '<label style="font-size:var(--fs-xs);display:flex;align-items:center;gap:4px">Addr <select id="wpAddr" class="w-input">';
     for (let i = 0; i < MEM_SIZE; i++) h += `<option value="${i}">${i}</option>`;
     h += '</select></label>';
-    h += '<label style="font-size:12px;display:flex;align-items:center;gap:4px">Value <input id="wpVal" type="number" min="0" max="99" value="1" class="w-input" style="width:56px"></label>';
+    h += '<label style="font-size:var(--fs-xs);display:flex;align-items:center;gap:4px">Value <input id="wpVal" type="number" min="0" max="99" value="1" class="w-input" style="width:56px"></label>';
     h += '<button class="btn-t" id="wpWrite">Write</button>';
     h += '<button class="btn-t" id="wpReset" style="margin-left:auto">Reset</button>';
     h += '</div>';
 
     // Cache + Memory side by side
-    h += '<div style="display:grid;grid-template-columns:1fr 1fr;gap:12px;font-size:13px;font-family:var(--font-mono)">';
+    h += '<div style="display:grid;grid-template-columns:1fr 1fr;gap:12px;font-size:var(--fs-sm);font-family:var(--font-mono)">';
 
     // Cache
-    h += '<div><div style="font-weight:600;margin-bottom:4px;font-family:inherit;font-size:12px">Cache <span style="color:var(--muted)">(4 lines, direct-mapped)</span></div>';
+    h += '<div><div style="font-weight:600;margin-bottom:4px;font-family:inherit;font-size:var(--fs-xs)">Cache <span style="color:var(--muted)">(4 lines, direct-mapped)</span></div>';
     h += '<table style="width:100%;border-collapse:collapse">';
-    h += '<tr style="font-size:11px;color:var(--muted)"><th style="text-align:left;padding:2px 6px">Set</th><th style="text-align:left;padding:2px 6px">Addr</th><th style="text-align:left;padding:2px 6px">Val</th>';
+    h += '<tr style="font-size:var(--fs-2xs);color:var(--muted)"><th style="text-align:left;padding:2px 6px">Set</th><th style="text-align:left;padding:2px 6px">Addr</th><th style="text-align:left;padding:2px 6px">Val</th>';
     if (policy === 'write-back') h += '<th style="text-align:left;padding:2px 6px">Dirty</th>';
     h += '</tr>';
     for (let i = 0; i < CACHE_LINES; i++) {
@@ -1635,9 +1635,9 @@ function writePolicyWidget(container) {
     h += '</table></div>';
 
     // Memory
-    h += '<div><div style="font-weight:600;margin-bottom:4px;font-family:inherit;font-size:12px">Main Memory</div>';
+    h += '<div><div style="font-weight:600;margin-bottom:4px;font-family:inherit;font-size:var(--fs-xs)">Main Memory</div>';
     h += '<table style="width:100%;border-collapse:collapse">';
-    h += '<tr style="font-size:11px;color:var(--muted)"><th style="text-align:left;padding:2px 6px">Addr</th><th style="text-align:left;padding:2px 6px">Val</th></tr>';
+    h += '<tr style="font-size:var(--fs-2xs);color:var(--muted)"><th style="text-align:left;padding:2px 6px">Addr</th><th style="text-align:left;padding:2px 6px">Val</th></tr>';
     for (let i = 0; i < MEM_SIZE; i++) {
       // Highlight if cache has a different (dirty) value for this addr
       const set = mapSet(i);
@@ -1646,7 +1646,7 @@ function writePolicyWidget(container) {
       const bg = stale ? 'var(--error-wash)' : 'transparent';
       h += `<tr style="background:${bg};border-bottom:1px solid var(--border-soft)">`;
       h += `<td style="padding:3px 6px;color:var(--muted)">${i}</td>`;
-      h += `<td style="padding:3px 6px">${mem[i].val}${stale ? ' <span style="color:var(--error);font-size:10px">(stale)</span>' : ''}</td>`;
+      h += `<td style="padding:3px 6px">${mem[i].val}${stale ? ' <span style="color:var(--error);font-size:var(--fs-2xs)">(stale)</span>' : ''}</td>`;
       h += '</tr>';
     }
     h += '</table></div>';
@@ -1655,7 +1655,7 @@ function writePolicyWidget(container) {
 
     // Log
     if (log.length > 0) {
-      h += '<div style="margin-top:10px;font-size:12px;line-height:1.8;max-height:120px;overflow-y:auto;padding:8px 10px;background:var(--well);border-radius:8px">';
+      h += '<div style="margin-top:10px;font-size:var(--fs-xs);line-height:1.8;max-height:120px;overflow-y:auto;padding:8px 10px;background:var(--well);border-radius:8px">';
       const recent = log.slice(-6);
       for (let i = recent.length - 1; i >= 0; i--) h += recent[i] + '<br>';
       h += '</div>';
@@ -1802,7 +1802,7 @@ function kmapWidget(container) {
 
     // Variable count selector
     h += '<div style="display:flex;gap:6px;margin-bottom:10px;align-items:center;flex-wrap:wrap">';
-    h += '<span style="font-size:12px;color:var(--muted)">Variables:</span>';
+    h += '<span style="font-size:var(--fs-xs);color:var(--muted)">Variables:</span>';
     for (const v of [2, 3]) {
       h += `<button class="btn-t km-vars ${vars === v ? 'on' : ''}" data-v="${v}">${v}</button>`;
     }
@@ -1821,10 +1821,10 @@ function kmapWidget(container) {
 
     if (vars === 2) {
       // 2x2 grid: rows = A (0,1), cols = B (0,1)
-      h += '<table style="border-collapse:collapse;margin:0 auto;font-family:var(--font-mono);font-size:14px">';
-      h += `<tr><td style="padding:4px 10px;font-size:11px;color:var(--muted)"></td><td style="padding:4px 10px;font-size:11px;color:var(--muted);text-align:center">${varLabel(1)}=0</td><td style="padding:4px 10px;font-size:11px;color:var(--muted);text-align:center">${varLabel(1)}=1</td></tr>`;
+      h += '<table style="border-collapse:collapse;margin:0 auto;font-family:var(--font-mono);font-size:var(--fs-md)">';
+      h += `<tr><td style="padding:4px 10px;font-size:var(--fs-2xs);color:var(--muted)"></td><td style="padding:4px 10px;font-size:var(--fs-2xs);color:var(--muted);text-align:center">${varLabel(1)}=0</td><td style="padding:4px 10px;font-size:var(--fs-2xs);color:var(--muted);text-align:center">${varLabel(1)}=1</td></tr>`;
       for (let a = 0; a < 2; a++) {
-        h += `<tr><td style="padding:4px 10px;font-size:11px;color:var(--muted)">${varLabel(0)}=${a}</td>`;
+        h += `<tr><td style="padding:4px 10px;font-size:var(--fs-2xs);color:var(--muted)">${varLabel(0)}=${a}</td>`;
         for (let b = 0; b < 2; b++) {
           const idx = a * 2 + b;
           const val = cells[idx];
@@ -1839,12 +1839,12 @@ function kmapWidget(container) {
       // 3-var: 2 rows (A), 4 cols (BC in Gray code: 00,01,11,10)
       const colOrder = [0, 1, 3, 2];
       const colLabels = ['00', '01', '11', '10'];
-      h += '<table style="border-collapse:collapse;margin:0 auto;font-family:var(--font-mono);font-size:14px">';
-      h += `<tr><td style="padding:4px 8px;font-size:11px;color:var(--muted)">${varLabel(0)}\\${varLabel(1)}${varLabel(2)}</td>`;
-      colLabels.forEach(l => { h += `<td style="padding:4px 10px;font-size:11px;color:var(--muted);text-align:center">${l}</td>`; });
+      h += '<table style="border-collapse:collapse;margin:0 auto;font-family:var(--font-mono);font-size:var(--fs-md)">';
+      h += `<tr><td style="padding:4px 8px;font-size:var(--fs-2xs);color:var(--muted)">${varLabel(0)}\\${varLabel(1)}${varLabel(2)}</td>`;
+      colLabels.forEach(l => { h += `<td style="padding:4px 10px;font-size:var(--fs-2xs);color:var(--muted);text-align:center">${l}</td>`; });
       h += '</tr>';
       for (let a = 0; a < 2; a++) {
-        h += `<tr><td style="padding:4px 10px;font-size:11px;color:var(--muted)">${a}</td>`;
+        h += `<tr><td style="padding:4px 10px;font-size:var(--fs-2xs);color:var(--muted)">${a}</td>`;
         for (let ci = 0; ci < 4; ci++) {
           const idx = a * 4 + colOrder[ci];
           const val = cells[idx];
@@ -1857,10 +1857,10 @@ function kmapWidget(container) {
       h += '</table>';
     }
 
-    h += '<div style="margin-top:10px;font-size:12px;color:var(--muted);text-align:center">Click a cell to cycle it through 0, 1 and X</div>';
+    h += '<div style="margin-top:10px;font-size:var(--fs-xs);color:var(--muted);text-align:center">Click a cell to cycle it through 0, 1 and X</div>';
 
     // Result
-    h += `<div style="margin-top:10px;font-size:14px;font-family:var(--font-mono);text-align:center;padding:8px;border-radius:6px;background:var(--well)"><strong>SOP:</strong> ${expr}</div>`;
+    h += `<div style="margin-top:10px;font-size:var(--fs-md);font-family:var(--font-mono);text-align:center;padding:8px;border-radius:6px;background:var(--well)"><strong>SOP:</strong> ${expr}</div>`;
 
     container.innerHTML = h;
 
@@ -1922,7 +1922,7 @@ function flipFlopWidget(container) {
     h += '<div style="display:flex;gap:16px;align-items:center;margin-bottom:12px;flex-wrap:wrap">';
     h += `<button class="btn-t" id="ffToggleD">D = ${d} (click to toggle)</button>`;
     h += `<button class="btn-t on" id="ffClk">\u2191 Rising Edge</button>`;
-    h += `<span style="font-family:var(--font-mono);font-size:14px;font-weight:600">Q = ${q}</span>`;
+    h += `<span style="font-family:var(--font-mono);font-size:var(--fs-md);font-weight:600">Q = ${q}</span>`;
     h += '<button class="btn-t" id="ffReset" style="margin-left:auto">Reset</button>';
     h += '</div>';
 
@@ -1975,7 +1975,7 @@ function flipFlopWidget(container) {
       h += '</div>';
     }
 
-    h += '<div style="font-size:11px;color:var(--muted);margin-top:6px">Toggle D freely, then click Rising Edge. Q only updates at the clock edge.</div>';
+    h += '<div style="font-size:var(--fs-2xs);color:var(--muted);margin-top:6px">Toggle D freely, then click Rising Edge. Q only updates at the clock edge.</div>';
 
     container.innerHTML = h;
 
@@ -2087,7 +2087,7 @@ function fsmWidget(container) {
 
     // Input buttons
     h += '<div style="display:flex;gap:8px;align-items:center;margin-bottom:10px;flex-wrap:wrap">';
-    h += '<span style="font-size:12px;color:var(--muted)">Feed input:</span>';
+    h += '<span style="font-size:var(--fs-xs);color:var(--muted)">Feed input:</span>';
     h += '<button class="btn-t" id="fsmIn0" style="font-family:var(--font-mono);font-weight:600">0</button>';
     h += '<button class="btn-t" id="fsmIn1" style="font-family:var(--font-mono);font-weight:600">1</button>';
     h += '<button class="btn-t" id="fsmReset" style="margin-left:auto">Reset</button>';
@@ -2095,16 +2095,16 @@ function fsmWidget(container) {
 
     // History
     if (inputHistory.length > 0) {
-      h += '<div style="font-size:13px;font-family:var(--font-mono);line-height:1.8">';
+      h += '<div style="font-size:var(--fs-sm);font-family:var(--font-mono);line-height:1.8">';
       h += '<div style="display:flex;gap:4px;flex-wrap:wrap;align-items:center">';
-      h += '<span style="color:var(--muted);font-size:11px;min-width:50px">Input:</span>';
+      h += '<span style="color:var(--muted);font-size:var(--fs-2xs);min-width:50px">Input:</span>';
       inputHistory.forEach((b, i) => {
         const detected = outputHistory[i] === 1;
         h += `<span style="display:inline-block;width:22px;text-align:center;${detected ? 'color:var(--success);font-weight:700' : ''}">${b}</span>`;
       });
       h += '</div>';
       h += '<div style="display:flex;gap:4px;flex-wrap:wrap;align-items:center">';
-      h += '<span style="color:var(--muted);font-size:11px;min-width:50px">Output:</span>';
+      h += '<span style="color:var(--muted);font-size:var(--fs-2xs);min-width:50px">Output:</span>';
       outputHistory.forEach(o => {
         h += `<span style="display:inline-block;width:22px;text-align:center;${o ? 'color:var(--success);font-weight:700' : 'color:var(--muted)'}">${o}</span>`;
       });
@@ -2113,7 +2113,7 @@ function fsmWidget(container) {
 
       const detections = outputHistory.filter(o => o === 1).length;
       if (detections > 0) {
-        h += `<div style="margin-top:6px;font-size:12px;color:var(--success);font-weight:600">"101" detected ${detections} time${detections > 1 ? 's' : ''}</div>`;
+        h += `<div style="margin-top:6px;font-size:var(--fs-xs);color:var(--success);font-weight:600">"101" detected ${detections} time${detections > 1 ? 's' : ''}</div>`;
       }
     }
 
@@ -2235,7 +2235,7 @@ function pipelineHazardWidget(container) {
     presets.forEach((p, i) => {
       h += `<button class="btn-t ph-preset ${presetIdx === i ? 'on' : ''}" data-i="${i}">${p.name}</button>`;
     });
-    h += `<label style="margin-left:auto;font-size:12px;display:flex;align-items:center;gap:4px;cursor:pointer"><input type="checkbox" id="phFwd" ${forwarding ? 'checked' : ''}> Forwarding</label>`;
+    h += `<label style="margin-left:auto;font-size:var(--fs-xs);display:flex;align-items:center;gap:4px;cursor:pointer"><input type="checkbox" id="phFwd" ${forwarding ? 'checked' : ''}> Forwarding</label>`;
     h += '</div>';
 
     // Pipeline diagram
@@ -2300,7 +2300,7 @@ function pipelineHazardWidget(container) {
     const totalClocks = schedule[schedule.length - 1][STAGES.length - 1].cycle + 1;
     const idealClocks = insts.length + STAGES.length - 1;
     const stallCount = totalClocks - idealClocks;
-    h += '<div style="font-size:12px;color:var(--muted);margin-top:6px">';
+    h += '<div style="font-size:var(--fs-xs);color:var(--muted);margin-top:6px">';
     h += `Total: ${totalClocks} cycles (ideal: ${idealClocks}${stallCount > 0 ? `, <span style="color:var(--error)">${stallCount} stall${stallCount > 1 ? 's' : ''}</span>` : ', no stalls'})`;
     if (forwards.length > 0) h += `: <span style="color:var(--success)">${forwards.length} forward${forwards.length > 1 ? 's' : ''}</span>`;
     h += '</div>';
@@ -2342,8 +2342,8 @@ function endiannessWidget(container) {
       const isLSB = i === bytes.length - 1;
       const bg = isMSB ? 'var(--d1-wash)' : isLSB ? 'var(--d6-wash)' : 'var(--well)';
       beH += `<div style="text-align:center;flex:1;border-radius:6px;padding:6px 4px;background:${bg};font-family:var(--font-mono)">`;
-      beH += `<div style="font-size:10px;color:var(--muted)">0x${i.toString(16).padStart(2, '0')}</div>`;
-      beH += `<div style="font-size:14px;font-weight:600">0x${b.toString(16).toUpperCase().padStart(2, '0')}</div>`;
+      beH += `<div style="font-size:var(--fs-2xs);color:var(--muted)">0x${i.toString(16).padStart(2, '0')}</div>`;
+      beH += `<div style="font-size:var(--fs-md);font-weight:600">0x${b.toString(16).toUpperCase().padStart(2, '0')}</div>`;
       beH += '</div>';
     });
     beContainer.innerHTML = beH;
@@ -2355,8 +2355,8 @@ function endiannessWidget(container) {
       const isLSB = b === bytes[bytes.length - 1];
       const bg = isLSB ? 'var(--d6-wash)' : isMSB ? 'var(--d1-wash)' : 'var(--well)';
       leH += `<div style="text-align:center;flex:1;border-radius:6px;padding:6px 4px;background:${bg};font-family:var(--font-mono)">`;
-      leH += `<div style="font-size:10px;color:var(--muted)">0x${i.toString(16).padStart(2, '0')}</div>`;
-      leH += `<div style="font-size:14px;font-weight:600">0x${b.toString(16).toUpperCase().padStart(2, '0')}</div>`;
+      leH += `<div style="font-size:var(--fs-2xs);color:var(--muted)">0x${i.toString(16).padStart(2, '0')}</div>`;
+      leH += `<div style="font-size:var(--fs-md);font-weight:600">0x${b.toString(16).toUpperCase().padStart(2, '0')}</div>`;
       leH += '</div>';
     });
     leContainer.innerHTML = leH;
@@ -2367,7 +2367,7 @@ function endiannessWidget(container) {
 
     // Input
     h += '<div style="display:flex;gap:8px;align-items:center;margin-bottom:12px;flex-wrap:wrap">';
-    h += '<span style="font-size:12px;color:var(--muted)">Width:</span>';
+    h += '<span style="font-size:var(--fs-xs);color:var(--muted)">Width:</span>';
     for (const b of [16, 32]) {
       h += `<button class="btn-t en-bits ${bits === b ? 'on' : ''}" data-b="${b}">${b}-bit</button>`;
     }
@@ -2375,14 +2375,14 @@ function endiannessWidget(container) {
     h += '</div>';
 
     // Big-endian
-    h += '<div style="font-size:12px;font-weight:600;margin-bottom:4px">Big-endian <span style="font-weight:400;color:var(--muted)">(MSB first)</span></div>';
+    h += '<div style="font-size:var(--fs-xs);font-weight:600;margin-bottom:4px">Big-endian <span style="font-weight:400;color:var(--muted)">(MSB first)</span></div>';
     h += '<div id="enBE" style="display:flex;gap:2px;margin-bottom:12px"></div>';
 
     // Little-endian
-    h += '<div style="font-size:12px;font-weight:600;margin-bottom:4px">Little-endian <span style="font-weight:400;color:var(--muted)">(LSB first)</span></div>';
+    h += '<div style="font-size:var(--fs-xs);font-weight:600;margin-bottom:4px">Little-endian <span style="font-weight:400;color:var(--muted)">(LSB first)</span></div>';
     h += '<div id="enLE" style="display:flex;gap:2px;margin-bottom:8px"></div>';
 
-    h += '<div style="font-size:11px;color:var(--muted)"><span style="color:var(--d1)">\u25a0</span> MSB &nbsp; <span style="color:var(--mant)">\u25a0</span> LSB &nbsp; Address increases left to right</div>';
+    h += '<div style="font-size:var(--fs-2xs);color:var(--muted)"><span style="color:var(--d1)">\u25a0</span> MSB &nbsp; <span style="color:var(--mant)">\u25a0</span> LSB &nbsp; Address increases left to right</div>';
 
     container.innerHTML = h;
     renderBytes();
@@ -2470,11 +2470,11 @@ function replacementPolicyWidget(container) {
     for (const [key, label] of [['lru', 'LRU'], ['fifo', 'FIFO'], ['random', 'Random']]) {
       h += `<button class="btn-t rp-pol ${policy === key ? 'on' : ''}" data-p="${key}">${label}</button>`;
     }
-    h += `<span style="margin-left:auto;font-size:12px;color:var(--muted)">Hits: <strong style="color:var(--success)">${result.hits}</strong> Misses: <strong style="color:var(--error)">${result.misses}</strong></span>`;
+    h += `<span style="margin-left:auto;font-size:var(--fs-xs);color:var(--muted)">Hits: <strong style="color:var(--success)">${result.hits}</strong> Misses: <strong style="color:var(--error)">${result.misses}</strong></span>`;
     h += '</div>';
 
     // Access sequence with current position
-    h += '<div style="font-size:12px;color:var(--muted);margin-bottom:4px">Access sequence:</div>';
+    h += '<div style="font-size:var(--fs-xs);color:var(--muted);margin-bottom:4px">Access sequence:</div>';
     h += '<div style="display:flex;gap:3px;margin-bottom:10px;flex-wrap:wrap">';
     ADDRESSES.forEach((addr, i) => {
       let bg = 'var(--well)';
@@ -2490,12 +2490,12 @@ function replacementPolicyWidget(container) {
         color = 'var(--d1)';
         fw = '700';
       }
-      h += `<span style="display:inline-block;width:28px;height:28px;line-height:28px;text-align:center;border-radius:4px;background:${bg};color:${color};font-weight:${fw};font-family:var(--font-mono);font-size:13px">${addr}</span>`;
+      h += `<span style="display:inline-block;width:28px;height:28px;line-height:28px;text-align:center;border-radius:4px;background:${bg};color:${color};font-weight:${fw};font-family:var(--font-mono);font-size:var(--fs-sm)">${addr}</span>`;
     });
     h += '</div>';
 
     // Cache state
-    h += '<div style="font-size:12px;font-weight:600;margin-bottom:4px">Cache (' + WAYS + '-way set):</div>';
+    h += '<div style="font-size:var(--fs-xs);font-weight:600;margin-bottom:4px">Cache (' + WAYS + '-way set):</div>';
     h += '<div style="display:flex;gap:4px;margin-bottom:10px">';
     for (let i = 0; i < WAYS; i++) {
       const line = result.cache[i];
@@ -2511,13 +2511,13 @@ function replacementPolicyWidget(container) {
     h += `<button class="btn-t" id="rpPrev" ${step <= 0 ? 'disabled' : ''}>Previous</button>`;
     h += `<button class="btn-t" id="rpNext" ${step >= ADDRESSES.length ? 'disabled' : ''}>Next</button>`;
     h += '<button class="btn-t" id="rpReset">Reset</button>';
-    h += `<span style="font-size:12px;color:var(--muted);margin-left:auto">Step ${maxStep}/${ADDRESSES.length}</span>`;
+    h += `<span style="font-size:var(--fs-xs);color:var(--muted);margin-left:auto">Step ${maxStep}/${ADDRESSES.length}</span>`;
     h += '</div>';
 
     // Log
     if (result.log.length > 0) {
       const last = result.log[result.log.length - 1];
-      h += '<div style="margin-top:8px;font-size:12px;line-height:1.6;padding:8px 10px;background:var(--well);border-radius:8px">';
+      h += '<div style="margin-top:8px;font-size:var(--fs-xs);line-height:1.6;padding:8px 10px;background:var(--well);border-radius:8px">';
       if (last.hit) {
         h += `<span style="color:var(--success)">HIT</span>: Address ${last.addr} found in cache.`;
       } else {

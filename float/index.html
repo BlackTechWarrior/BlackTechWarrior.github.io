@@ -67,7 +67,7 @@
       color: var(--ink-2);
       padding: 5px 13px;
       font-family: var(--font-sans);
-      font-size: 0.8125rem;
+      font-size: var(--fs-sm);
       font-weight: 500;
       line-height: 1.4;
       border-radius: var(--radius-control-sm);
@@ -102,7 +102,7 @@
       padding: 3px 10px;
       font-family: var(--font-mono);
       font-variant-numeric: tabular-nums;
-      font-size: 0.75rem;
+      font-size: var(--fs-xs);
       border-radius: 999px;
       transition: border-color var(--dur-quick) var(--ease-out), color var(--dur-quick) var(--ease-out), background var(--dur-quick) var(--ease-out);
     }
@@ -134,13 +134,13 @@
     /* ── practice: exponent rounds and bit build ──────────── */
     .fp-practice { margin-top: var(--s-5); }
     .fp-practice .result-label { margin: 0 0 var(--s-3); }
-    .fp-q-meta { display: flex; flex-wrap: wrap; gap: 2px var(--s-4); font-size: 0.8125rem; color: var(--muted); margin: 0 0 var(--s-3); }
+    .fp-q-meta { display: flex; flex-wrap: wrap; gap: 2px var(--s-4); font-size: var(--fs-sm); color: var(--muted); margin: 0 0 var(--s-3); }
     .fp-q-meta b { color: var(--ink); font-weight: 600; font-variant-numeric: tabular-nums; }
-    .fp-q-value { font-family: var(--font-mono); font-variant-numeric: tabular-nums; font-size: 1.25rem; color: var(--ink); margin: 0 0 var(--s-2); overflow-wrap: anywhere; }
+    .fp-q-value { font-family: var(--font-mono); font-variant-numeric: tabular-nums; font-size: var(--fs-2xl); color: var(--ink); margin: 0 0 var(--s-2); overflow-wrap: anywhere; }
     .fp-q-text { margin: 0 0 var(--s-3); color: var(--ink-2); }
     .fp-q-answer { display: flex; flex-wrap: wrap; gap: var(--s-2); align-items: center; margin-bottom: var(--s-3); }
     .fp-q-answer .inp { width: 8rem; }
-    .fp-q-verdict { margin: 0 0 var(--s-3); font-size: 0.9375rem; overflow-wrap: anywhere; }
+    .fp-q-verdict { margin: 0 0 var(--s-3); font-size: var(--fs-ui); overflow-wrap: anywhere; }
     .fp-q-verdict.right { color: var(--success); }
     .fp-q-verdict.wrong { color: var(--error); }
     .fp-q-verdict .why { display: block; color: var(--ink-2); margin-top: 2px; }
@@ -148,7 +148,7 @@
     .fp-build-line { margin: 0 0 var(--s-3); color: var(--ink-2); }
     .fp-build-line b { font-family: var(--font-mono); color: var(--ink); font-weight: 600; }
     .fp-build-line .right { color: var(--success); }
-    .fp-magic { margin: var(--s-3) 0 0; font-size: 0.875rem; color: var(--muted); }
+    .fp-magic { margin: var(--s-3) 0 0; font-size: var(--fs-md); color: var(--muted); }
     .fp-magic[hidden] { display: none; }
 
     /* ── result cards ──────────────────────────────────── */
@@ -175,14 +175,14 @@
     .fp-card-title {
       font-family: var(--font-sans);
       font-weight: 600;
-      font-size: 0.9375rem;
+      font-size: var(--fs-ui);
       line-height: 1.3;
       color: var(--ink);
       margin: 0;
     }
     .fp-card-meta {
       font-family: var(--font-sans);
-      font-size: 0.8125rem;
+      font-size: var(--fs-sm);
       color: var(--muted);
       font-variant-numeric: tabular-nums;
     }
@@ -211,7 +211,7 @@
     }
     .fp-field-label {
       font-family: var(--font-sans);
-      font-size: 0.75rem;
+      font-size: var(--fs-xs);
       color: var(--muted);
       display: flex;
       justify-content: space-between;
@@ -279,11 +279,11 @@
       border-bottom: 1px solid var(--border-soft);
       font-family: var(--font-mono);
       font-variant-numeric: tabular-nums;
-      font-size: 0.8125rem;
+      font-size: var(--fs-sm);
     }
     .fp-row-k {
       font-family: var(--font-sans);
-      font-size: 0.8125rem;
+      font-size: var(--fs-sm);
       color: var(--ink-2);
       font-weight: 500;
     }
@@ -294,7 +294,7 @@
       background: transparent;
       color: var(--ink);
       font-family: var(--font-mono);
-      font-size: 0.8125rem;
+      font-size: var(--fs-sm);
       width: 100%;
       outline: none;
       padding: 2px 0;
@@ -310,7 +310,7 @@
       background: var(--well);
       font-family: var(--font-mono);
       font-variant-numeric: tabular-nums;
-      font-size: 0.875rem;
+      font-size: var(--fs-md);
       line-height: 1.8;
       color: var(--ink-2);
       overflow-x: auto;
@@ -321,7 +321,7 @@
     /* ── bias note ─────────────────────────────────────── */
     .fp-note {
       margin: 12px 0 0;
-      font-size: 0.8125rem;
+      font-size: var(--fs-sm);
       color: var(--muted);
       line-height: 1.6;
       max-width: 72ch;
@@ -333,7 +333,7 @@
       padding: 1px 9px;
       border-radius: 999px;
       font-family: var(--font-sans);
-      font-size: 0.75rem;
+      font-size: var(--fs-xs);
       font-weight: 500;
       background: var(--well);
       color: var(--ink-2);
@@ -348,7 +348,7 @@
     .fp-omit {
       border-radius: var(--radius-control);
       padding: 10px 16px;
-      font-size: 0.8125rem;
+      font-size: var(--fs-sm);
       color: var(--muted);
       background: var(--well);
     }
@@ -362,7 +362,7 @@
       color: var(--muted);
       background: var(--well);
       border-radius: var(--radius-control);
-      font-size: 0.9375rem;
+      font-size: var(--fs-ui);
     }
     .fp-empty strong { color: var(--ink-2); font-weight: 500; }
 
@@ -379,12 +379,12 @@
       .fp-bit { width: 20px; height: 26px; font-size: 13px; }
       .fp-card[data-w="32"] .fp-bit { width: 17px; height: 24px; font-size: 12px; }
       .fp-card[data-w="64"] .fp-bit { width: 13px; height: 20px; font-size: 10px; }
-      .fp-row { grid-template-columns: 60px 1fr auto; font-size: 0.75rem; }
+      .fp-row { grid-template-columns: 60px 1fr auto; font-size: var(--fs-xs); }
       .fp-card-head { padding: 12px 16px 10px; }
       .fp-card-body { padding: 12px 16px 16px; }
       .fp-bits { overflow-x: auto; flex-wrap: nowrap; padding-bottom: 4px; }
       .fp-field .fp-tiles { flex-wrap: nowrap; }
-      .fp-formula { font-size: 0.8125rem; }
+      .fp-formula { font-size: var(--fs-sm); }
     }
   </style>
 </head>
@@ -1289,7 +1289,7 @@ function buildFormula(bits, fmt) {
       '<span class="fp-formula-line">      = (−1)<sup><span class="s-sign">' + s + '</span></sup>' +
       ' × <span class="s-mant">' + mantStr + '</span>' +
       ' × 2<sup><span class="s-exp">' + fmt.emin + '</span></sup></span>' +
-      '<span class="fp-formula-line" style="color:var(--muted);font-size:0.8125rem">' +
+      '<span class="fp-formula-line" style="color:var(--muted);font-size:var(--fs-sm)">' +
       'Exponent field is 0, so the value is subnormal and its implicit leading bit is 0</span>';
   }
 
