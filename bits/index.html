@@ -48,8 +48,35 @@
     .var-eq { color: var(--muted); font-size: 0.8125rem; }
     .var-bits { overflow-x: auto; max-width: 100%; padding-bottom: 2px; }
 
+    /* ── Bit sprint ── */
+    .sprint-head { display: flex; align-items: baseline; justify-content: space-between; gap: var(--s-2) var(--s-3); flex-wrap: wrap; margin-bottom: var(--s-3); }
+    .sprint-head .result-label { margin: 0; }
+    .sprint-clock { font-family: var(--font-mono); font-variant-numeric: tabular-nums; font-weight: 600; color: var(--ink); }
+    .sprint-clock.low { color: var(--warn); }
+    .sprint-x { font-family: var(--font-mono); font-variant-numeric: tabular-nums; font-size: 1.125rem; color: var(--ink); margin: 0 0 2px; overflow-wrap: anywhere; }
+    .sprint-x-alt { font-family: var(--font-mono); font-size: 0.8125rem; color: var(--muted); margin: 0 0 var(--s-3); }
+    .sprint-task { margin: 0 0 var(--s-2); color: var(--ink-2); font-size: 0.9375rem; }
+    .sprint-task code { font-family: var(--font-mono); color: var(--ink); background: var(--well); padding: 1px 6px; border-radius: 6px; }
+    .sprint-answer { display: flex; gap: var(--s-2); flex-wrap: wrap; margin-bottom: var(--s-3); }
+    .sprint-answer .inp { flex: 1 1 9rem; min-width: 0; }
+    .sprint-verdict { margin: 0 0 var(--s-2); font-size: 0.875rem; overflow-wrap: anywhere; }
+    .sprint-verdict.right { color: var(--success); }
+    .sprint-verdict.wrong { color: var(--error); }
+    .sprint-score { display: flex; flex-wrap: wrap; gap: 2px var(--s-4); font-size: 0.8125rem; color: var(--muted); margin: 0; }
+    .sprint-score b { color: var(--ink); font-weight: 600; font-variant-numeric: tabular-nums; }
+    .sprint-intro { margin: 0 0 var(--s-3); color: var(--ink-2); font-size: 0.9375rem; }
+
+    /* ── Target practice ── */
+    .target-line { margin: 0 0 var(--s-3); font-size: 0.9375rem; color: var(--ink-2); display: flex; flex-wrap: wrap; align-items: baseline; gap: var(--s-1) var(--s-3); }
+    .target-line[hidden] { display: none; }
+    .target-line b { font-family: var(--font-mono); color: var(--ink); font-weight: 600; }
+    .target-line .right { color: var(--success); }
+    .var-head { display: flex; align-items: baseline; justify-content: space-between; gap: var(--s-2) var(--s-3); flex-wrap: wrap; margin-bottom: var(--s-3); }
+    .var-head .result-label { margin: 0; }
+    .magic-note { font-size: 0.875rem; color: var(--muted); margin: var(--s-2) 0 0; }
+
     /* ── Bit cells ── */
-    .bit-row { display: flex; align-items: flex-end; gap: 1px; flex-wrap: nowrap; width: max-content; max-width: 100%; }
+    .bit-row { display: flex; align-items: flex-end; gap: 1px; flex-wrap: nowrap; width: max-content; max-width: 100%; min-width: 0; overflow-x: auto; scrollbar-width: thin; }
     .bit-scroll { overflow-x: auto; max-width: 100%; }
     .nibble-gap { width: 8px; flex-shrink: 0; }
     .bit-col { display: flex; flex-direction: column; align-items: center; }
@@ -224,6 +251,8 @@
           <li>Changing <strong>bit width</strong> resets all variable values to 0 and clears the chain.</li>
           <li>A <span class="overflow-val">red Dec value</span> means signed overflow: the true result, reading the operands as signed, does not fit in the bit width. A <span class="overflow-val">red Unsigned value</span> means unsigned overflow: reading the operands as unsigned, the true result does not fit (a carry or borrow out).</li>
           <li>The <strong>Bit tricks</strong> section at the bottom follows the last focused variable.</li>
+          <li><strong>Bit sprint</strong> gives you 60 seconds of bit tricks on random values at the current width. Answer in decimal, <code>0x</code> or <code>0b</code>; every right answer scores and builds a streak, and the best score is kept per width.</li>
+          <li><strong>Target practice</strong> names a value; flip A&rsquo;s bits until A equals it, in as few flips as you can.</li>
         </ul>
       </div>
     </details>
@@ -277,7 +306,11 @@
 
       <div class="tool-results">
         <div class="section" id="varSection">
-          <div class="result-label" style="margin-top:0;">Variables <span class="lbl-hint">(click a bit to flip it)</span></div>
+          <div class="var-head">
+            <div class="result-label">Variables <span class="lbl-hint">(click a bit to flip it)</span></div>
+            <button class="btn-t" type="button" id="targetBtn" data-new-until="2027-01-31">Target practice</button>
+          </div>
+          <p class="target-line" id="targetLine" hidden></p>
           <div id="varBank"></div>
         </div>
 
@@ -294,6 +327,13 @@
         <div class="section" id="tricksSection">
           <div class="result-label" style="margin-top:0;">Bit tricks <span class="lbl-hint" id="tricksActiveVar">(applied to A)</span></div>
           <div id="tricksBody"></div>
+        </div>
+        <div class="section" id="sprintSection" aria-labelledby="sprintTitle">
+          <div class="sprint-head">
+            <h2 class="result-label" id="sprintTitle" data-new-until="2027-01-31">Bit sprint</h2>
+            <span class="sprint-clock" id="sprintClock" aria-live="off"></span>
+          </div>
+          <div id="sprintBody"></div>
         </div>
       </div>
     </div>
@@ -539,6 +579,7 @@ function renderVarBank() {
       variables[idx].value = applyMask(toUnsigned(variables[idx].value) ^ (1 << bit));
       activeVarIndex = idx;
       renderAll();
+      afterVarChange(idx, 'flip');
     });
   });
 
@@ -555,6 +596,7 @@ function renderVarBank() {
       renderTricks();
       // Re-evaluate the current expression, as a bit click does
       if (document.getElementById('exprInput').value.trim()) evaluate();
+      afterVarChange(idx, 'type');
     });
     inp.addEventListener('focus', function() {
       activeVarIndex = parseInt(this.dataset.varIdx);
@@ -589,6 +631,7 @@ function renderVarBitsAndFormat(idx) {
       variables[idx].value = applyMask(toUnsigned(variables[idx].value) ^ (1 << bit));
       activeVarIndex = idx;
       renderAll();
+      afterVarChange(idx, 'flip');
     });
   });
 }
@@ -1105,6 +1148,9 @@ function evaluate() {
     if (truncated.length) {
       html += '<div class="format-line">' + truncated.map(t => escHtml(t.raw) + ' does not fit in ' + bitWidth + ' bits, so it is truncated to ' + escHtml(fmtHex(applyMask(t.value)))).join('. ') + '.' + (/<<|>>/.test(expr) ? ' A literal shift count is used as written.' : '') + '</div>';
     }
+    // A few famous 32-bit patterns
+    const MAGIC = { 0xCAFEBABE: 'the magic number at the start of every Java class file', 0xDEADBEEF: 'a classic fill pattern for uninitialized or freed memory', 0xFEEDFACE: 'the magic number of a 32-bit Mach-O executable' };
+    if (bitWidth === 32 && MAGIC[toUnsigned(rv)]) html += '<p class="magic-note">' + fmtHex(rv) + ': ' + MAGIC[toUnsigned(rv)] + '.</p>';
     resultDiv.innerHTML = html;
 
     // Render hierarchical steps
@@ -1356,6 +1402,9 @@ document.getElementById('bitWidthSelector').addEventListener('click', function(e
   chainSteps = [];
   document.getElementById('chainPipeline').innerHTML = '';
   renderAll();
+  endTarget();
+  stopSprint(false);
+  renderSprint();
 });
 
 /* ═══════════════════════ Add/Remove Variables ═══════════════════════ */
@@ -1466,9 +1515,188 @@ function renderAll() {
   else renderHistory();
 }
 
+/* ═══════════════════════ Bit sprint ═══════════════════════ */
+
+// 60 seconds of bit tricks on random values. Answers are checked with the same
+// evaluator the expression box uses, at the current bit width.
+const SPRINT_TASKS = [
+  { text: 'Clear the lowest set bit', expr: 'X & (X - 1)', nonzero: true },
+  { text: 'Keep only the lowest set bit', expr: 'X & -X', nonzero: true },
+  { text: 'Count the set bits', expr: 'popcount(X)' },
+  { text: 'Flip every bit', expr: '~X' },
+  { text: 'Set bit k', expr: 'X | (1 << k)', k: 'bit' },
+  { text: 'Clear bit k', expr: 'X & ~(1 << k)', k: 'bit' },
+  { text: 'Toggle bit k', expr: 'X ^ (1 << k)', k: 'bit' },
+  { text: 'Shift right by k, filling with zeros', expr: 'X >>> k', k: 'shift' },
+  { text: 'Shift left by k', expr: 'X << k', k: 'shift' },
+  { text: 'Count the trailing zeros', expr: 'ctz(X)', nonzero: true },
+];
+const sprint = { running: false, end: 0, timer: null, q: null, score: 0, streak: 0, bestStreak: 0, last: null, done: false };
+
+function sprintBest() { try { return parseInt(localStorage.getItem('p14m.bits.sprintBest.' + bitWidth), 10) || 0; } catch (e) { return 0; } }
+function groupedBin(v) { return fmtBin(v).slice(2).replace(/(\d{4})(?=\d)/g, '$1 '); }
+
+function evalWith(expr, x) {
+  return evalAST(parseExpr(tokenize(expr)), { X: x }).result;
+}
+
+function newQuestion() {
+  const t = SPRINT_TASKS[Math.floor(Math.random() * SPRINT_TASKS.length)];
+  let x;
+  do { x = applyMask(Math.floor(Math.random() * Math.pow(2, bitWidth))); } while (t.nonzero && toUnsigned(x) === 0);
+  // A bit index anywhere in the word; a shift of 1 to 7 places (never more than the width allows)
+  const k = t.k === 'bit' ? Math.floor(Math.random() * bitWidth) : 1 + Math.floor(Math.random() * Math.min(bitWidth - 1, 7));
+  const expr = t.k ? t.expr.replace(/k/g, String(k)) : t.expr;
+  sprint.q = { text: t.k ? t.text.replace(/k\b/, String(k)) : t.text, expr, x, answer: evalWith(expr, x) };
+}
+
+function startSprint() {
+  sprint.running = true; sprint.done = false;
+  sprint.score = 0; sprint.streak = 0; sprint.bestStreak = 0; sprint.last = null;
+  sprint.end = Date.now() + 60000;
+  newQuestion();
+  clearInterval(sprint.timer);
+  sprint.timer = setInterval(tickSprint, 250);
+  renderSprint();
+  const a = document.getElementById('sprintAnswer');
+  if (a) a.focus();
+}
+
+function tickSprint() {
+  const left = Math.max(0, sprint.end - Date.now());
+  const clock = document.getElementById('sprintClock');
+  const sec = Math.ceil(left / 1000);
+  clock.textContent = '0:' + String(sec).padStart(2, '0');
+  clock.classList.toggle('low', sec <= 10);
+  if (left <= 0) stopSprint(true);
+}
+
+function stopSprint(finished) {
+  clearInterval(sprint.timer);
+  if (!sprint.running) return;
+  sprint.running = false;
+  sprint.done = finished;
+  document.getElementById('sprintClock').textContent = '';
+  if (finished) {
+    sprint.wasBest = sprint.score > sprintBest();
+    if (sprint.wasBest) { try { localStorage.setItem('p14m.bits.sprintBest.' + bitWidth, String(sprint.score)); } catch (e) {} }
+    renderSprint();
+  }
+}
+
+function answerSprint(skip) {
+  if (!sprint.running) return;
+  const inp = document.getElementById('sprintAnswer');
+  const raw = skip ? '' : inp.value.trim().replace(/_/g, '');
+  if (!skip && !/^-?(0x[0-9a-f]+|0b[01]+|0o[0-7]+|\d+)$/i.test(raw)) {
+    showToast('Answer with a number: decimal, 0x hex or 0b binary.');
+    return;
+  }
+  const q = sprint.q;
+  const right = !skip && toUnsigned(parseValue(raw)) === toUnsigned(q.answer);
+  if (right) { sprint.score++; sprint.streak++; sprint.bestStreak = Math.max(sprint.bestStreak, sprint.streak); }
+  else sprint.streak = 0;
+  sprint.last = { right, skip, q };
+  newQuestion();
+  renderSprint();
+  document.getElementById('sprintAnswer').focus();
+}
+
+function fmtAnswer(q) {
+  // Counts read best in decimal; bit patterns in binary
+  return /^(popcount|ctz)/.test(q.expr) ? String(toUnsigned(q.answer)) : '0b' + groupedBin(q.answer) + ' (' + toUnsigned(q.answer) + ')';
+}
+
+function renderSprint() {
+  const body = document.getElementById('sprintBody');
+  const best = sprintBest();
+  let html = '';
+  if (!sprint.running) {
+    if (sprint.done) {
+      html += '<p class="sprint-verdict ' + (sprint.wasBest ? 'right' : '') + '">Time. ' + sprint.score + ' right' +
+        (sprint.wasBest ? ', a new best at ' + bitWidth + ' bits.' : '. Best at ' + bitWidth + ' bits: ' + best + '.') +
+        (sprint.bestStreak > 1 ? ' Longest streak ' + sprint.bestStreak + '.' : '') + '</p>';
+    } else {
+      html += '<p class="sprint-intro">60 seconds of bit tricks on ' + bitWidth + '-bit values. Answer in decimal, 0x or 0b.' +
+        (best ? ' Your best at ' + bitWidth + ' bits: ' + best + '.' : '') + '</p>';
+    }
+    html += '<button class="btn-t" type="button" id="sprintStart">' + (sprint.done ? 'Run it again' : 'Start the sprint') + '</button>';
+  } else {
+    const q = sprint.q;
+    if (sprint.last) {
+      const L = sprint.last;
+      html += L.right ? '<p class="sprint-verdict right">Right.</p>'
+        : '<p class="sprint-verdict wrong">' + (L.skip ? 'Skipped. ' : '') + escHtml(L.q.expr) + ' was ' + escHtml(fmtAnswer(L.q)) + '.</p>';
+    }
+    html += '<p class="sprint-x">X = 0b' + groupedBin(q.x) + '</p>';
+    html += '<p class="sprint-x-alt">' + fmtHex(q.x) + ', ' + toUnsigned(q.x) + '</p>';
+    html += '<p class="sprint-task">' + escHtml(q.text) + ': <code>' + escHtml(q.expr) + '</code></p>';
+    html += '<div class="sprint-answer"><label class="sr-only" for="sprintAnswer">Answer</label>' +
+      '<input class="inp" id="sprintAnswer" autocomplete="off" spellcheck="false" inputmode="text">' +
+      '<button class="btn-t" type="button" id="sprintSkip">Skip</button></div>';
+    html += '<p class="sprint-score"><span>Right <b>' + sprint.score + '</b></span><span>Streak <b>' + sprint.streak + '</b></span>' +
+      (best ? '<span>Best <b>' + best + '</b></span>' : '') + '</p>';
+  }
+  body.innerHTML = html;
+  const st = document.getElementById('sprintStart');
+  if (st) st.addEventListener('click', startSprint);
+  const inp = document.getElementById('sprintAnswer');
+  if (inp) inp.addEventListener('keydown', e => {
+    if (e.key === 'Enter') { e.preventDefault(); answerSprint(false); }
+    if (e.key === 'Escape') { e.preventDefault(); stopSprint(false); renderSprint(); }
+  });
+  const sk = document.getElementById('sprintSkip');
+  if (sk) sk.addEventListener('click', () => answerSprint(true));
+}
+
+/* ═══════════════════════ Target practice ═══════════════════════ */
+
+// Flip A's bits until it equals a named value; the fewest flips is the Hamming distance
+const target = { on: false, value: 0, start: 0, flips: 0, typed: false, solved: 0 };
+
+function startTarget() {
+  const a = variables[0];
+  let v;
+  do { v = applyMask(Math.floor(Math.random() * Math.pow(2, bitWidth))); } while (toUnsigned(v) === toUnsigned(a.value));
+  target.on = true; target.value = v; target.start = a.value; target.flips = 0; target.typed = false; target.matched = false;
+  target.asHex = Math.random() < 0.4;
+  renderTarget();
+}
+function endTarget() { target.on = false; renderTarget(); }
+
+function afterVarChange(idx, how) {
+  if (!target.on || target.matched || idx !== 0) return;
+  if (how === 'flip') target.flips++; else target.typed = true;
+  if (toUnsigned(variables[0].value) === toUnsigned(target.value)) { target.matched = true; target.solved++; }
+  renderTarget();
+}
+
+function renderTarget() {
+  const line = document.getElementById('targetLine');
+  const btn = document.getElementById('targetBtn');
+  if (!target.on) { line.hidden = true; btn.firstChild.textContent = 'Target practice'; return; }
+  const name = variables[0].name;
+  const shown = target.asHex ? fmtHex(target.value) : String(toUnsigned(target.value));
+  const fewest = popcount(applyMask(toUnsigned(target.start) ^ toUnsigned(target.value)));
+  let html = '<span>Flip ' + escHtml(name) + '&rsquo;s bits until it equals <b>' + shown + '</b>.</span>';
+  if (target.matched) {
+    html += target.typed
+      ? '<span class="right">Matched (typed in).</span>'
+      : '<span class="right">Matched in ' + target.flips + ' flip' + (target.flips === 1 ? '' : 's') + (target.flips === fewest ? ', the fewest possible.' : '; the fewest is ' + fewest + '.') + '</span>';
+  } else {
+    html += '<span>Flips ' + target.flips + '</span>';
+  }
+  line.innerHTML = html;
+  line.hidden = false;
+  btn.firstChild.textContent = target.matched ? 'Next target' : 'New target';
+}
+
+document.getElementById('targetBtn').addEventListener('click', startTarget);
+
 /* ═══════════════════════ Init ═══════════════════════ */
 
 renderAll();
+renderSprint();
 </script>
 </body>
 </html>
