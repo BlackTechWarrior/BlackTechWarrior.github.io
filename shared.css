@@ -1936,3 +1936,7 @@ body[data-quiz="build"] .tool-layout:has(> .tool-controls[data-quiz-hide~="build
   html:has(body.nav-open), html:has(dialog[open]) { overflow: hidden; overscroll-behavior: none; }
 }
 .sheet-body, .app-nav, .blind { overscroll-behavior: contain; }
+/* Menu folded: the page sits centred in the space, not pinned to the left */
+@media (min-width: 1024px) {
+  body.nav-docked .app-main > .container, body.nav-docked .app-main > .site-footer { margin-left: auto; margin-right: auto; }
+}
