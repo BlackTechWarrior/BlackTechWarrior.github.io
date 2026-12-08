@@ -131,6 +131,26 @@
     .tool-controls .fp-mode-row .mode-btn { flex: 1; text-align: center; padding-left: 8px; padding-right: 8px; }
     @media (max-width: 960px) { .fp-results-title { margin-top: 24px; } }
 
+    /* ── practice: exponent rounds and bit build ──────────── */
+    .fp-practice { margin-top: var(--s-5); }
+    .fp-practice .result-label { margin: 0 0 var(--s-3); }
+    .fp-q-meta { display: flex; flex-wrap: wrap; gap: 2px var(--s-4); font-size: 0.8125rem; color: var(--muted); margin: 0 0 var(--s-3); }
+    .fp-q-meta b { color: var(--ink); font-weight: 600; font-variant-numeric: tabular-nums; }
+    .fp-q-value { font-family: var(--font-mono); font-variant-numeric: tabular-nums; font-size: 1.25rem; color: var(--ink); margin: 0 0 var(--s-2); overflow-wrap: anywhere; }
+    .fp-q-text { margin: 0 0 var(--s-3); color: var(--ink-2); }
+    .fp-q-answer { display: flex; flex-wrap: wrap; gap: var(--s-2); align-items: center; margin-bottom: var(--s-3); }
+    .fp-q-answer .inp { width: 8rem; }
+    .fp-q-verdict { margin: 0 0 var(--s-3); font-size: 0.9375rem; overflow-wrap: anywhere; }
+    .fp-q-verdict.right { color: var(--success); }
+    .fp-q-verdict.wrong { color: var(--error); }
+    .fp-q-verdict .why { display: block; color: var(--ink-2); margin-top: 2px; }
+    .fp-q-btns { display: flex; flex-wrap: wrap; gap: var(--s-2); }
+    .fp-build-line { margin: 0 0 var(--s-3); color: var(--ink-2); }
+    .fp-build-line b { font-family: var(--font-mono); color: var(--ink); font-weight: 600; }
+    .fp-build-line .right { color: var(--success); }
+    .fp-magic { margin: var(--s-3) 0 0; font-size: 0.875rem; color: var(--muted); }
+    .fp-magic[hidden] { display: none; }
+
     /* ── result cards ──────────────────────────────────── */
     .fp-cards {
       display: grid;
@@ -431,6 +451,7 @@
       <p><strong>Decode</strong> a hex bit pattern: switch to the <code>Decode</code> tab, choose a width, and paste the bits (<code>0x40490FDB</code>, spaces and underscores are ok).</p>
       <p><strong>Click a bit</strong> in any result card to flip it. The formula and decoded value update live. The hex field in each card is editable too, a third way to drive the same view.</p>
       <p><strong>Why bias?</strong> The exponent is stored biased so the bit pattern can be compared as an unsigned integer for ordering. For an exponent field of <code>k</code> bits, bias = <code>2<sup>k&minus;1</sup> &minus; 1</code>: <code>15</code> for half (5 exponent bits), <code>127</code> for single (8), <code>1023</code> for double (11). Half is 1 sign, 5 exponent and 10 mantissa bits; single is 1, 8 and 23; double is 1, 11 and 52.</p>
+      <p><strong>Exponent rounds</strong> ask ten questions about real values: the stored exponent field, or the gap to the next float as a power of two. <strong>Bit build</strong> names a value; flip bits in the 16-bit card until it reads that value.</p>
       <p><strong>Categories:</strong> <em>Normal</em> numbers have an implicit leading <code>1</code>. When the exponent field is all zeros, you get <em>subnormals</em> (implicit leading <code>0</code>, smallest non-zero magnitudes) or <em>&plusmn;0</em>. When the exponent field is all ones, you get <em>&plusmn;&infin;</em> (mantissa zero) or <em>NaN</em> (mantissa non-zero).</p>
     </div>
   </details>
@@ -531,6 +552,15 @@
   <div id="fp-results" class="fp-cards">
     <div class="fp-empty">Enter a value and press <strong>Convert</strong>.</div>
   </div>
+  <p class="fp-magic" id="fp-magic" hidden></p>
+  <section class="section fp-practice" aria-labelledby="fp-rounds-h">
+    <h2 class="result-label" id="fp-rounds-h" data-new-until="2027-01-31">Exponent rounds</h2>
+    <div id="fp-rounds"></div>
+  </section>
+  <section class="section fp-practice" aria-labelledby="fp-build-h">
+    <h2 class="result-label" id="fp-build-h" data-new-until="2027-01-31">Bit build</h2>
+    <div id="fp-build"></div>
+  </section>
   </div><!-- /tool-results -->
   </div><!-- /tool-layout -->
 
@@ -1000,6 +1030,7 @@ function renderResults() {
   const widths = Object.keys(state.cards).map(n => parseInt(n, 10)).sort((a, b) => a - b);
 
   if (widths.length === 0) {
+    syncMagic();
     host.innerHTML = '<div class="fp-empty">' +
       (state.mode === 'encode'
         ? 'Enter a value and press <strong>Convert</strong>.'
@@ -1020,6 +1051,7 @@ function renderResults() {
   widths.forEach(w => {
     host.appendChild(makeCard(w, state.cards[w]));
   });
+  syncMagic();
 }
 
 function makeOmitBanner(w) {
@@ -1141,6 +1173,7 @@ function wireCard(card) {
       const cur = state.cards[w] || 0n;
       const next = flipBitN(cur, i);
       state.cards[w] = next;
+      if (build.on && !build.done && w === 16) build.flips++;
       updateCardContent(card, next);
       tile.classList.remove('fp-pulse');
       // force reflow to replay animation
@@ -1213,6 +1246,7 @@ function updateCardContent(card, bits, skipHexField) {
   // Formula
   const fld = card.querySelector('[data-card-formula="' + w + '"]');
   if (fld) fld.innerHTML = buildFormula(bits, fmt);
+  afterCardBits(w, bits);
 }
 
 function buildColoredBinary(bits, fmt) {
@@ -1294,11 +1328,155 @@ function showToast(msg) {
   toastTimer = setTimeout(() => { el.style.display = 'none'; }, 1600);
 }
 
+// ── Exponent rounds ──────────────────────────────────────────
+// Ten questions on values of the form ±(1 + m/16) × 2^E, exact in every width.
+// Answers come from the encoder itself: the exponent field of encodeBits(value).
+const ROUND_LEN = 10;
+const rounds = { i: 0, score: 0, streak: 0, q: null, last: null, done: false, started: false };
+function roundsBest() { try { return parseInt(localStorage.getItem('p14m.float.bestStreak'), 10) || 0; } catch (e) { return 0; } }
+
+function newRoundQ() {
+  const kind = Math.random() < 0.6 ? 'field' : 'gap';
+  const w = kind === 'field' && Math.random() < 0.35 ? 16 : 32;
+  const fmt = FMT[w];
+  const E = -8 + Math.floor(Math.random() * 24);          // -8 .. 15: normal in half and single
+  const m = Math.floor(Math.random() * 16);
+  const sig = 1 + m / 16;
+  const v = (Math.random() < 0.25 ? -1 : 1) * sig * Math.pow(2, E);
+  const field = Number(splitBits(encodeBits(v, w), fmt).exp);
+  const answer = kind === 'field' ? field : (field - fmt.bias) - fmt.mantBits;
+  rounds.q = { kind, w, fmt, E, sig, v, field, answer };
+}
+
+// Negative numbers in prose take a real minus sign
+function num(n) { return String(n).replace(/^-/, '−'); }
+function roundsWhy(q) {
+  const base = num(Math.abs(q.v)) + ' = ' + q.sig + ' × 2<sup>' + num(q.E) + '</sup>';
+  if (q.kind === 'field') return base + ', so the field stores ' + num(q.E) + ' + ' + q.fmt.bias + ' = ' + q.field + '.';
+  return base + '. ' + q.fmt.name + ' keeps ' + q.fmt.mantBits + ' fraction bits, so the gap is 2<sup>' + num(q.E) + ' − ' + q.fmt.mantBits + '</sup> = 2<sup>' + num(q.answer) + '</sup>.';
+}
+
+function renderRounds() {
+  const host = document.getElementById('fp-rounds');
+  const best = roundsBest();
+  let html = '';
+  if (!rounds.started || rounds.done) {
+    if (rounds.done) {
+      html += '<p class="fp-q-verdict ' + (rounds.score >= 8 ? 'right' : '') + '">' + rounds.score + ' of ' + ROUND_LEN + ' right.' + (best ? ' Best streak ' + best + '.' : '') + '</p>';
+    } else {
+      html += '<p class="fp-q-text">Ten questions: the stored exponent field of a value, or the gap to the next float as a power of two.' + (best ? ' Your best streak: ' + best + '.' : '') + '</p>';
+    }
+    html += '<div class="fp-q-btns"><button class="btn-t" type="button" id="fp-rounds-start">' + (rounds.done ? 'Play ten more' : 'Start a round') + '</button></div>';
+  } else {
+    const q = rounds.q;
+    html += '<p class="fp-q-meta"><span>Question <b>' + (rounds.i + 1) + '</b> of ' + ROUND_LEN + '</span><span>Right <b>' + rounds.score + '</b></span><span>Streak <b>' + rounds.streak + '</b></span></p>';
+    if (rounds.last) {
+      const L = rounds.last;
+      html += '<p class="fp-q-verdict ' + (L.right ? 'right' : 'wrong') + '">' + (L.right ? 'Right.' : 'It is ' + num(L.q.answer) + '.') +
+        '<span class="why">' + roundsWhy(L.q) + '</span></p>';
+    }
+    html += '<p class="fp-q-value">' + num(q.v) + '</p>';
+    html += q.kind === 'field'
+      ? '<p class="fp-q-text">' + q.fmt.name + ' precision (bias ' + q.fmt.bias + '): what does the exponent field store, in decimal?</p>'
+      : '<p class="fp-q-text">Single precision: the gap from this value to the next larger float is 2 to the what?</p>';
+    html += '<div class="fp-q-answer"><label class="sr-only" for="fp-q-in">Answer</label><input class="inp" id="fp-q-in" inputmode="numeric" autocomplete="off" spellcheck="false">' +
+      '<button class="btn-t" type="button" id="fp-q-check">Check</button>' +
+      '<button class="btn-t" type="button" id="fp-q-show">Show in the converter</button></div>';
+  }
+  host.innerHTML = html;
+  const st = document.getElementById('fp-rounds-start');
+  if (st) st.addEventListener('click', () => {
+    rounds.i = 0; rounds.score = 0; rounds.streak = 0; rounds.last = null; rounds.done = false; rounds.started = true;
+    newRoundQ(); renderRounds(); document.getElementById('fp-q-in').focus();
+  });
+  const inp = document.getElementById('fp-q-in');
+  if (inp) {
+    const check = () => {
+      const raw = inp.value.trim().replace(/^[−–]/, '-');
+      if (!/^-?\d{1,4}$/.test(raw)) { showToast('Enter a whole number, like 130 or -20.'); return; }
+      const right = parseInt(raw, 10) === rounds.q.answer;
+      if (right) { rounds.score++; rounds.streak++; } else rounds.streak = 0;
+      if (rounds.streak > roundsBest()) { try { localStorage.setItem('p14m.float.bestStreak', String(rounds.streak)); } catch (e) {} }
+      rounds.last = { right, q: rounds.q };
+      rounds.i++;
+      if (rounds.i >= ROUND_LEN) rounds.done = true; else newRoundQ();
+      renderRounds();
+      if (rounds.done) {
+        const host2 = document.getElementById('fp-rounds');
+        const L = rounds.last;
+        host2.insertAdjacentHTML('afterbegin', '<p class="fp-q-verdict ' + (L.right ? 'right' : 'wrong') + '">' + (L.right ? 'Right.' : 'It is ' + num(L.q.answer) + '.') + '<span class="why">' + roundsWhy(L.q) + '</span></p>');
+      } else document.getElementById('fp-q-in').focus();
+    };
+    document.getElementById('fp-q-check').addEventListener('click', check);
+    inp.addEventListener('keydown', e => { if (e.key === 'Enter') { e.preventDefault(); e.stopPropagation(); check(); } });
+    document.getElementById('fp-q-show').addEventListener('click', () => {
+      // Peeking ends the streak: the converter shows the answer
+      rounds.streak = 0;
+      if (state.mode !== 'encode') setMode('encode');
+      setInputFormat('decimal');
+      setTargetWidth(String(rounds.q.w));
+      document.getElementById('fp-value').value = String(rounds.q.v);
+      doEncode();
+      renderRounds();
+      document.getElementById('fp-results').scrollIntoView({ block: 'nearest' });
+    });
+  }
+}
+
+// ── Bit build: flip bits in the 16-bit card until it reads the target ──
+const build = { on: false, done: false, v: 0, bits: 0n, flips: 0 };
+function popcountBig(x) { let n = 0; while (x) { n += Number(x & 1n); x >>= 1n; } return n; }
+
+function startBuild() {
+  const E = -4 + Math.floor(Math.random() * 11);   // -4 .. 6
+  const m = Math.floor(Math.random() * 4);
+  const v = (Math.random() < 0.4 ? -1 : 1) * (1 + m / 4) * Math.pow(2, E);
+  build.on = true; build.done = false; build.v = v; build.bits = encodeBits(v, 16); build.flips = 0;
+  setMode('decode');
+  setDecodeWidth(16);
+  document.getElementById('fp-hex').value = '0x0000';
+  doDecode();
+  renderBuild();
+  const first = document.querySelector('.fp-card[data-w="16"] .fp-bit');
+  if (first) first.closest('.fp-card').scrollIntoView({ block: 'nearest' });
+}
+
+function renderBuild() {
+  const host = document.getElementById('fp-build');
+  let html = '';
+  if (!build.on) {
+    html += '<p class="fp-build-line">Get a target value, then flip bits in the 16-bit card until it reads that value.</p>';
+  } else {
+    const fewest = popcountBig(build.bits);
+    html += '<p class="fp-build-line">Build <b>' + num(build.v) + '</b> in the 16-bit card, starting from 0. Flips ' + build.flips + '.';
+    if (build.done) html += ' <span class="right">Built in ' + build.flips + ' flip' + (build.flips === 1 ? '' : 's') + (build.flips === fewest ? ', the fewest possible.' : '; the fewest is ' + fewest + '.') + '</span>';
+    html += '</p>';
+  }
+  html += '<div class="fp-q-btns"><button class="btn-t" type="button" id="fp-build-go">' + (build.on && !build.done ? 'New target' : build.done ? 'Next target' : 'Get a target') + '</button></div>';
+  host.innerHTML = html;
+  document.getElementById('fp-build-go').addEventListener('click', startBuild);
+}
+
+// Called after a card's bits change: the build check and one famous pattern
+function afterCardBits(w, bits) {
+  if (build.on && !build.done && w === 16 && bits === build.bits && build.flips > 0) { build.done = true; renderBuild(); }
+  else if (build.on && !build.done && w === 16) renderBuild();
+  syncMagic();
+}
+function syncMagic() {
+  const magic = document.getElementById('fp-magic');
+  if (!magic) return;
+  magic.textContent = '0x5F3759DF: the constant behind the fast inverse square root in Quake III Arena.';
+  magic.hidden = state.cards[32] !== 0x5F3759DFn;
+}
+
 // ── Init ──────────────────────────────────────────────────────
 document.addEventListener('DOMContentLoaded', function() {
   // Prefill π so the playground is immediately alive on load.
   document.getElementById('fp-value').value = '3.141592653589793';
   doEncode();
+  renderRounds();
+  renderBuild();
 });
 
 // ── Keybinds ──────────────────────────────────────────────────
