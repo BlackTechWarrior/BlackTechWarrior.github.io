@@ -7,7 +7,8 @@
   <meta name="description" content="Turn a Boolean expression into a gate-level logic circuit diagram. Supports AND, OR, NOT, NAND, NOR, XOR and XNOR gates, with SVG export and a link back to the K-map solver.">
   <meta name="author" content="Peter Moses">
   <link rel="canonical" href="https://p14m.com/circuitgen/">
-  <meta name="theme-color" content="#F4F5F7">
+  <meta name="theme-color" media="(prefers-color-scheme: light)" content="#F5F0E6">
+  <meta name="theme-color" media="(prefers-color-scheme: dark)" content="#15130F">
   <meta property="og:type" content="website">
   <meta property="og:site_name" content="p14m">
   <meta property="og:locale" content="en_US">
@@ -57,6 +58,41 @@
       min-height: 240px; padding: var(--s-4); text-align: center;
       color: var(--muted); font-size: 0.875rem;
     }
+
+    .cg-head { display: flex; align-items: center; justify-content: space-between; gap: var(--s-2) var(--s-4); flex-wrap: wrap; margin-bottom: var(--s-3); }
+    .cg-head .mode-selector { margin: 0; }
+
+    /* Simulate: wires carrying 1 wear a data hue; Longest path: everything else steps back */
+    .cg-sim .cg-wire.cg-hi { stroke: var(--d1); stroke-width: 2.5; }
+    .cg-sim .cg-input-label { pointer-events: auto; cursor: pointer; }
+    .cg-sim .cg-input-label.cg-hi { fill: var(--d1); }
+    .cg-critview .cg-gate:not(.cg-crit), .cg-critview .cg-wire:not(.cg-crit), .cg-critview .cg-junction, .cg-critview .cg-label:not(.cg-crit) { opacity: .25; }
+    .cg-critview .cg-wire.cg-crit { stroke: var(--ink); stroke-width: 2.5; }
+    .cg-critview .cg-gate.cg-crit .cg-gate-body { stroke-width: 3; }
+
+    .overlay-info { margin-top: var(--s-4); font-size: 0.875rem; color: var(--ink-2); line-height: 1.55; }
+    .overlay-info p { margin: var(--s-2) 0 0; }
+    .sim-row { display: flex; flex-wrap: wrap; gap: var(--s-2); align-items: center; }
+    .sim-in {
+      display: inline-flex; align-items: center; gap: var(--s-2);
+      min-height: 36px; padding: 0 var(--s-3); border-radius: 999px;
+      border: 1px solid var(--border); background: transparent; color: var(--ink-2);
+      font-size: 0.875rem; font-weight: 500;
+    }
+    .sim-in:hover { background: var(--hover); color: var(--ink); }
+    .sim-in b { font-family: var(--font-mono); font-weight: 600; color: var(--muted); }
+    .sim-in[aria-pressed="true"] { background: var(--d1-wash); border-color: transparent; color: var(--ink); }
+    .sim-in[aria-pressed="true"] b { color: var(--d1); }
+    .sim-out { margin-left: auto; font-weight: 600; color: var(--ink); }
+    .sim-out b { font-family: var(--font-mono); }
+    .sim-out.hi b { color: var(--d1); }
+    .sim-note { color: var(--muted); }
+    .sim-hazard { color: var(--warn); }
+    .crit-path { font-family: var(--font-mono); color: var(--ink); overflow-wrap: anywhere; }
+    .tt-table tr.tt-cur td { background: var(--d1-wash); }
+    .tt-sim .tt-table tbody tr { cursor: pointer; }
+    .tt-sim .tt-table tbody tr:hover td { background: var(--hover); }
+    .cg-egg { margin: var(--s-3) 0 0; font-size: 0.875rem; color: var(--ink-2); }
 
     .export-row { display: flex; gap: var(--s-2); margin-top: var(--s-4); flex-wrap: wrap; }
 
@@ -173,10 +209,19 @@
 
     <div class="tool-results">
       <div class="section" id="diagramSection">
-        <div class="result-label">Circuit</div>
+        <div class="cg-head">
+          <div class="result-label" style="margin:0;">Circuit</div>
+          <div class="mode-selector" id="overlayMode" role="group" aria-label="Diagram view">
+            <button class="mode-btn on" type="button" data-ov="none" aria-pressed="true">Plain</button>
+            <button class="mode-btn" type="button" data-ov="sim" aria-pressed="false" data-new-until="2027-01-31">Simulate</button>
+            <button class="mode-btn" type="button" data-ov="crit" aria-pressed="false">Longest path</button>
+          </div>
+        </div>
         <div class="diagram-wrap" id="diagramWrap">
           <div class="diagram-empty">Type an expression to draw its circuit</div>
         </div>
+        <div id="overlayInfo" class="overlay-info" aria-live="polite" hidden></div>
+        <p id="cgEgg" class="cg-egg" hidden></p>
         <div class="export-row">
           <button class="btn-t" id="btnSvg">Export SVG</button>
           <button class="btn-t" id="btnPng">Export PNG</button>
@@ -398,7 +443,7 @@ function generate() {
   if (!expr) {
     wrap.innerHTML = '<div class="diagram-empty">Type an expression to draw its circuit</div>';
     showError(''); currentCircuit = null; currentAst = null; currentVars = [];
-    updateKmapLink(); return;
+    updateKmapLink(); applyOverlay(); checkFullAdder(); return;
   }
 
   try {
@@ -417,12 +462,18 @@ function generate() {
     wrap.innerHTML = '';
     wrap.appendChild(svg);
     Circuit.interact(svg, currentCircuit, wrap);
+    svg.addEventListener('click', function (e) {
+      var t = e.target.closest('.cg-input-label');
+      if (t && overlay === 'sim' && simInputs().some(function (n) { return n.name === t.textContent; })) flipInput(t.textContent);
+    });
     updateKmapLink();
+    applyOverlay();
+    checkFullAdder();
   } catch (e) {
     showError(e.message);
     wrap.innerHTML = '<div class="diagram-empty">Fix the expression to see the circuit</div>';
     currentCircuit = null; currentAst = null; currentVars = [];
-    updateKmapLink();
+    updateKmapLink(); applyOverlay(); checkFullAdder();
   }
 }
 
@@ -435,6 +486,191 @@ function updateKmapLink() {
   } else {
     link.href = '/kmap/'; link.style.display = 'none';
   }
+}
+
+/* ── Simulate and Longest path ──
+   Simulate flips inputs and replays the change one gate delay at a time: every gate
+   takes the value its inputs had one step earlier (unit delay). A gate fed by paths of
+   different lengths can briefly show a wrong value; at the output that is a hazard. */
+var overlay = 'none', simEnv = {}, simShown = null, simTimers = [];
+var reduceMotion = window.matchMedia('(prefers-reduced-motion: reduce)');
+var STEP_MS = 260;
+
+function simInputs() {
+  return currentCircuit ? currentCircuit.nodes.filter(function (n) { return n.type === 'INPUT' && n.name !== '0' && n.name !== '1'; }) : [];
+}
+
+function paintValues(svg, vals) {
+  currentCircuit.nodes.forEach(function (n) {
+    Circuit.wiresOf(svg, currentCircuit, n.id).forEach(function (w) { w.classList.toggle('cg-hi', vals[n.id] === 1); });
+  });
+  svg.querySelectorAll('.cg-input-label').forEach(function (t) {
+    var n = currentCircuit.nodes.find(function (x) { return x.type === 'INPUT' && x.name === t.textContent; });
+    t.classList.toggle('cg-hi', !!n && vals[n.id] === 1);
+  });
+}
+
+function renderSimInfo(note) {
+  var info = document.getElementById('overlayInfo');
+  var out = simShown ? simShown[currentCircuit.outputId] : 0;
+  var h = '<div class="sim-row">';
+  simInputs().forEach(function (n) {
+    var on = simEnv[n.name] ? 1 : 0;
+    h += '<button type="button" class="sim-in" data-in="' + n.name + '" aria-pressed="' + (on ? 'true' : 'false') + '">' + n.name + ' <b>' + on + '</b></button>';
+  });
+  h += '<span class="sim-out' + (out ? ' hi' : '') + '">Out <b>' + out + '</b></span></div>';
+  h += '<p class="' + (note && note.hazard ? 'sim-hazard' : 'sim-note') + '">' + (note ? note.text : 'Click an input to flip it. The change moves through the circuit one gate delay per step.') + '</p>';
+  info.innerHTML = h;
+  info.querySelectorAll('[data-in]').forEach(function (b) {
+    b.addEventListener('click', function () { flipInput(b.dataset.in); });
+  });
+  markTruthRow();
+}
+
+function stopSim() { simTimers.forEach(clearTimeout); simTimers = []; }
+
+// Replays a change of inputs: frame 0 is the old settled state with the new inputs, frame t
+// gives every gate the value of its inputs at frame t - 1, until the circuit settles.
+function applyEnv(newEnv) {
+  var svg = document.querySelector('#diagramWrap svg');
+  if (!svg || !currentCircuit) return;
+  stopSim();
+  var byId = {};
+  currentCircuit.nodes.forEach(function (n) { byId[n.id] = n; });
+  var prev = simShown || Circuit.evaluateNodes(currentCircuit, simEnv);
+  simEnv = newEnv;
+  var target = Circuit.evaluateNodes(currentCircuit, simEnv);
+  var frames = [];
+  var cur = Object.assign({}, prev);
+  currentCircuit.nodes.forEach(function (n) { if (n.type === 'INPUT') cur[n.id] = target[n.id]; });
+  frames.push(cur);
+  var maxDepth = byId[currentCircuit.outputId].depth;
+  for (var t = 1; t <= maxDepth; t++) {
+    var next = {};
+    currentCircuit.nodes.forEach(function (n) {
+      if (n.type === 'INPUT') { next[n.id] = cur[n.id]; return; }
+      var ins = n.inputs.map(function (i) { return cur[i]; });
+      var and = ins.every(Boolean), or = ins.some(Boolean), par = ins.reduce(function (a, x) { return a ^ x; }, 0);
+      next[n.id] = { NOT: ins[0] ? 0 : 1, AND: +and, NAND: +!and, OR: +or, NOR: +!or, XOR: par, XNOR: par ^ 1 }[n.type];
+    });
+    frames.push(next);
+    cur = next;
+  }
+  // What the output did on the way
+  var outId = currentCircuit.outputId, seq = frames.map(function (f) { return f[outId]; });
+  seq.unshift(prev[outId]);
+  var changes = 0;
+  for (var k = 1; k < seq.length; k++) if (seq[k] !== seq[k - 1]) changes++;
+  var first = seq[0], last = seq[seq.length - 1];
+  var note = null;
+  if (first === last && changes > 0) note = { hazard: true, text: 'The output should have stayed ' + first + ' but briefly showed ' + (1 - first) + ': a static-' + first + ' hazard. Two paths of different length reach the same gate, and the change arrives on one before the other.' };
+  else if (first !== last && changes > 1) note = { hazard: true, text: 'The output changed ' + changes + ' times before settling at ' + last + ': a dynamic hazard, caused by paths of different length.' };
+  else if (first !== last) note = { text: 'The output settled at ' + last + ' after ' + maxDepth + ' gate delay' + (maxDepth === 1 ? '' : 's') + '.' };
+  else note = { text: 'The output stays ' + last + '.' };
+
+  function show(i, withNote) {
+    simShown = frames[i];
+    paintValues(svg, simShown);
+    renderSimInfo(withNote ? note : { text: 'Gate delay ' + i + ' of ' + maxDepth + '.' });
+  }
+  if (reduceMotion.matches || maxDepth === 0) { show(frames.length - 1, true); return; }
+  show(0, false);
+  for (var f = 1; f < frames.length; f++) {
+    (function (i) { simTimers.push(setTimeout(function () { show(i, i === frames.length - 1); }, i * STEP_MS)); })(f);
+  }
+}
+
+function flipInput(name) {
+  var env = Object.assign({}, simEnv);
+  env[name] = env[name] ? 0 : 1;
+  applyEnv(env);
+}
+
+function markTruthRow() {
+  var panel = document.getElementById('ttPanel');
+  panel.classList.toggle('tt-sim', overlay === 'sim');
+  panel.querySelectorAll('tr.tt-cur').forEach(function (r) { r.classList.remove('tt-cur'); });
+  if (overlay !== 'sim' || panel.style.display === 'none') return;
+  var idx = 0, n = currentVars.length;
+  currentVars.forEach(function (v, i) { if (simEnv[v]) idx |= 1 << (n - 1 - i); });
+  var row = panel.querySelectorAll('tbody tr')[idx];
+  if (row) row.classList.add('tt-cur');
+}
+
+function renderCrit(svg) {
+  var cp = Circuit.criticalPath(currentCircuit);
+  var byId = {};
+  currentCircuit.nodes.forEach(function (n) { byId[n.id] = n; });
+  cp.ids.forEach(function (id, i) {
+    var g = svg.querySelector('.cg-gate[data-node="' + id + '"]');
+    if (g) g.classList.add('cg-crit');
+    svg.querySelectorAll('.cg-wire[data-node="' + id + '"]').forEach(function (w) { w.classList.add('cg-crit'); });
+    if (i < cp.ids.length - 1) svg.querySelectorAll('.cg-wire[data-from="' + id + '"][data-to="' + cp.ids[i + 1] + '"]').forEach(function (w) { w.classList.add('cg-crit'); });
+  });
+  svg.querySelectorAll('.cg-wire:not([data-from]):not([data-node])').forEach(function (w) { w.classList.add('cg-crit'); });
+  var src = byId[cp.ids[0]];
+  svg.querySelectorAll('.cg-input-label').forEach(function (t) { if (src && t.textContent === src.name) t.classList.add('cg-crit'); });
+  svg.querySelectorAll('.cg-output-label').forEach(function (t) { t.classList.add('cg-crit'); });
+  var names = cp.ids.map(function (id) { var n = byId[id]; return n.type === 'INPUT' ? n.name : n.type; });
+  var info = document.getElementById('overlayInfo');
+  if (cp.delays === 0) {
+    info.innerHTML = '<p>No gates: the output is the input itself.</p>';
+    return;
+  }
+  info.innerHTML = '<div class="crit-path">' + names.join(' \u2192 ') + ' \u2192 Out</div>' +
+    '<p>' + cp.delays + ' gate delay' + (cp.delays === 1 ? '' : 's') + ', counting every gate as one delay, inverters included.' +
+    (cp.paths > 1 ? ' ' + cp.paths + ' paths share this length; this is one of them.' : '') +
+    ' This path sets how soon the output is valid after an input changes.</p>';
+}
+
+function applyOverlay() {
+  stopSim();
+  simShown = null;
+  var svg = document.querySelector('#diagramWrap svg');
+  var info = document.getElementById('overlayInfo');
+  document.querySelectorAll('#overlayMode .mode-btn').forEach(function (b) {
+    var on = b.dataset.ov === overlay;
+    b.classList.toggle('on', on);
+    b.setAttribute('aria-pressed', on ? 'true' : 'false');
+  });
+  if (svg) {
+    svg.classList.remove('cg-sim', 'cg-critview');
+    svg.querySelectorAll('.cg-hi, .cg-crit').forEach(function (el) { el.classList.remove('cg-hi', 'cg-crit'); });
+  }
+  if (!svg || !currentCircuit || overlay === 'none') { info.hidden = true; info.innerHTML = ''; markTruthRow(); return; }
+  info.hidden = false;
+  if (overlay === 'sim') {
+    svg.classList.add('cg-sim');
+    // Keep the values of inputs that are still in the circuit
+    var env = {};
+    simInputs().forEach(function (n) { env[n.name] = simEnv[n.name] ? 1 : 0; });
+    simEnv = env;
+    simShown = Circuit.evaluateNodes(currentCircuit, simEnv);
+    paintValues(svg, simShown);
+    renderSimInfo(null);
+  } else {
+    svg.classList.add('cg-critview');
+    renderCrit(svg);
+  }
+}
+
+/* Easter egg: the two outputs of a full adder, however they are written */
+function checkFullAdder() {
+  var egg = document.getElementById('cgEgg');
+  egg.hidden = true;
+  if (!currentAst || currentVars.length !== 3) return;
+  var tt = computeTruthTable(currentAst, currentVars);
+  var maj = true, par = true;
+  tt.forEach(function (row) {
+    var ones = currentVars.reduce(function (s, v) { return s + row.env[v]; }, 0);
+    if (row.result !== (ones >= 2 ? 1 : 0)) maj = false;
+    if (row.result !== ones % 2) par = false;
+  });
+  var list = currentVars.join(', ');
+  if (maj) egg.textContent = 'This is the carry out of a full adder: 1 when at least two of ' + list + ' are 1.';
+  else if (par) egg.textContent = 'This is the sum bit of a full adder: 1 when an odd number of ' + list + ' are 1.';
+  else return;
+  egg.hidden = false;
 }
 
 /* ── Truth Table ── */
@@ -458,6 +694,7 @@ function toggleTT() {
   });
   html += '</tbody></table>';
   panel.innerHTML = html; panel.style.display = '';
+  markTruthRow();
 }
 
 /* ── Export ── */
@@ -523,6 +760,16 @@ document.addEventListener('DOMContentLoaded', function() {
   document.getElementById('btnSvg').addEventListener('click', exportSVG);
   document.getElementById('btnPng').addEventListener('click', exportPNG);
   document.getElementById('btnTT').addEventListener('click', toggleTT);
+  document.getElementById('ttPanel').addEventListener('click', function (e) {
+    var row = e.target.closest('tbody tr');
+    if (!row || overlay !== 'sim' || !currentCircuit) return;
+    var idx = Array.prototype.indexOf.call(row.parentNode.children, row), n = currentVars.length, env = {};
+    currentVars.forEach(function (v, i) { env[v] = (idx >> (n - 1 - i)) & 1; });
+    applyEnv(env);
+  });
+  document.querySelectorAll('#overlayMode .mode-btn').forEach(function (btn) {
+    btn.addEventListener('click', function () { overlay = btn.dataset.ov; applyOverlay(); });
+  });
 
   var params = new URLSearchParams(location.search);
   var passedExpr = params.get('expr');
