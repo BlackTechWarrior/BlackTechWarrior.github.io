@@ -2551,9 +2551,20 @@ function sortedCategories() { return Object.entries(CATEGORIES).sort((a, b) => a
 function topicsIn(key) { return TOPICS.filter(t => t.category === key).sort((a, b) => a.order - b.order); }
 function slug(s) { return String(s).toLowerCase().replace(/<[^>]+>/g, '').replace(/&[a-z]+;/g, '').replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, ''); }
 
+/* Phosphor (regular) paths for the few icons Learn draws itself */
+const ICONS = (() => {
+  const svg = d => `<svg viewBox="0 0 256 256" aria-hidden="true"><path fill="currentColor" d="${d}"/></svg>`;
+  return {
+    out: svg('M200,64V168a8,8,0,0,1-16,0V83.31L69.66,197.66a8,8,0,0,1-11.32-11.32L172.69,72H88a8,8,0,0,1,0-16H192A8,8,0,0,1,200,64Z'),
+    book: svg('M232,48H160a40,40,0,0,0-32,16A40,40,0,0,0,96,48H24a8,8,0,0,0-8,8V200a8,8,0,0,0,8,8H96a24,24,0,0,1,24,24,8,8,0,0,0,16,0,24,24,0,0,1,24-24h72a8,8,0,0,0,8-8V56A8,8,0,0,0,232,48ZM96,192H32V64H96a24,24,0,0,1,24,24V200A39.81,39.81,0,0,0,96,192Zm128,0H160a39.81,39.81,0,0,0-24,8V88a24,24,0,0,1,24-24h64Z'),
+    share: svg('M176,160a39.89,39.89,0,0,0-28.62,12.09l-46.1-29.63a39.8,39.8,0,0,0,0-28.92l46.1-29.63a40,40,0,1,0-8.66-13.45l-46.1,29.63a40,40,0,1,0,0,55.82l46.1,29.63A40,40,0,1,0,176,160Zm0-128a24,24,0,1,1-24,24A24,24,0,0,1,176,32ZM64,152a24,24,0,1,1,24-24A24,24,0,0,1,64,152Zm112,72a24,24,0,1,1,24-24A24,24,0,0,1,176,224Z'),
+    up: svg('M205.66,117.66a8,8,0,0,1-11.32,0L136,59.31V216a8,8,0,0,1-16,0V59.31L61.66,117.66a8,8,0,0,1-11.32-11.32l72-72a8,8,0,0,1,11.32,0l72,72A8,8,0,0,1,205.66,117.66Z'),
+  };
+})();
+
 function topicTags(topic) {
   let h = `<span class="tag">${TYPE_LABELS[topic.type] || topic.type}</span>`;
-  if (topic.tool && TOOL_NAMES[topic.tool]) h += `<a class="tag tag-link" href="/${topic.tool}/">${TOOL_NAMES[topic.tool]}</a>`;
+  if (topic.tool && TOOL_NAMES[topic.tool]) h += `<a class="tag tag-link" href="/${topic.tool}/" aria-label="Open the ${TOOL_NAMES[topic.tool]} tool">${TOOL_NAMES[topic.tool]}${ICONS.out}</a>`;
   return h;
 }
 
@@ -2596,12 +2607,16 @@ function renderTopicHTML(topic) {
   const onPage = [];
   let html = '<article class="learn-article">';
   html += '<div class="page-head">';
+  html += '<nav class="crumbs" aria-label="Breadcrumb"><a href="/learn/">Learn</a>' +
+    (cat ? `<span aria-hidden="true">/</span><a href="/learn/#cat-${topic.category}">${cat.name}</a>` : '') + '</nav>';
   html += `<h1>${topic.title}</h1>`;
   html += `<p class="lede">${topic.shortDescription}</p>`;
   html += '</div>';
   html += '<div class="topic-meta">' + topicTags(topic);
-  if (cat) html += `<a class="plain" href="/learn/#cat-${topic.category}">${cat.name}</a>`;
-  html += '<button class="btn-t reading-toggle" type="button" aria-pressed="false" hidden>Reading mode</button>';
+  html += '<span class="topic-btns">' +
+    `<button class="topic-icon share-btn" type="button" aria-label="Share this topic" title="Share">${ICONS.share}</button>` +
+    `<button class="topic-icon reading-toggle" type="button" aria-pressed="false" aria-label="Reading mode" title="Reading mode" hidden>${ICONS.book}</button>` +
+    '<span class="share-note" role="status"></span></span>';
   html += '</div>';
 
   function section(id, heading, body) {
@@ -2761,6 +2776,11 @@ if (typeof document !== 'undefined') {
     spying = true;
     const nav = content.querySelector('.learn-cats');
     initSpy(nav, keepInRail(nav));
+    // The strip draws its bottom line only while it is pinned under the top bar
+    let raf = 0;
+    const pin = () => { raf = 0; nav.classList.toggle('stuck', scrollY > 0 && nav.getBoundingClientRect().top <= parseFloat(getComputedStyle(nav).top) + 0.5); };
+    addEventListener('scroll', () => { if (!raf) raf = requestAnimationFrame(pin); }, { passive: true });
+    pin();
   }
 
   /* Reading mode: one Newsreader column, rails hidden, remembered per browser.
@@ -2779,6 +2799,49 @@ if (typeof document !== 'undefined') {
       document.body.classList.toggle('reading', on);
       try { localStorage.setItem(READ_KEY, on ? '1' : '0'); } catch (e) {}
       sync();
+    });
+    sync();
+  }
+
+  /* Share: the phone's own share sheet where there is one, otherwise copy the link */
+  function initShare() {
+    const btn = document.querySelector('.share-btn');
+    if (!btn) return;
+    const note = document.querySelector('.share-note');
+    let t = 0;
+    btn.addEventListener('click', () => {
+      const url = location.origin + location.pathname;
+      const title = document.title;
+      if (navigator.share && matchMedia('(pointer: coarse)').matches) {
+        navigator.share({ title, url }).catch(() => {});
+        return;
+      }
+      (window.p14mCopy ? window.p14mCopy(url) : Promise.resolve(false)).then(ok => {
+        note.textContent = ok ? 'Link copied' : 'Copy failed';
+        clearTimeout(t);
+        t = setTimeout(() => { note.textContent = ''; }, 2000);
+      });
+    });
+  }
+
+  /* Back to top: appears once the reader is well down a long page */
+  function initTop() {
+    const b = document.createElement('button');
+    b.type = 'button';
+    b.className = 'to-top';
+    b.setAttribute('aria-label', 'Back to top');
+    b.title = 'Back to top';
+    b.innerHTML = ICONS.up;
+    b.hidden = true;
+    document.body.appendChild(b);
+    let raf = 0;
+    const sync = () => { raf = 0; b.hidden = scrollY < innerHeight * 1.5; };
+    addEventListener('scroll', () => { if (!raf) raf = requestAnimationFrame(sync); }, { passive: true });
+    b.addEventListener('click', () => {
+      const smooth = !matchMedia('(prefers-reduced-motion: reduce)').matches;
+      scrollTo({ top: 0, behavior: smooth ? 'smooth' : 'auto' });
+      const h1 = document.querySelector('h1');
+      if (h1) { h1.setAttribute('tabindex', '-1'); h1.focus({ preventScroll: true }); }
     });
     sync();
   }
@@ -2833,6 +2896,8 @@ if (typeof document !== 'undefined') {
     const onPage = document.querySelector('.rail-onpage');
     if (onPage) initSpy(onPage);
     initReading();
+    initShare();
+    initTop();
     if (document.querySelector('.learn-topic')) initProgress();
   }
   window.addEventListener('hashchange', route);

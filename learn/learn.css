@@ -182,7 +182,6 @@
 .topic-section, .insight { scroll-margin-top: var(--s-4); }
 
 /* Reading mode: one serif column, rails hidden (body.reading, set before paint) */
-.topic-meta .reading-toggle { margin-left: auto; }
 .reading-toggle[hidden] { display: none; }
 body.reading .learn-topic { grid-template-columns: minmax(0, 1fr); }
 body.reading .learn-rail { display: none; }
@@ -347,12 +346,22 @@ body.reading .topic-section h2 { font-size: 1.375rem; }
     margin: 0 calc(-1 * var(--s-4));
     padding: var(--s-2) var(--s-4);
     background: var(--bg);
-    border-bottom: 1px solid var(--border-soft);
+    border-bottom: 1px solid transparent;   /* a line only while pinned, so the heading below never reads as a row */
+    transition: border-color var(--dur-quick) var(--ease-out);
   }
-  .learn-cats ul { flex-direction: row; overflow-x: auto; scrollbar-width: none; gap: var(--s-1); }
+  .learn-cats.stuck { border-bottom-color: var(--border-soft); }
+  .learn-cats { margin-bottom: var(--s-5); padding-top: var(--s-3); padding-bottom: var(--s-3); }
+  .learn-cats ul {
+    flex-direction: row; overflow-x: auto; scrollbar-width: none; gap: var(--s-2);
+    /* the right edge fades: there is more to scroll to */
+    -webkit-mask-image: linear-gradient(to right, #000 calc(100% - 40px), transparent);
+    mask-image: linear-gradient(to right, #000 calc(100% - 40px), transparent);
+    padding-right: 40px;
+  }
   .learn-cats ul::-webkit-scrollbar { display: none; }
-  .learn-cats a { white-space: nowrap; flex: none; }
-  .learn-group h2 { scroll-margin-top: 4.5rem; }
+  .learn-cats a { white-space: nowrap; flex: none; border: 1px solid var(--border); }
+  .learn-cats a[aria-current] { border-color: transparent; }
+  .learn-group h2 { scroll-margin-top: calc(56px + 5rem); }
   .learn-rail { position: static; border-top: 1px solid var(--border); padding-top: var(--s-4); }
   .learn-rail .rail-onpage { display: none; }
 }
@@ -366,3 +375,45 @@ body.reading .topic-section h2 { font-size: 1.375rem; }
   .ieee-field-label.exp { width: calc(8 * 19px); }
   .ieee-field-label.mant { width: calc(23 * 19px); }
 }
+
+/* Topic header: where you are, above the title; share and reading mode as icons */
+.crumbs { display: flex; flex-wrap: wrap; align-items: baseline; gap: 2px 8px; margin: 0 0 var(--s-3); font-size: 0.875rem; color: var(--muted); }
+.crumbs a {
+  color: var(--ink-2); text-decoration: underline; text-decoration-color: var(--accent);
+  text-decoration-thickness: 1.5px; text-underline-offset: 4px;
+}
+@media (hover: hover) { .crumbs a:hover { color: var(--ink); } }
+.tag-link { display: inline-flex; align-items: center; gap: 4px; text-decoration: none; }
+.tag-link svg { width: 12px; height: 12px; }
+.topic-btns { display: inline-flex; align-items: center; gap: 2px; margin-left: auto; position: relative; }
+.topic-icon {
+  display: inline-grid; place-items: center; width: 40px; height: 40px; padding: 0;
+  border: 0; border-radius: 999px; background: transparent; color: var(--ink-2); cursor: pointer;
+  transition: background var(--dur-quick) var(--ease-out), color var(--dur-quick) var(--ease-out);
+}
+.topic-icon svg { width: 20px; height: 20px; }
+@media (hover: hover) { .topic-icon:hover { background: var(--hover); color: var(--ink); } }
+.topic-icon[aria-pressed="true"] { background: var(--select); color: var(--ink); }
+.share-note { position: absolute; right: 0; top: 100%; white-space: nowrap; font-size: 0.8125rem; color: var(--ink-2); }
+.share-note:empty { display: none; }
+
+/* Back to top */
+.to-top {
+  position: fixed; z-index: var(--z-sticky, 20);
+  right: max(16px, env(safe-area-inset-right)); bottom: calc(16px + env(safe-area-inset-bottom));
+  display: grid; place-items: center; width: 44px; height: 44px; padding: 0;
+  border: 1px solid var(--border); border-radius: 999px;
+  background: var(--surface); color: var(--ink); cursor: pointer;
+  box-shadow: 0 4px 16px rgba(0,0,0,.08);
+}
+.to-top[hidden] { display: none; }
+.to-top svg { width: 20px; height: 20px; }
+@media (hover: hover) { .to-top:hover { background: var(--hover); } }
+@media print { .to-top, .topic-btns { display: none; } }
+
+/* Below 1024px the 56px top bar is sticky; the category strip sticks under it, not behind it */
+@media (max-width: 1023px) { .learn-cats { top: 56px; } }
+
+/* A category's heading and intro are a header, not a row: no line between them and the first topic */
+.learn-intro { margin-bottom: var(--s-5); }
+.learn-row:first-child { border-top: 0; padding-top: 0; }
