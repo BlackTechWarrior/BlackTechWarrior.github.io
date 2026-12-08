@@ -7,22 +7,40 @@
 /* ── Landing: category rail + topic rows ─────────────────────── */
 .learn-landing {
   display: grid;
-  grid-template-columns: 220px minmax(0, 1fr);
+  grid-template-columns: 240px minmax(0, 1fr);
   gap: var(--s-5) var(--s-7);
   align-items: start;
 }
 .learn-cats {
   position: sticky;
   top: var(--s-4);
+}
+.learn-cats ul {
+  list-style: none;
+  margin: 0;
+  padding: 0;
   display: flex;
   flex-direction: column;
-  align-items: flex-start;
-  gap: var(--s-1);
+  gap: 2px;
 }
-.learn-cats .chip { text-decoration: none; }
-.learn-cats .chip.on { background: var(--ink); color: var(--bg); border-color: var(--ink); }
+.learn-cats a {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--s-2);
+  min-height: 36px;
+  padding: var(--s-1) var(--s-3);
+  border-radius: 999px;
+  color: var(--ink-2);
+  font-size: 0.9375rem;
+  font-weight: 500;
+  text-decoration: none;
+  transition: background var(--dur-quick) var(--ease-out), color var(--dur-quick) var(--ease-out);
+}
+.learn-cats a:hover { background: var(--hover); color: var(--ink); }
+.learn-cats a[aria-current] { background: var(--select); color: var(--ink); font-weight: 600; }
 .learn-cats .learn-count { color: var(--muted); font-weight: 400; font-variant-numeric: tabular-nums; }
-.learn-cats .chip.on .learn-count { color: inherit; opacity: .7; }
+.learn-group h2 { scroll-margin-top: var(--s-4); }
 
 .learn-group { margin-bottom: var(--s-7); }
 .learn-group:last-child { margin-bottom: 0; }
@@ -154,6 +172,52 @@
   text-decoration: none;
 }
 .learn-rail li a:hover { color: var(--ink); }
+.learn-rail .rail-onpage li a {
+  margin-left: calc(-1 * var(--s-3));
+  padding: 3px var(--s-3);
+  border-radius: 999px;
+  transition: background var(--dur-quick) var(--ease-out), color var(--dur-quick) var(--ease-out);
+}
+.learn-rail .rail-onpage li a[aria-current] { background: var(--select); color: var(--ink); font-weight: 600; }
+.topic-section, .insight { scroll-margin-top: var(--s-4); }
+
+/* Reading mode: one serif column, rails hidden (body.reading, set before paint) */
+.topic-meta .reading-toggle { margin-left: auto; }
+.reading-toggle[hidden] { display: none; }
+body.reading .learn-topic { grid-template-columns: minmax(0, 1fr); }
+body.reading .learn-rail { display: none; }
+body.reading .learn-article { max-width: 42rem; margin: 0 auto; width: 100%; }
+body.reading .learn-article .lede,
+body.reading .topic-body,
+body.reading .insight {
+  font-family: var(--font-serif);
+  font-size: 1.1875rem;
+  line-height: 1.7;
+  color: var(--ink);
+}
+body.reading .topic-body code { font-size: 0.8em; }
+body.reading .topic-body table { font-family: var(--font-sans); font-size: 0.875rem; line-height: 1.5; }
+body.reading .insight strong { font-family: var(--font-sans); font-size: 1rem; }
+body.reading .topic-section h2 { font-size: 1.375rem; }
+
+/* Read progress: a 3px line at the top edge, scaled by scroll position */
+.read-progress {
+  position: fixed;
+  top: 0;
+  left: 0;
+  right: 0;
+  height: 3px;
+  z-index: var(--z-toast);
+  pointer-events: none;
+}
+.read-progress[hidden] { display: none; }
+.read-progress span {
+  display: block;
+  height: 100%;
+  background: var(--ink-2);
+  transform-origin: 0 50%;
+  transform: scaleX(0);
+}
 .learn-rail .rail-back { color: var(--ink-2); font-weight: 500; text-decoration: none; }
 .learn-rail .rail-back:hover { color: var(--ink); }
 
@@ -274,8 +338,21 @@
 
 /* ── Responsive ──────────────────────────────────────────────── */
 @media (max-width: 960px) {
-  .learn-landing, .learn-topic { grid-template-columns: 1fr; }
-  .learn-cats { position: static; flex-direction: row; flex-wrap: wrap; margin-bottom: var(--s-2); }
+  .learn-topic { grid-template-columns: 1fr; }
+  .learn-landing { display: block; }   /* a grid area would trap the sticky strip */
+  /* The category rail becomes a sticky strip that scrolls sideways */
+  .learn-cats {
+    top: 0;
+    z-index: var(--z-sticky);
+    margin: 0 calc(-1 * var(--s-4));
+    padding: var(--s-2) var(--s-4);
+    background: var(--bg);
+    border-bottom: 1px solid var(--border-soft);
+  }
+  .learn-cats ul { flex-direction: row; overflow-x: auto; scrollbar-width: none; gap: var(--s-1); }
+  .learn-cats ul::-webkit-scrollbar { display: none; }
+  .learn-cats a { white-space: nowrap; flex: none; }
+  .learn-group h2 { scroll-margin-top: 4.5rem; }
   .learn-rail { position: static; border-top: 1px solid var(--border); padding-top: var(--s-4); }
   .learn-rail .rail-onpage { display: none; }
 }

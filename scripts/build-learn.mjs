@@ -12,7 +12,7 @@ import { fileURLToPath } from 'node:url';
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 const SITE = 'https://p14m.com';
-const TODAY = '2026-09-22';
+const TODAY = '2026-12-07';
 
 vm.runInThisContext(fs.readFileSync(path.join(ROOT, 'learn/app.js'), 'utf8'), { filename: 'learn/app.js' });
 const L = globalThis.P14M_LEARN;
@@ -74,7 +74,8 @@ function page(topic) {
   <meta name="description" content="${esc(desc)}">
   <meta name="author" content="Peter Moses">
   <link rel="canonical" href="${url}">
-  <meta name="theme-color" content="#F4F5F7">
+  <meta name="theme-color" media="(prefers-color-scheme: light)" content="#F5F0E6">
+  <meta name="theme-color" media="(prefers-color-scheme: dark)" content="#15130F">
   <meta property="og:type" content="article">
   <meta property="og:site_name" content="p14m">
   <meta property="og:locale" content="en_US">
@@ -104,6 +105,7 @@ function page(topic) {
 </head>
 ${bodyOpen}
 ${themeBoot}
+<script>try { if (localStorage.getItem('learn-reading') === '1') document.body.classList.add('reading'); } catch (e) {}</script>
 ${header}
 <main id="main" class="container">
   <div class="learn-topic">

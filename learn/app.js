@@ -18,37 +18,37 @@
 
 const CATEGORIES = {
   foundations: {
-    name: 'Building Blocks',
+    name: 'Building blocks',
     order: 0,
     intro: 'The fundamental components and conventions used throughout these topics. Start here if terms like "full adder", "gate delay", or "FA-eq" are unfamiliar.',
   },
   timing: {
-    name: 'Timing & Performance',
+    name: 'Timing and performance',
     order: 1,
     intro: 'Hardware speed is limited by how fast signals propagate through gates and wires. Understanding critical paths, setup/hold constraints, and the area-speed tradeoff is essential for designing circuits that meet timing at a target clock frequency.',
   },
   multipliers: {
-    name: 'Multiplier Architectures',
+    name: 'Multiplier architectures',
     order: 2,
     intro: 'Binary multiplication in hardware has three stages: partial product generation (AND gates), partial product reduction (the core architectural choice), and final addition (carry-propagate adder). Architectures differ in how they organize reduction: sequentially reusing one adder, or in parallel across a 2D array or tree. The fundamental tradeoff: more combinational hardware buys less delay.',
   },
   adders: {
-    name: 'Final-stage Adders',
+    name: 'Final-stage adders',
     order: 3,
     intro: 'The final stage of any parallel multiplier is a carry-propagate addition of two rows. The choice of adder directly impacts total delay. These architectures also stand alone as general-purpose binary adders.',
   },
   numbers: {
-    name: 'Number Systems',
+    name: 'Number systems',
     order: 4,
     intro: 'How hardware encodes different kinds of numbers: signed integers, fractions, and real numbers with wide dynamic range. The representation determines what arithmetic the hardware can do and how much it costs.',
   },
   orderbook: {
-    name: 'Order Book & Matching',
+    name: 'Order book and matching',
     order: 5,
     intro: 'How electronic exchanges organize buy and sell orders, match them, and execute trades. These data structures and algorithms are implemented in FPGA-based matching engines at trading firms, where nanosecond-level latency matters: making this a direct application of hardware engineering.',
   },
   memory: {
-    name: 'Memory Hierarchy',
+    name: 'Memory hierarchy',
     order: 6,
     intro: 'Processors are fast; main memory is slow. Caches bridge this gap by keeping recently and nearby data close to the CPU. Understanding how addresses map to cache locations, why some access patterns thrash, and how associativity and block size affect hit rate is fundamental to writing fast software and designing efficient hardware.',
   },
@@ -2557,19 +2557,19 @@ function topicTags(topic) {
   return h;
 }
 
-/* Landing: category rail + rows. Runs in the browser only. */
-function landingHTML(categoryFilter) {
+/* Landing: category rail + rows. The rail links jump to each group and
+   highlights the group being read (scrollspy, see initSpy below). */
+function landingHTML() {
   const cats = sortedCategories();
   let html = '<div class="learn-landing">';
-  html += '<nav class="learn-cats" aria-label="Categories">';
-  html += `<a class="chip ${!categoryFilter ? 'on' : ''}" href="#">All <span class="learn-count">${TOPICS.length}</span></a>`;
+  html += '<nav class="learn-cats" aria-label="Categories"><ul>';
   for (const [key, cat] of cats) {
-    html += `<a class="chip ${categoryFilter === key ? 'on' : ''}" href="#category/${key}">${cat.name} <span class="learn-count">${topicsIn(key).length}</span></a>`;
+    if (!topicsIn(key).length) continue;
+    html += `<li><a href="#cat-${key}">${cat.name} <span class="learn-count">${topicsIn(key).length}</span></a></li>`;
   }
-  html += '</nav>';
+  html += '</ul></nav>';
   html += '<div class="learn-groups">';
   for (const [key, cat] of cats) {
-    if (categoryFilter && categoryFilter !== key) continue;
     const catTopics = topicsIn(key);
     if (!catTopics.length) continue;
     html += `<section class="learn-group" aria-labelledby="cat-${key}">`;
@@ -2600,7 +2600,8 @@ function renderTopicHTML(topic) {
   html += `<p class="lede">${topic.shortDescription}</p>`;
   html += '</div>';
   html += '<div class="topic-meta">' + topicTags(topic);
-  if (cat) html += `<a class="plain" href="/learn/#category/${topic.category}">${cat.name}</a>`;
+  if (cat) html += `<a class="plain" href="/learn/#cat-${topic.category}">${cat.name}</a>`;
+  html += '<button class="btn-t reading-toggle" type="button" aria-pressed="false" hidden>Reading mode</button>';
   html += '</div>';
 
   function section(id, heading, body) {
@@ -2680,28 +2681,162 @@ function mountTopic(id) {
 
 global.P14M_LEARN = { CATEGORIES, TOPICS, renderTopicHTML, landingHTML, mountTopic, topicById };
 
-/* ═══════════════════════ Browser: landing + router ═══════════════════════ */
+/* ═══════════════════════ Browser: landing, router, reading aids ═══════════════════════ */
 if (typeof document !== 'undefined') {
-  function renderLanding(filter) {
+  /* Scrollspy: marks the link whose section is being read with aria-current.
+     The current section is the last one whose top has passed a reading line
+     near the top of the viewport (120px, or 30% on short screens); at the
+     very bottom of the page it is the last section (a short final section
+     can never reach the line). IntersectionObserver
+     reports sections crossing the viewport; a passive scroll listener covers
+     the bottom edge. A clicked link stays current until the reader scrolls. */
+  function initSpy(nav, onActive) {
+    if (!nav) return function () {};
+    const links = [], targets = [];
+    nav.querySelectorAll('a[href^="#"]').forEach(a => {
+      const t = document.getElementById(decodeURIComponent(a.getAttribute('href').slice(1)));
+      if (t) { links.push(a); targets.push(t); }
+    });
+    if (!links.length) return function () {};
+    let current = -1, pinned = -1, raf = 0;
+    function set(i) {
+      if (i === current) return;
+      current = i;
+      links.forEach((a, j) => { if (j === i) a.setAttribute('aria-current', 'location'); else a.removeAttribute('aria-current'); });
+      if (onActive) onActive(links[i]);
+    }
+    function compute() {
+      raf = 0;
+      if (pinned >= 0) { set(pinned); return; }
+      const root = document.documentElement;
+      const line = Math.min(innerHeight * 0.3, 120);
+      let i = 0;
+      if (scrollY > 0 && scrollY + innerHeight >= root.scrollHeight - 2) i = targets.length - 1;
+      else for (let j = 0; j < targets.length; j++) { if (targets[j].getBoundingClientRect().top <= line) i = j; }
+      set(i);
+    }
+    function schedule() { if (!raf) raf = requestAnimationFrame(compute); }
+    function unpin() { if (pinned >= 0) { pinned = -1; schedule(); } }
+    function onClick(e) {
+      const a = e.target.closest('a');
+      const i = links.indexOf(a);
+      if (i >= 0) { pinned = i; set(i); }
+    }
+    let io = null;
+    if ('IntersectionObserver' in window) {
+      io = new IntersectionObserver(schedule, { threshold: [0, 0.25, 0.5, 0.75, 1] });
+      targets.forEach(t => io.observe(t));
+    }
+    nav.addEventListener('click', onClick);
+    addEventListener('scroll', schedule, { passive: true });
+    addEventListener('resize', schedule);
+    ['wheel', 'touchstart', 'keydown'].forEach(ev => addEventListener(ev, unpin, { passive: true }));
+    compute();
+    return function destroy() {
+      if (io) io.disconnect();
+      nav.removeEventListener('click', onClick);
+      removeEventListener('scroll', schedule);
+      removeEventListener('resize', schedule);
+      ['wheel', 'touchstart', 'keydown'].forEach(ev => removeEventListener(ev, unpin));
+    };
+  }
+
+  // A horizontal rail (narrow screens) keeps its current link in view without moving the page
+  function keepInRail(nav) {
+    return function (a) {
+      const strip = nav.querySelector('ul');
+      if (!strip || strip.scrollWidth <= strip.clientWidth) return;
+      const left = a.offsetLeft - strip.offsetLeft, right = left + a.offsetWidth;
+      if (left < strip.scrollLeft) strip.scrollLeft = left - 16;
+      else if (right > strip.scrollLeft + strip.clientWidth) strip.scrollLeft = right - strip.clientWidth + 16;
+    };
+  }
+
+  let spying = false;
+  function renderLanding() {
     const content = document.getElementById('content');
     if (!content) return;
-    content.innerHTML = landingHTML(filter && CATEGORIES[filter] ? filter : null);
+    if (!content.querySelector('.learn-landing')) content.innerHTML = landingHTML();
+    if (spying) return;
+    spying = true;
+    const nav = content.querySelector('.learn-cats');
+    initSpy(nav, keepInRail(nav));
   }
+
+  /* Reading mode: one Newsreader column, rails hidden, remembered per browser.
+     The class is applied before first paint by an inline snippet on topic pages. */
+  const READ_KEY = 'learn-reading';
+  function initReading() {
+    const btn = document.querySelector('.reading-toggle');
+    if (!btn) return;
+    btn.hidden = false;
+    function sync() {
+      const on = document.body.classList.contains('reading');
+      btn.setAttribute('aria-pressed', on ? 'true' : 'false');
+    }
+    btn.addEventListener('click', () => {
+      const on = !document.body.classList.contains('reading');
+      document.body.classList.toggle('reading', on);
+      try { localStorage.setItem(READ_KEY, on ? '1' : '0'); } catch (e) {}
+      sync();
+    });
+    sync();
+  }
+
+  /* Read progress: a thin line at the top of the viewport that tracks how far
+     the reader is through the article. It follows scroll only, no transition. */
+  function initProgress() {
+    const article = document.querySelector('.learn-article');
+    if (!article) return;
+    const bar = document.createElement('div');
+    bar.className = 'read-progress';
+    bar.setAttribute('aria-hidden', 'true');
+    bar.innerHTML = '<span></span>';
+    document.body.appendChild(bar);
+    const fill = bar.firstChild;
+    let raf = 0;
+    function update() {
+      raf = 0;
+      const r = article.getBoundingClientRect();
+      const span = r.height - innerHeight + r.top + scrollY;   // scroll distance until the article's end reaches the viewport bottom
+      if (span <= 0) { bar.hidden = true; return; }
+      bar.hidden = false;
+      const p = Math.min(1, Math.max(0, scrollY / span));
+      fill.style.transform = 'scaleX(' + p.toFixed(4) + ')';
+    }
+    function schedule() { if (!raf) raf = requestAnimationFrame(update); }
+    addEventListener('scroll', schedule, { passive: true });
+    addEventListener('resize', schedule);
+    update();
+  }
+
   function route() {
-    const hash = location.hash.slice(1);
+    const hash = decodeURIComponent(location.hash.slice(1));
     if (document.getElementById('content')) {
-      if (!hash || hash === '/') { renderLanding(null); return; }
-      if (hash.startsWith('category/')) { renderLanding(hash.slice(9)); window.scrollTo(0, 0); return; }
+      if (hash.startsWith('category/')) {   // legacy filter links: show the group instead
+        renderLanding();
+        const target = document.getElementById('cat-' + hash.slice(9));
+        history.replaceState(null, '', target ? '#cat-' + hash.slice(9) : location.pathname);
+        if (target) window.scrollTo({ top: target.getBoundingClientRect().top + scrollY - 16, behavior: 'instant' });
+        return;
+      }
       if (topicById(hash)) { location.replace(topicUrl(hash)); return; }   // legacy #topic links
-      renderLanding(null);
+      renderLanding();
       return;
     }
-    // static topic page
+  }
+
+  function init() {
+    route();
     const mount = document.querySelector('[data-widget]');
     if (mount) mountTopic(mount.dataset.widget);
+    const onPage = document.querySelector('.rail-onpage');
+    if (onPage) initSpy(onPage);
+    initReading();
+    if (document.querySelector('.learn-topic')) initProgress();
   }
   window.addEventListener('hashchange', route);
-  if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', route);
-  else route();
+  if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', init);
+  else init();
 }
 })(typeof globalThis !== 'undefined' ? globalThis : this);
