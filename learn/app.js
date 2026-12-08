@@ -2837,11 +2837,13 @@ if (typeof document !== 'undefined') {
     let raf = 0;
     const sync = () => { raf = 0; b.hidden = scrollY < innerHeight * 1.5; };
     addEventListener('scroll', () => { if (!raf) raf = requestAnimationFrame(sync); }, { passive: true });
-    b.addEventListener('click', () => {
+    b.addEventListener('click', (e) => {
       const smooth = !matchMedia('(prefers-reduced-motion: reduce)').matches;
       scrollTo({ top: 0, behavior: smooth ? 'smooth' : 'auto' });
       const h1 = document.querySelector('h1');
-      if (h1) { h1.setAttribute('tabindex', '-1'); h1.focus({ preventScroll: true }); }
+      // Keyboard use only (a tap reports detail 1): the title takes focus so Tab continues from the top
+      if (h1 && e.detail === 0) { h1.setAttribute('tabindex', '-1'); h1.focus({ preventScroll: true }); }
+      else b.blur();
     });
     sync();
   }
