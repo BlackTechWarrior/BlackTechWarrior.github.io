@@ -1434,3 +1434,33 @@ pre.code .c { color: var(--muted); }
 .room :not(pre) > code { font-size: 0.875em; background: var(--well); padding: 1px 6px; border-radius: 6px; color: var(--ink); overflow-wrap: anywhere; }
 /* Serif titles: a word wider than a 320px screen at 200% text breaks instead of overflowing */
 h1, h2, .t-display, .t-headline { overflow-wrap: anywhere; }
+
+/* Docked view (lib/dock.js): a small live copy of the output while reading about it */
+.dock {
+  position: fixed;
+  right: var(--s-5);
+  bottom: var(--s-5);
+  z-index: var(--z-menu);
+  width: min(360px, calc(100vw - 2 * var(--s-4)));
+  max-height: min(50vh, 420px);
+  display: flex;
+  flex-direction: column;
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: 16px;
+  box-shadow: 0 8px 28px rgba(30, 27, 23, 0.16);
+  animation: dock-in 160ms var(--ease-out);
+}
+body.dark .dock { box-shadow: 0 8px 28px rgba(0, 0, 0, 0.5); }
+.dock[hidden] { display: none; }
+.dock-head { display: flex; align-items: center; justify-content: space-between; gap: var(--s-3); padding: var(--s-2) var(--s-2) var(--s-2) var(--s-4); border-bottom: 1px solid var(--border-soft); }
+.dock-title { font-size: 0.875rem; font-weight: 600; color: var(--ink); }
+.dock-close { min-height: 32px; padding: 0 var(--s-3); border-radius: 999px; border: 0; background: transparent; color: var(--ink-2); font: inherit; font-size: 0.875rem; cursor: pointer; }
+.dock-close:hover { background: var(--hover); color: var(--ink); }
+.dock-body { padding: var(--s-3) var(--s-4) var(--s-4); overflow: auto; min-height: 0; }
+.dock-body svg { max-width: 100%; height: auto; }
+@media (max-width: 600px) {
+  .dock { left: var(--s-3); right: var(--s-3); bottom: var(--s-3); width: auto; max-height: 40vh; }
+}
+@keyframes dock-in { from { opacity: 0; transform: translateY(8px); } to { opacity: 1; transform: none; } }
+@media (prefers-reduced-motion: reduce) { .dock { animation: none; } }
