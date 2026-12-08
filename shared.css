@@ -1887,3 +1887,8 @@ body[data-quiz="build"] .tool-layout:has(> .tool-controls[data-quiz-hide~="build
 .practice-more { display: flex; gap: var(--s-2); flex-wrap: wrap; margin-top: var(--s-4); }
 .practice-more[hidden] { display: none; }
 .btn-t[hidden], .btn-go[hidden], .mode-btn[hidden] { display: none; }
+
+/* Site links under the tool menu mark the current page the same way: coloured text, no pill */
+.app-nav .nav-foot > a.nav-item[aria-current="page"] { background: none; color: var(--accent-ink); font-weight: 600; }
+@media (hover: hover) { .app-nav .nav-foot > a.nav-item:hover { background: none; color: var(--accent-ink); } }
+@media (hover: hover) { .site-switch:hover { background: none; color: var(--ink); } }
