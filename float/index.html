@@ -1384,8 +1384,8 @@ function renderRounds() {
       : '<p class="fp-q-text">Single precision: the gap from this value to the next larger float is 2 to the what?</p>';
     html += '<div class="fp-q-answer"><label class="sr-only" for="fp-q-in">Answer</label><input class="inp" id="fp-q-in" inputmode="numeric" autocomplete="off" spellcheck="false">' +
       '<button class="btn-t" type="button" id="fp-q-check">Check</button>' +
-      '<button class="btn-t" type="button" id="fp-q-show">Show in the converter</button>' +
-      '<button class="btn-t" type="button" id="fp-q-stop">Stop</button></div>';
+      '<button class="btn-t" type="button" id="fp-q-show">Show in the converter</button></div>';
+    html += '<div class="practice-more"><button class="btn-t" type="button" id="fp-q-stop">Leave practice</button></div>';
   }
   host.innerHTML = html;
   const st = document.getElementById('fp-rounds-start');
@@ -1432,7 +1432,13 @@ function renderRounds() {
 const build = { on: false, done: false, v: 0, bits: 0n, flips: 0 };
 function popcountBig(x) { let n = 0; while (x) { n += Number(x & 1n); x >>= 1n; } return n; }
 
+// Build a float borrows the converter; Done puts back what was there
+let beforeBuild = null;
 function startBuild() {
+  if (!build.on) beforeBuild = {
+    mode: state.mode, decodeWidth: state.decodeWidth, cards: Object.assign({}, state.cards),
+    hex: document.getElementById('fp-hex').value, value: document.getElementById('fp-value').value,
+  };
   const E = -4 + Math.floor(Math.random() * 11);   // -4 .. 6
   const m = Math.floor(Math.random() * 4);
   const v = (Math.random() < 0.4 ? -1 : 1) * (1 + m / 4) * Math.pow(2, E);
@@ -1457,13 +1463,26 @@ function renderBuild() {
     if (build.done) html += ' <span class="right">Built in ' + build.flips + ' flip' + (build.flips === 1 ? '' : 's') + (build.flips === fewest ? ', the fewest possible.' : '; the fewest is ' + fewest + '.') + '</span>';
     html += '</p>';
   }
-  html += '<div class="fp-q-btns"><button class="btn-t" type="button" id="fp-build-go">' + (build.on && !build.done ? 'New number' : build.done ? 'Next number' : 'Give me a number') + '</button>' +
-    (build.on ? '<button class="btn-t" type="button" id="fp-build-end">Done</button>' : '') + '</div>';
+  html += '<div class="' + (build.on ? 'practice-more' : 'fp-q-btns') + '"><button class="btn-t" type="button" id="fp-build-go">' + (build.on ? 'New question' : 'Give me a number') + '</button>' +
+    (build.on ? '<button class="btn-t" type="button" id="fp-build-end">Leave practice</button>' : '') + '</div>';
   host.innerHTML = html;
   setQuiz(build.on ? 'build' : (document.body.dataset.quiz === 'build' ? null : document.body.dataset.quiz));
   document.getElementById('fp-build-go').addEventListener('click', startBuild);
   const end = document.getElementById('fp-build-end');
-  if (end) end.addEventListener('click', () => { build.on = false; build.done = false; renderBuild(); });
+  if (end) end.addEventListener('click', () => {
+    build.on = false; build.done = false;
+    const b = beforeBuild; beforeBuild = null;
+    if (b) {
+      setMode(b.mode);
+      setDecodeWidth(b.decodeWidth);
+      document.getElementById('fp-hex').value = b.hex;
+      document.getElementById('fp-value').value = b.value;
+      state.cards = b.cards;
+      renderResults();
+      syncMagic();
+    }
+    renderBuild();
+  });
 }
 
 // Called after a card's bits change: the build check and one famous pattern

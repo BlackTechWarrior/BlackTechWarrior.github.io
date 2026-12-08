@@ -1884,3 +1884,8 @@ body[data-quiz="build"] .tool-layout:has(> .tool-controls[data-quiz-hide~="build
 .coach-above::before { bottom: -5px; }
 @keyframes coach-in { from { opacity: 0; transform: translateY(4px); } to { opacity: 1; transform: none; } }
 @media (prefers-reduced-motion: reduce) { .coach { animation: none; } }
+
+/* Practice controls: the same row, names and place on every tool */
+.practice-more { display: flex; gap: var(--s-2); flex-wrap: wrap; margin-top: var(--s-4); }
+.practice-more[hidden] { display: none; }
+.btn-t[hidden], .btn-go[hidden], .mode-btn[hidden] { display: none; }

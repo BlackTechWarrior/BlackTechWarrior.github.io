@@ -69,7 +69,7 @@
     /* ── Target practice ── */
     .target-line { margin: 0 0 var(--s-3); font-size: 0.9375rem; color: var(--ink-2); display: flex; flex-wrap: wrap; align-items: baseline; gap: var(--s-1) var(--s-3); }
     .target-line[hidden], .target-done[hidden] { display: none; }
-    .target-done { margin: 0 0 var(--s-3); }
+    .target-more { margin: 0 0 var(--s-4); }
     .target-line b { font-family: var(--font-mono); color: var(--ink); font-weight: 600; }
     .target-line .right { color: var(--success); }
     .var-head { display: flex; align-items: baseline; justify-content: space-between; gap: var(--s-2) var(--s-3); flex-wrap: wrap; margin-bottom: var(--s-3); }
@@ -309,10 +309,13 @@
         <div class="section" id="varSection" data-quiz-hide="sprint">
           <div class="var-head">
             <div class="result-label">Variables <span class="lbl-hint">(click a bit to flip it)</span></div>
-            <button class="btn-t" type="button" id="targetBtn" data-new-until="2027-01-31">Target practice</button>
+            <button class="btn-t" type="button" id="targetBtn">Target practice</button>
           </div>
           <p class="target-line" id="targetLine" hidden></p>
-          <p class="target-done" id="targetDoneRow" hidden><button class="btn-t" type="button" id="targetDone">Done</button></p>
+          <div class="practice-more target-more" id="targetDoneRow" hidden>
+            <button class="btn-t" type="button" id="targetNext">New question</button>
+            <button class="btn-t" type="button" id="targetDone">Leave practice</button>
+          </div>
           <div id="varBank"></div>
         </div>
 
@@ -1646,10 +1649,10 @@ function renderSprint() {
     html += '<p class="sprint-task">' + escHtml(q.text) + ': <code>' + escHtml(q.expr) + '</code></p>';
     html += '<div class="sprint-answer"><label class="sr-only" for="sprintAnswer">Answer</label>' +
       '<input class="inp" id="sprintAnswer" autocomplete="off" spellcheck="false" inputmode="text">' +
-      '<button class="btn-t" type="button" id="sprintSkip">Skip</button>' +
-      '<button class="btn-t" type="button" id="sprintStop">Stop</button></div>';
+      '<button class="btn-t" type="button" id="sprintSkip">Skip</button></div>';
     html += '<p class="sprint-score"><span>Right <b>' + sprint.score + '</b></span><span>Streak <b>' + sprint.streak + '</b></span>' +
       (best ? '<span>Best <b>' + best + '</b></span>' : '') + '</p>';
+    html += '<div class="practice-more"><button class="btn-t" type="button" id="sprintStop">Leave practice</button></div>';
   }
   body.innerHTML = html;
   const st = document.getElementById('sprintStart');
@@ -1670,8 +1673,11 @@ function renderSprint() {
 // Flip A's bits until it equals a named value; the fewest flips is the Hamming distance
 const target = { on: false, value: 0, start: 0, flips: 0, typed: false, solved: 0 };
 
+// Target practice flips A; Done puts A back as it was
+let beforeTarget = null;
 function startTarget() {
   const a = variables[0];
+  if (!target.on) beforeTarget = { name: a.name, value: a.value, width: bitWidth };
   let v;
   do { v = applyMask(Math.floor(Math.random() * Math.pow(2, bitWidth))); } while (toUnsigned(v) === toUnsigned(a.value));
   target.on = true; target.value = v; target.start = a.value; target.flips = 0; target.typed = false; target.matched = false;
@@ -1692,7 +1698,8 @@ function renderTarget() {
   const line = document.getElementById('targetLine');
   const btn = document.getElementById('targetBtn');
   document.getElementById('targetDoneRow').hidden = !target.on;
-  if (!target.on) { line.hidden = true; btn.firstChild.textContent = 'Target practice'; return; }
+  btn.hidden = target.on;
+  if (!target.on) { line.hidden = true; return; }
   const name = variables[0].name;
   const shown = target.asHex ? fmtHex(target.value) : String(toUnsigned(target.value));
   const fewest = popcount(applyMask(toUnsigned(target.start) ^ toUnsigned(target.value)));
@@ -1706,11 +1713,15 @@ function renderTarget() {
   }
   line.innerHTML = html;
   line.hidden = false;
-  btn.firstChild.textContent = target.matched ? 'Next target' : 'New target';
 }
 
 document.getElementById('targetBtn').addEventListener('click', startTarget);
-document.getElementById('targetDone').addEventListener('click', endTarget);
+document.getElementById('targetNext').addEventListener('click', startTarget);
+document.getElementById('targetDone').addEventListener('click', () => {
+  const b = beforeTarget; beforeTarget = null;
+  endTarget();
+  if (b && variables[0] && variables[0].name === b.name && bitWidth === b.width) { variables[0].value = b.value; renderVarBank(); renderTricks(); }
+});
 
 /* ═══════════════════════ Init ═══════════════════════ */
 

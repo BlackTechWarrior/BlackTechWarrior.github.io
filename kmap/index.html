@@ -236,7 +236,6 @@
     .practice-stats b { font-family: var(--font-mono); font-weight: 600; color: var(--ink); }
     .practice-opts { display: flex; gap: var(--s-3); align-items: center; flex-wrap: wrap; margin-bottom: var(--s-3); }
     .practice-opts .mode-selector { margin: 0; }
-    .practice-more { display: flex; gap: var(--s-2); flex-wrap: wrap; margin-top: var(--s-4); }
     .check-row .btn-go { flex: none; }
 
     /* Easter egg: four corners make a torus */
@@ -457,7 +456,7 @@
       </div>
       <div id="pResult" class="check-result" aria-live="polite"></div>
       <div class="practice-more">
-        <button class="btn-t" type="button" id="pNew">New map</button>
+        <button class="btn-t" type="button" id="pNew">New question</button>
         <button class="btn-t" type="button" id="pReveal">Show answer</button>
         <button class="btn-t" type="button" id="pExit">Leave practice</button>
       </div>
@@ -2642,14 +2641,36 @@ function newPuzzle() {
   generate();
 }
 
+// Practice borrows the inputs; leaving puts back whatever map was there before
+let beforePractice = null;
 function setPractice(on) {
+  if (on && !practice.on) {
+    beforePractice = {
+      vars: varInput.value, mode: state.inputMode, expr: exprInput.value,
+      m: mintermsInput.value, max: maxtermsInput.value, dc: dcInput.value,
+      manual: state.manualMode, overrides: JSON.stringify(state.manualOverrides || {}),
+    };
+  }
+  const restore = !on && practice.on && beforePractice;
   practice.on = on;
   practiceBtn.classList.toggle('on', on);
   practiceBtn.setAttribute('aria-pressed', on ? 'true' : 'false');
   practicePanel.hidden = !on;
   if (on) document.body.dataset.quiz = 'practice'; else delete document.body.dataset.quiz;
   if (on) { newPuzzle(); pInput.focus({ preventScroll: true }); }
-  else { clearInterval(practice.timer); render(); }
+  else {
+    clearInterval(practice.timer);
+    if (restore) {
+      const b = beforePractice; beforePractice = null;
+      varInput.value = b.vars; exprInput.value = b.expr;
+      mintermsInput.value = b.m; maxtermsInput.value = b.max; dcInput.value = b.dc;
+      setInputMode(b.mode);
+      generate();
+      state.manualMode = b.manual;
+      state.manualOverrides = JSON.parse(b.overrides);
+    }
+    render();
+  }
 }
 
 function finish(msg) {
@@ -2810,7 +2831,7 @@ circuitBtn.addEventListener('click', () => {
 let liveTimer = null;
 [varInput, exprInput, mintermsInput, maxtermsInput, dcInput].forEach(el => {
   el.addEventListener('input', () => {
-    if (practice.on) setPractice(false);   // editing the function ends the round
+    if (practice.on) { beforePractice = null; setPractice(false); }   // editing the function ends the round and keeps the edit
     clearTimeout(liveTimer);
     liveTimer = setTimeout(generate, 350);
   });
