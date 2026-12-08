@@ -30,6 +30,8 @@
   <link rel="preload" href="/fonts/monaspace-neon-latin.woff2" as="font" type="font/woff2" crossorigin>
   <link rel="stylesheet" href="/shared.css">
   <script src="/lib/site.js" defer></script>
+  <script src="/lib/player.js" defer></script>
+  <script src="/lib/dock.js" defer></script>
   <script type="application/ld+json">{"@context":"https://schema.org","@graph":[{"@type":"WebApplication","name":"Multiplier architecture visualizer","url":"https://p14m.com/multipliers/","description":"Compare shift-and-add, Booth radix-2, array and Wallace tree multipliers on the same operands. Step through partial product reduction and compare area and delay.","applicationCategory":"EducationalApplication","operatingSystem":"Any","browserRequirements":"Requires JavaScript","isAccessibleForFree":true,"offers":{"@type":"Offer","price":"0","priceCurrency":"USD"},"author":{"@type":"Person","name":"Peter Moses","url":"https://p14m.com/"},"inLanguage":"en","image":"https://p14m.com/og/multipliers.png"},{"@type":"BreadcrumbList","itemListElement":[{"@type":"ListItem","position":1,"name":"p14m","item":"https://p14m.com/"},{"@type":"ListItem","position":2,"name":"Multiplier architecture visualizer","item":"https://p14m.com/multipliers/"}]}]}</script>
   <script src="/lib/feedback.js" defer></script>
   <!-- Google Analytics -->
@@ -47,30 +49,44 @@
     .field-block .mode-selector { margin-bottom: 0; }
 
     .arch-checks { display: grid; grid-template-columns: 1fr; gap: var(--s-2); margin-bottom: var(--s-4); }
-    .arch-checks label { display: flex; align-items: center; gap: 8px; font-size: 0.875rem; cursor: pointer; user-select: none; white-space: nowrap; }
+    .arch-checks label { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; font-size: 0.875rem; cursor: pointer; user-select: none; }
     .arch-checks input[type="checkbox"] { accent-color: var(--ink); width: 15px; height: 15px; margin: 0; }
     .wt-final { font-size: 0.8125rem; color: var(--muted); margin-left: auto; display: inline-flex; align-items: center; gap: 6px; }
     .wt-final select { font-size: 0.8125rem; font-family: var(--font-sans); background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius-control-sm); padding: 2px 6px; color: var(--ink); }
     .wt-final select:focus { border-color: var(--accent-ink); outline: none; }
 
-    /* Playback */
+    /* Player, the race call, Booth savings */
     .btn-row { margin-top: 0; }
-    .playback-row { display: flex; align-items: center; gap: var(--s-1); flex-wrap: wrap; }
-    .pb-btn {
-      background: transparent; border: 1px solid var(--border); color: var(--ink-2);
-      border-radius: var(--radius-control-sm); padding: 6px 10px; font-family: var(--font-sans);
-      font-size: 0.8125rem; min-width: 34px; text-align: center;
-      transition: border-color var(--dur-quick) var(--ease-out), color var(--dur-quick) var(--ease-out), background var(--dur-quick) var(--ease-out);
-    }
-    .pb-btn:hover { border-color: var(--border-strong); color: var(--ink); background: var(--well); }
-    .pb-btn.active { background: var(--ink); color: var(--bg); border-color: var(--ink); }
-    .speed-label { font-size: 0.8125rem; color: var(--muted); margin-left: var(--s-2); }
-    .speed-slider { width: 72px; accent-color: var(--ink); }
+    .race-player { margin-bottom: var(--s-4); }
+    /* On wide screens the controls stay in reach while the lanes scroll under them */
+    @media (min-width: 1024px) { .race-player { position: sticky; top: var(--s-3); z-index: 2; box-shadow: 0 0 0 var(--s-3) var(--surface); } }
+    .call-panel .call-q { margin: 0 0 var(--s-2); }
+    .call-picks { display: flex; flex-wrap: wrap; gap: var(--s-2); margin-bottom: var(--s-4); }
+    .call-guess { display: flex; flex-wrap: wrap; align-items: center; gap: var(--s-2) var(--s-3); margin-bottom: var(--s-4); }
+    .call-guess .inp { width: 7.5rem; }
+    .call-panel .btn-row { margin-top: 0; }
+    .call-verdict { margin: 0 0 var(--s-2); color: var(--ink); }
+    .call-verdict.right { color: var(--success); }
+    .call-verdict.wrong { color: var(--error); }
+    .call-score { display: flex; flex-wrap: wrap; gap: var(--s-1) var(--s-5); font-size: 0.875rem; color: var(--muted); margin: 0; }
+    .call-score b { font-weight: 600; color: var(--ink); font-variant-numeric: tabular-nums; }
+    .call-toggle { margin-bottom: var(--s-4); font-size: 0.875rem; color: var(--ink-2); }
+    .ops-line { font-family: var(--font-sans); font-size: 0.875rem; color: var(--ink-2); margin: var(--s-3) 0 0; width: 100%; }
+    .ops-line .tag { margin-left: var(--s-2); background: var(--d5-wash); color: var(--d5); }
+    .egg-line { font-family: var(--font-sans); font-size: 0.875rem; color: var(--muted); margin: var(--s-2) 0 0; width: 100%; }
+    /* Docked race: one row per lane */
+    .dock-race { display: grid; gap: var(--s-2); }
+    .dock-race-row { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 2px var(--s-3); align-items: baseline; font-size: 0.8125rem; }
+    .dock-race-row .nm { color: var(--ink); font-weight: 500; overflow-wrap: anywhere; }
+    .dock-race-row .tm { color: var(--muted); font-variant-numeric: tabular-nums; }
+    .dock-race-row .progress-bar { grid-column: 1 / -1; margin-top: 0; }
+    .dock-race-time { font-size: 0.8125rem; color: var(--ink-2); margin: 0 0 var(--s-2); }
+    .dock-race-act { margin-top: var(--s-3); }
 
     /* Result */
     .result-row { display: flex; align-items: baseline; gap: var(--s-3); font-family: var(--font-mono); font-variant-numeric: tabular-nums; font-size: 0.9375rem; flex-wrap: wrap; }
     .result-val { font-weight: 700; font-size: 1.25rem; color: var(--ink); }
-    .result-fmt { font-size: 0.8125rem; color: var(--muted); }
+    .result-fmt { font-size: 0.8125rem; color: var(--muted); overflow-wrap: anywhere; min-width: 0; }
     .signed-info { font-size: 0.8125rem; color: var(--muted); margin-top: var(--s-2); width: 100%; font-family: var(--font-sans); }
 
     /* Race lanes: hairline-separated rows inside one panel */
@@ -210,7 +226,9 @@
         <ul>
           <li>Enter operands A and B in <strong>decimal, binary (<code>0b1010</code>), octal (<code>0o200</code>) or hex</strong> (<code>0xFF</code>).</li>
           <li>Pick a <strong>bit width</strong> (4, 8, 12 or 16) and tick the <strong>architectures</strong> to compare.</li>
-          <li>Click <strong>Compute product</strong>, then use the playback controls to <strong>animate</strong> the reduction. <strong>Step</strong> advances one gate delay at a time; the line under each diagram explains the current step.</li>
+          <li>Click <strong>Compute product</strong> and the race plays. Pause it, step back and forward to the next point where any lane changes, or drag the timeline; the line under each diagram explains the current step. With the player focused, space plays and pauses and the arrow keys step.</li>
+          <li><strong>Call the race</strong> before it runs: pick the multiplier you think finishes first and, if you like, its delay in gate delays. A right call scores a point and an exact delay two more.</li>
+          <li>The product line counts the <strong>nonzero partial products</strong> for shift-and-add and for Booth. Look for a B with long runs of ones, where Booth needs far fewer adds and subtracts.</li>
           <li>The <strong>comparison table</strong> lists area in full-adder equivalents, delay in gate delays, and their product.</li>
           <li><strong>Booth radix-2</strong> recodes the multiplier into {&minus;1, 0, +1} digits, so a run of ones costs one subtract and one add. Partial products shown in red are subtracted. It handles signed operands directly.</li>
           <li><strong>Signed mode:</strong> shift-and-add subtracts the last row, because B's top bit weighs &minus;2<sup>n&minus;1</sup>. Array and Wallace use the modified Baugh-Wooley scheme: bits that involve exactly one sign bit are inverted (shown with a bar over them), and a row of 1s at columns n and 2n&minus;1 corrects the sum.</li>
@@ -265,15 +283,10 @@
             </label>
           </div>
 
+          <label class="call-toggle" data-new-until="2027-01-31"><input type="checkbox" id="callToggle" checked> Call the race before it runs</label>
+
           <div class="btn-row">
             <button class="btn-go" id="computeBtn">Compute product</button>
-            <div class="playback-row" id="playbackControls" style="display:none;">
-              <button class="pb-btn" id="resetBtn" title="Reset animation" aria-label="Reset animation">&#8634;</button>
-              <button class="pb-btn" id="playBtn" title="Play" aria-label="Play">&#9654;</button>
-              <button class="pb-btn" id="stepBtn" title="Step one gate delay" aria-label="Step one gate delay">&#9654;|</button>
-              <label class="speed-label" for="speedSlider">Speed</label>
-              <input type="range" class="speed-slider" id="speedSlider" min="1" max="5" value="2">
-            </div>
           </div>
 
           <div id="errorBox" class="err" style="display:none;"></div>
@@ -288,8 +301,11 @@
           <div id="resultDisplay" class="result-row"></div>
         </div>
 
+        <div id="callPanel" class="section call-panel" hidden></div>
+
         <div id="raceSection" class="section" style="display:none;">
           <div class="result-label">Partial product reduction</div>
+          <div id="racePlayer" class="race-player"></div>
           <div class="pp-legend" aria-hidden="true">
             <span class="l-wait"><i></i>waiting</span>
             <span class="l-active"><i></i>being added</span>
@@ -302,6 +318,7 @@
 
         <div id="summarySection" class="section" style="display:none;">
           <div class="result-label">Comparison <span class="lbl-hint" id="summaryBits"></span></div>
+          <div class="data-table-wrap">
           <table class="data-table summary-tbl" id="summaryTable">
             <thead>
               <tr>
@@ -313,6 +330,7 @@
             </thead>
             <tbody id="summaryBody"></tbody>
           </table>
+          </div>
           <div class="tool-actions">
             <button class="btn-t" onclick="copyLearnPrompt()">Copy a prompt about Booth's algorithm</button>
           </div>
@@ -449,8 +467,6 @@ let state = {
   wtFinal: 'cla',
   simulations: {},
   animStep: -1,
-  animPlaying: false,
-  animTimer: null,
   maxTime: 0,
 };
 
@@ -1030,7 +1046,7 @@ function buildRaceLanes() {
     lane.innerHTML = `
       <div class="lane-header">
         <span class="lane-title">${info.name}${key === 'wallace' ? ' + ' + state.wtFinal.toUpperCase() : ''}</span>
-        <span class="lane-stats">Area <b>${areaVal}</b> FA, delay <b>${delayVal}</b>&Delta;</span>
+        <span class="lane-stats">Area <b>${areaVal}</b> FA, delay <b class="lane-delay">${game.pending ? '?' : delayVal}</b>&Delta;</span>
       </div>
       ${renderPPMatrix(sim.pp, n, resultWidth, sim.boothDigits, sim.rowSigns)}
       <div class="progress-bar"><div class="progress-fill" data-pf="${key}" style="width:0%"></div></div>
@@ -1132,58 +1148,50 @@ function updateSummaryTable() {
   }
 }
 
-/* ═══════════════════════ Animation Engine ═══════════════════════ */
+/* ═══════════════════════ Player ═══════════════════════ */
 
-function getSpeedMs() {
-  const v = parseInt(document.getElementById('speedSlider').value);
-  return [800, 500, 300, 150, 80][v - 1] || 300;
+// Positions: Ready, then every time at which any lane changes. Playing holds each
+// position in proportion to the gate delays until the next one, so lanes still
+// finish in proportion to their real delay.
+let player = null;
+let times = [];
+
+function laneName(key) {
+  return key === 'wallace' ? MULTIPLIERS.wallace.name + ' + ' + state.wtFinal.toUpperCase() : MULTIPLIERS[key].name;
+}
+function laneDelay(key) {
+  const n = state.bitWidth;
+  return key === 'wallace' ? MULTIPLIERS.wallace.delay(n, state.wtFinal) : MULTIPLIERS[key].delay(n);
 }
 
-function animPlay() {
-  if (state.animPlaying) return;
-  state.animPlaying = true;
-  document.getElementById('playBtn').classList.add('active');
-  document.getElementById('playBtn').innerHTML = '&#9646;&#9646;';
-  animTick();
-}
-
-function animPause() {
-  state.animPlaying = false;
-  clearTimeout(state.animTimer);
-  document.getElementById('playBtn').classList.remove('active');
-  document.getElementById('playBtn').innerHTML = '&#9654;';
-}
-
-function animTick() {
-  if (!state.animPlaying) return;
-  if (state.animStep >= state.maxTime) {
-    animPause();
-    return;
-  }
-  // Play advances time in proportion to the slowest lane, so the race takes about 64 ticks at any width
-  const tick = Math.max(1, Math.ceil(state.maxTime / 64));
-  state.animStep = Math.min(state.maxTime, state.animStep + tick);
-  updateRaceStep(state.animStep);
-  state.animTimer = setTimeout(animTick, getSpeedMs());
-}
-
-// Step jumps to the next time any lane changes: one add/shift cycle, array row or tree level
-function animStep() {
-  animPause();
-  if (state.animStep >= state.maxTime) return;
-  let next = state.maxTime;
+function buildTimes() {
+  const set = new Set();
   for (const key of state.selected) {
     const sim = state.simulations[key];
-    if (!sim) continue;
-    for (const st of sim.steps) if (st.time > state.animStep && st.time < next) next = st.time;
+    if (sim) for (const st of sim.steps) set.add(st.time);
   }
-  state.animStep = next;
-  updateRaceStep(state.animStep);
+  times = [-1, ...[...set].sort((x, y) => x - y)];
+}
+
+function playerLabel(p) {
+  if (p === 0) return 'Ready';
+  const t = times[p];
+  const done = state.selected.filter(k => state.simulations[k] && laneDelay(k) <= t).map(laneName);
+  let text = `After ${t} gate delay${t === 1 ? '' : 's'}`;
+  if (done.length === state.selected.length && done.length > 1) text += ': all done';
+  else if (done.length) text += ': ' + done.join(', ') + ' done';
+  return text;
+}
+
+function showPosition(p) {
+  state.animStep = times[p];
+  if (p === 0) animReset();
+  else updateRaceStep(times[p]);
+  if (p === times.length - 1 && game.locked && !game.scored) scoreCall();
+  if (dock) dock.refresh();
 }
 
 function animReset() {
-  animPause();
-  state.animStep = -1;
   updateRaceStep(-1);
   document.querySelectorAll('.progress-fill').forEach(pf => {
     pf.style.width = '0%';
@@ -1195,9 +1203,185 @@ function animReset() {
   document.querySelectorAll('.pp-dot[data-res]').forEach(el => { el.classList.remove('done'); el.textContent = '?'; });
 }
 
+function setupPlayer() {
+  buildTimes();
+  // About 64 ticks for the slowest lane at any width, as before
+  const tick = Math.max(1, Math.ceil(state.maxTime / 64));
+  if (!player) {
+    player = p14mPlayer({
+      mount: document.getElementById('racePlayer'), name: 'Race', count: times.length, index: 0,
+      render: showPosition, label: playerLabel, baseMs: 500,
+      onState: () => { if (dock) dock.refresh(); },
+      wait: p => p === 0 ? 1 : (times[p + 1] - times[p]) / tick,
+    });
+  } else {
+    player.reset(times.length, 0);
+  }
+}
+
+/* ═══════════════════════ Docked race ═══════════════════════ */
+
+// While the reader is down in the comparison table, a small copy of the race stays in view
+let dock = null;
+function renderDock(body) {
+  const t = state.animStep;
+  let html = `<p class="dock-race-time">${t < 0 ? 'Ready' : `After ${t} gate delay${t === 1 ? '' : 's'}`}</p><div class="dock-race">`;
+  for (const key of state.selected) {
+    const sim = state.simulations[key];
+    if (!sim) continue;
+    const fin = laneDelay(key);
+    const pct = t < 0 ? 0 : Math.min(100, t / fin * 100);
+    const shown = game.pending ? '?' : fin;
+    html += `<div class="dock-race-row"><span class="nm">${escapeHtml(laneName(key))}</span><span class="tm">${t >= fin ? 'done at ' + fin : (t < 0 ? 0 : t) + ' of ' + shown}</span>
+      <div class="progress-bar"><div class="progress-fill${t >= fin ? ' done' : ''}" style="width:${pct}%"></div></div></div>`;
+  }
+  const btn = player && player.count > 1
+    ? `<div class="dock-race-act"><button class="btn-t" type="button" data-dock-play>${player.playing ? 'Pause' : (player.index >= player.count - 1 ? 'Replay' : 'Play')}</button></div>` : '';
+  body.innerHTML = html + '</div>' + btn;
+  const b = body.querySelector('[data-dock-play]');
+  if (b) b.addEventListener('click', () => { player.toggle(); dock.refresh(); });
+}
+
+/* ═══════════════════════ Call the race ═══════════════════════ */
+
+// Before the race the reader picks the multiplier that finishes first and may guess
+// its delay. Delays come from the same formulas as the comparison table.
+const game = { on: true, pending: false, locked: false, scored: false, pick: null, guess: null };
+const SCORE_KEY = 'p14m.multipliers.call';
+
+function loadScore() {
+  try { return Object.assign({ score: 0, streak: 0, best: 0 }, JSON.parse(localStorage.getItem(SCORE_KEY)) || {}); }
+  catch (e) { return { score: 0, streak: 0, best: 0 }; }
+}
+function saveScore(sc) { try { localStorage.setItem(SCORE_KEY, JSON.stringify(sc)); } catch (e) {} }
+
+function raceWinners() {
+  const keys = state.selected.filter(k => state.simulations[k]);
+  const best = Math.min(...keys.map(laneDelay));
+  return { keys: keys.filter(k => laneDelay(k) === best), delay: best };
+}
+
+function scoreLine(sc) {
+  return `<p class="call-score"><span>Score <b>${sc.score}</b></span><span>Streak <b>${sc.streak}</b></span><span>Best streak <b>${sc.best}</b></span></p>`;
+}
+
+function renderCallPanel() {
+  const panel = document.getElementById('callPanel');
+  const keys = state.selected.filter(k => state.simulations[k]);
+  const multi = keys.length > 1;
+  const sc = loadScore();
+  if (game.pending) {
+    const picks = multi ? `<p class="lbl call-q" id="callQ">Which multiplier finishes first?</p>
+      <div class="call-picks" role="group" aria-labelledby="callQ">${keys.map(k =>
+        `<button class="btn-t" type="button" data-pick="${k}" aria-pressed="${game.pick === k}">${escapeHtml(laneName(k))}</button>`).join('')}</div>` : '';
+    const who = multi ? 'Its delay' : `${escapeHtml(laneName(keys[0]))} delay`;
+    panel.innerHTML = `<div class="result-label">Call the race</div>
+      ${picks}
+      <div class="call-guess"><label class="lbl" for="callGuess" style="margin:0">${who}, in gate delays${multi ? ' (optional)' : ''}</label>
+      <input class="inp" id="callGuess" inputmode="numeric" autocomplete="off" spellcheck="false"></div>
+      <div class="btn-row"><button class="btn-go" type="button" id="callGo"${multi && !game.pick ? ' disabled' : ''}>Start the race</button>
+      <button class="btn-t" type="button" id="callSkip">Skip and show</button></div>
+      ${sc.score || sc.best ? scoreLine(sc) : ''}`;
+    panel.querySelectorAll('[data-pick]').forEach(b => b.addEventListener('click', () => {
+      game.pick = b.dataset.pick;
+      panel.querySelectorAll('[data-pick]').forEach(x => x.setAttribute('aria-pressed', x === b ? 'true' : 'false'));
+      document.getElementById('callGo').disabled = false;
+    }));
+    document.getElementById('callGuess').addEventListener('keydown', e => { if (e.key === 'Enter' && !document.getElementById('callGo').disabled) lockCall(); });
+    document.getElementById('callGo').addEventListener('click', lockCall);
+    document.getElementById('callSkip').addEventListener('click', () => { game.pending = false; revealRace(); panel.hidden = true; });
+    panel.hidden = false;
+  } else if (game.locked && !game.scored) {
+    const g = game.guess != null ? `, ${game.guess} gate delays` : '';
+    panel.innerHTML = `<div class="result-label">Call the race</div><p class="call-verdict">Your call: ${escapeHtml(laneName(game.pick))}${g}. Run the race to the end to score it.</p>`;
+    panel.hidden = false;
+  }
+}
+
+function lockCall() {
+  const keys = state.selected.filter(k => state.simulations[k]);
+  if (keys.length === 1) game.pick = keys[0];
+  const raw = (document.getElementById('callGuess').value || '').trim();
+  if (raw !== '' && !/^\d{1,4}$/.test(raw)) {
+    showToast('Enter the delay as a whole number of gate delays, like 28, or leave it empty.');
+    return;
+  }
+  if (keys.length === 1 && raw === '') {
+    showToast('Enter a delay in gate delays to call it, or skip.');
+    return;
+  }
+  game.guess = raw === '' ? null : parseInt(raw, 10);
+  game.pending = false;
+  game.locked = true;
+  renderCallPanel();
+  document.getElementById('raceSection').style.display = '';
+  player.set(0);
+  if (!p14mPlayer.reducedMotion) player.play();
+  else player.el.querySelector('[data-act="fwd"]').focus();
+}
+
+function scoreCall() {
+  game.scored = true;
+  const keys = state.selected.filter(k => state.simulations[k]);
+  const w = raceWinners();
+  const sc = loadScore();
+  let pts = 0;
+  const parts = [];
+  let right = true;
+  if (keys.length > 1) {
+    const names = w.keys.map(laneName);
+    const tie = w.keys.length > 1 ? `Tie: ${names.join(' and ')} at ${w.delay} gate delays.` : `${names[0]} finishes first at ${w.delay} gate delays.`;
+    if (w.keys.includes(game.pick)) { pts += 1; parts.push('Right. ' + tie); }
+    else { right = false; parts.push('Not this time. ' + tie); }
+  }
+  if (game.guess != null) {
+    const truth = laneDelay(game.pick);
+    if (game.guess === truth) { pts += 2; parts.push(`Exact delay: ${truth}.`); }
+    else {
+      if (keys.length === 1) right = false;
+      parts.push(`${laneName(game.pick)} takes ${truth} gate delays; you said ${game.guess}.`);
+    }
+  }
+  sc.score += pts;
+  sc.streak = right ? sc.streak + 1 : 0;
+  sc.best = Math.max(sc.best, sc.streak);
+  saveScore(sc);
+  revealRace();
+  const panel = document.getElementById('callPanel');
+  panel.innerHTML = `<div class="result-label">Call the race</div>
+    <p class="call-verdict ${right ? 'right' : 'wrong'}">${escapeHtml(parts.join(' '))}${pts ? ` +${pts}` : ''}</p>${scoreLine(sc)}`;
+  panel.hidden = false;
+}
+
+// Show what the call was hiding: lane delays and the comparison table
+function revealRace() {
+  document.querySelectorAll('.race-lane').forEach(lane => {
+    const d = lane.querySelector('.lane-delay');
+    if (d) d.textContent = laneDelay(lane.id.replace('lane-', ''));
+  });
+  document.getElementById('summarySection').style.display = '';
+  document.getElementById('raceSection').style.display = '';
+  if (dock) dock.refresh();
+}
+
+/* ═══════════════════════ Booth savings ═══════════════════════ */
+
+// Nonzero partial products: shift-and-add adds one row per 1 bit of B; Booth adds or
+// subtracts one row per nonzero digit, so a run of ones costs two operations.
+function opsHTML(b, n) {
+  let ones = 0;
+  for (let i = 0; i < n; i++) ones += bitAt(b, i);
+  const digits = boothEncode(b, n);
+  const adds = digits.filter(d => d === 1).length, subs = digits.filter(d => d === -1).length;
+  const booth = adds + subs;
+  const saved = ones - booth;
+  const tag = saved > 0 ? `<span class="tag">Booth saves ${saved}</span>` : '';
+  return `<p class="ops-line">Nonzero partial products: shift-and-add ${ones}, Booth radix-2 ${booth} (${adds} add${adds === 1 ? '' : 's'}, ${subs} subtract${subs === 1 ? '' : 's'}).${tag}</p>`;
+}
+
 /* ═══════════════════════ Compute ═══════════════════════ */
 
-function compute() {
+function compute(fromUser) {
   const n = state.bitWidth;
   const signed = state.signed;
   let a, b;
@@ -1265,26 +1449,46 @@ function compute() {
       <span class="result-fmt">= 0b${toBin2n(result, resultWidth)}</span>
     `;
   }
+  resultHTML += opsHTML(b, n);
+  // 6 x 9 is 54, which is 42 in base 13
+  const pair = [signed ? toSigned(a, n) : a, signed ? toSigned(b, n) : b].sort((x, y) => x - y);
+  if (pair[0] === 6 && pair[1] === 9) resultHTML += '<p class="egg-line">54 in base 10. In base 13 it is 42.</p>';
   document.getElementById('resultDisplay').innerHTML = resultHTML;
   document.getElementById('resultSection').style.display = '';
   document.getElementById('resultsEmpty').style.display = 'none';
+
+  // A new round of the call: delays stay hidden until the race is called or skipped
+  game.on = document.getElementById('callToggle').checked;
+  game.pending = game.on;
+  game.locked = false;
+  game.scored = false;
+  game.pick = null;
+  game.guess = null;
 
   // Build race lanes and summary
   buildRaceLanes();
   updateSummaryTable();
 
   document.getElementById('raceSection').style.display = '';
-  document.getElementById('summarySection').style.display = '';
-  document.getElementById('playbackControls').style.display = '';
+  document.getElementById('summarySection').style.display = game.pending ? 'none' : '';
+  document.getElementById('callPanel').hidden = true;
 
-  animReset();
+  setupPlayer();
+  if (game.pending) {
+    renderCallPanel();
+    document.getElementById('raceSection').style.display = 'none';
+  } else if (fromUser === true && !p14mPlayer.reducedMotion) player.play();
+
+  if (!dock) dock = p14mDock({ source: document.getElementById('raceContainer'), within: document.getElementById('summarySection'), label: 'Race', render: renderDock });
+  else dock.refresh();
 }
 
 // Hide results so nothing stale stays on screen after a failed compute
 function clearResults() {
-  animPause();
+  if (player) player.pause();
   state.simulations = {};
-  ['resultSection', 'raceSection', 'summarySection', 'playbackControls'].forEach(id => {
+  document.getElementById('callPanel').hidden = true;
+  ['resultSection', 'raceSection', 'summarySection'].forEach(id => {
     document.getElementById(id).style.display = 'none';
   });
   document.getElementById('resultsEmpty').style.display = '';
@@ -1347,25 +1551,22 @@ document.addEventListener('DOMContentLoaded', function() {
   });
 
   // Compute button
-  document.getElementById('computeBtn').addEventListener('click', compute);
+  document.getElementById('computeBtn').addEventListener('click', () => compute(true));
 
   // Enter key on inputs
   ['inputA', 'inputB'].forEach(id => {
     document.getElementById(id).addEventListener('keydown', e => {
-      if (e.key === 'Enter') compute();
+      if (e.key === 'Enter') compute(true);
     });
   });
 
-  // Playback buttons
-  document.getElementById('playBtn').addEventListener('click', () => {
-    if (state.animPlaying) animPause();
-    else {
-      if (state.animStep >= state.maxTime) animReset();
-      animPlay();
-    }
+  // Calling the race is on unless the reader turned it off
+  const callToggle = document.getElementById('callToggle');
+  try { callToggle.checked = localStorage.getItem('p14m.multipliers.callOff') !== '1'; } catch (e) {}
+  callToggle.addEventListener('change', () => {
+    try { localStorage.setItem('p14m.multipliers.callOff', callToggle.checked ? '0' : '1'); } catch (e) {}
+    if (!callToggle.checked && game.pending) { game.pending = false; revealRace(); document.getElementById('callPanel').hidden = true; }
   });
-  document.getElementById('stepBtn').addEventListener('click', animStep);
-  document.getElementById('resetBtn').addEventListener('click', animReset);
 });
 </script>
 </body>

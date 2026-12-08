@@ -80,6 +80,8 @@
 
     /* ── Player and the race call ── */
     .race-player { margin-bottom: var(--s-4); }
+    /* On wide screens the controls stay in reach while the lanes scroll under them */
+    @media (min-width: 1024px) { .race-player { position: sticky; top: var(--s-3); z-index: 2; box-shadow: 0 0 0 var(--s-3) var(--bg); } }
     .call-panel .call-q { margin: 0 0 var(--s-2); }
     .call-picks { display: flex; flex-wrap: wrap; gap: var(--s-2); margin-bottom: var(--s-4); }
     .call-guess { display: flex; flex-wrap: wrap; align-items: center; gap: var(--s-2) var(--s-3); margin-bottom: var(--s-4); }
@@ -1299,7 +1301,7 @@ function renderCallPanel() {
     panel.innerHTML = `<div class="result-label">Call the race</div>
       ${picks}
       <div class="call-guess"><label class="lbl" for="callGuess" style="margin:0">${who}, in gate delays${multi ? ' (optional)' : ''}</label>
-      <input class="inp" id="callGuess" inputmode="numeric" autocomplete="off" spellcheck="false" placeholder="e.g. 12"></div>
+      <input class="inp" id="callGuess" inputmode="numeric" autocomplete="off" spellcheck="false"></div>
       <div class="btn-row"><button class="btn-go" type="button" id="callGo"${multi && !game.pick ? ' disabled' : ''}>Start the race</button>
       <button class="btn-t" type="button" id="callSkip">Skip and show</button></div>
       ${sc.score || sc.best ? scoreLine(sc) : ''}`;
