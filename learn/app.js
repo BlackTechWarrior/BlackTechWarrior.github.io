@@ -63,6 +63,8 @@ const TOPICS = [
     type: 'concept',
     tags: ['fundamentals'],
     category: 'foundations',
+    tool: 'circuitgen',
+    tryItLink: '/circuitgen/',
     content: {
       problem: 'How does hardware compute? Every digital circuit is built from a small set of Boolean logic gates.',
       howItWorks: '<strong>AND</strong>: output is 1 only when <em>all</em> inputs are 1. Written A\u00B7B.<br>'
@@ -82,6 +84,8 @@ const TOPICS = [
     type: 'concept',
     tags: ['fundamentals'],
     category: 'foundations',
+    tool: 'adders',
+    tryItLink: '/adders/',
     content: {
       problem: 'How do you add binary numbers one column at a time, including a carry from the previous column?',
       howItWorks: 'A full adder takes three 1-bit inputs: A, B, and C<sub>in</sub> (carry-in from the previous bit position). It produces two outputs:<br><br>'
@@ -121,6 +125,8 @@ const TOPICS = [
     type: 'concept',
     tags: ['fundamentals', 'signed'],
     category: 'foundations',
+    tool: 'bits',
+    tryItLink: '/bits/',
     content: {
       problem: 'How does hardware represent negative numbers using only 0s and 1s?',
       howItWorks: 'In an n-bit two\'s complement system, the MSB has a <em>negative</em> weight: \u2212(2<sup>n\u22121</sup>) instead of +(2<sup>n\u22121</sup>). The remaining bits have normal positive weights.<br><br>'
@@ -140,6 +146,8 @@ const TOPICS = [
     type: 'concept',
     tags: ['fundamentals', 'multipliers'],
     category: 'foundations',
+    tool: 'multipliers',
+    tryItLink: '/multipliers/',
     content: {
       problem: 'What are partial products and why do they matter?',
       howItWorks: 'Multiplying A \u00D7 B works the same in binary as long multiplication in decimal. Each bit of B is ANDed with every bit of A, producing a row of partial products shifted by the bit position.<br><br>'
@@ -165,6 +173,8 @@ const TOPICS = [
     type: 'concept',
     tags: ['fundamentals', 'multipliers'],
     category: 'foundations',
+    tool: 'adders',
+    tryItLink: '/adders/',
     content: {
       problem: 'How do you add three binary numbers without waiting for carries to ripple?',
       howItWorks: 'A carry save adder is a row of n independent full adders with <em>no carry chain between them</em>. Each FA takes one bit from each of the three input numbers and produces a sum bit and a carry bit independently. The result is two numbers (a sum row and a carry row) instead of one.<br><br>'
@@ -2544,6 +2554,11 @@ function replacementPolicyWidget(container) {
 
 const TYPE_LABELS = { tool: 'Tool topic', concept: 'Concept', breakdown: 'Breakdown' };
 const TOOL_NAMES = { adders: 'Adders', bits: 'Bits', cache: 'Cache', circuitgen: 'CircuitGen', float: 'Float', fsm: 'State machines', kmap: 'K-Map', multipliers: 'Multipliers', orderbook: 'Order Book' };
+// The tool tag (lists, article header) and the Open the tool button come from either field, so neither can be missing alone
+TOPICS.forEach(t => {
+  if (!t.tool && t.tryItLink) t.tool = t.tryItLink.split('/')[1];
+  if (t.tool && !t.tryItLink) t.tryItLink = `/${t.tool}/`;
+});
 
 function topicById(id) { return TOPICS.find(t => t.id === id); }
 function topicUrl(id) { return '/learn/' + id + '/'; }
