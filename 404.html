@@ -31,7 +31,7 @@
     .lost-page p { margin: 0; font-size: 1.0625rem; line-height: 1.6; color: var(--ink-2); max-width: 32ch; text-wrap: balance; }
     .lost-page p a {
       color: var(--ink); text-decoration: underline; text-decoration-color: var(--accent);
-      text-decoration-thickness: 1.5px; text-underline-offset: 4px;
+      text-decoration-thickness: 1.5px; text-underline-offset: 4px; white-space: nowrap;
     }
   </style>
 </head>
@@ -57,6 +57,69 @@
   </svg>
   <h1>404</h1>
   </div>
-  <p>Page fault: this address was never mapped to anything. <a href="/">Back to home</a>.</p>
+  <p id="lost-msg">Page fault: this address was never mapped to anything. <a href="/">Back to home</a>.</p>
+<script>
+/* Did you mean: match the address against the site's pages and Learn topics, forgiving typos
+   (a letter or two off, swapped letters), a missing or extra word, and old or short names */
+(function () {
+  var PAGES = [
+    ['/kmap/', 'K-Map generator', 'kmap k-map karnaugh kmaps karnaugh-map'], ['/circuitgen/', 'CircuitGen', 'circuitgen circuit circuits gates'],
+    ['/fsm/', 'State machines', 'fsm state-machine state-machines statemachine'], ['/adders/', 'Adders', 'adders adder'],
+    ['/multipliers/', 'Multipliers', 'multipliers multiplier mult'], ['/bits/', 'Bits', 'bits bit bitwise'],
+    ['/float/', 'Floating point', 'float floats floating-point fp ieee754 ieee'], ['/cache/', 'Cache simulator', 'cache caches cache-simulator'],
+    ['/orderbook/', 'Order book', 'orderbook order-book orders'], ['/learn/', 'Learn', 'learn learning'],
+    ['/tools/', 'All tools', 'tools tool'], ['/resume/', 'Resume', 'resume cv'], ['/', 'Home', 'home index about']
+  ].map(function (p) { return { u: p[0], t: p[1], keys: p[2].split(' ') }; });
+  function dist(a, b) {
+    var d = [], i, j;
+    for (i = 0; i <= a.length; i++) d[i] = [i];
+    for (j = 0; j <= b.length; j++) d[0][j] = j;
+    for (i = 1; i <= a.length; i++) for (j = 1; j <= b.length; j++) {
+      d[i][j] = Math.min(d[i - 1][j] + 1, d[i][j - 1] + 1, d[i - 1][j - 1] + (a[i - 1] === b[j - 1] ? 0 : 1));
+      if (i > 1 && j > 1 && a[i - 1] === b[j - 2] && a[i - 2] === b[j - 1]) d[i][j] = Math.min(d[i][j], d[i - 2][j - 2] + 1);
+    }
+    return d[a.length][b.length];
+  }
+  // How close a typed piece of the address is to a page's key: 0 is exact, higher is worse, Infinity is no match
+  function near(q, k) {
+    if (q === k) return 0;
+    var allow = Math.max(1, Math.floor(Math.min(q.length, k.length) / 4));
+    var e = dist(q, k);
+    if (e <= allow) return e;
+    if (q.length >= 4 && (k.indexOf(q) === 0 || q.indexOf(k) === 0) ) return 1.5;   // booth -> booth-algorithm
+    var kw = k.split('-')[0];
+    if (q.length >= 4 && kw.length >= 4 && dist(q, kw) <= 1) return 2;               // boths -> booth-algorithm
+    return Infinity;
+  }
+  var path = decodeURIComponent(location.pathname).toLowerCase().replace(/index\.html?$/, '').replace(/\.html?$/, '');
+  var parts = path.split('/').filter(Boolean);
+  if (!parts.length) return;
+  var last = parts[parts.length - 1].replace(/[_\s]+/g, '-'), inLearn = parts[0] === 'learn' || parts[0] === 'lern' || parts[0] === 'leanr';
+  function best(list) {
+    var top = null;
+    list.forEach(function (p) {
+      p.keys.forEach(function (k) {
+        var s = near(last, k);
+        if (s < Infinity && (!top || s < top.s)) top = { p: p, s: s };
+      });
+    });
+    return top;
+  }
+  function show(hit) {
+    if (!hit) return;
+    var msg = document.getElementById('lost-msg');
+    msg.innerHTML = 'Page fault: this address was never mapped to anything. Did you mean <a href="' + hit.p.u + '">' + hit.p.t.replace(/</g, '&lt;') +
+      '</a>? Or go <a href="/">back to home</a>.';
+  }
+  var page = inLearn && parts.length === 1 ? { p: PAGES[9], s: 0 } : best(PAGES);
+  // Learn topics come from the site's search index; a topic name also matches without the /learn/ prefix
+  fetch('/lib/search-index.json').then(function (r) { return r.json(); }).then(function (topics) {
+    var list = topics.map(function (t) { var slug = t.u.split('/')[2]; return { u: t.u, t: t.t, keys: [slug].concat(slug.split('-').length > 1 ? [slug.replace(/-/g, '')] : []) }; });
+    var topic = best(list);
+    if (inLearn && parts.length > 1) show(topic || page);
+    else show(page && (!topic || page.s <= topic.s) ? page : topic);
+  }, function () { show(page); });
+})();
+</script>
 </body>
 </html>

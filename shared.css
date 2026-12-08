@@ -2092,3 +2092,4 @@ h1[tabindex="-1"]:focus { outline: none; }
 .search-btn + .icon-btn, .search-btn + .menu-btn { margin-left: 0; }   /* the search icon takes the push to the right; the rest sit beside it */
 .search-hint > span { flex-basis: 100%; }
 @media (pointer: coarse) { .search-field kbd { display: none; } }
+.masthead-bar > .mark { min-width: 0; }   /* a long name may wrap rather than push the header icons off a narrow screen, as the h1 name does */
