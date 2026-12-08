@@ -76,7 +76,7 @@
     .magic-note { font-size: 0.875rem; color: var(--muted); margin: var(--s-2) 0 0; }
 
     /* ── Bit cells ── */
-    .bit-row { display: flex; align-items: flex-end; gap: 1px; flex-wrap: nowrap; width: max-content; max-width: 100%; min-width: 0; overflow-x: auto; scrollbar-width: thin; }
+    .bit-row { display: flex; align-items: flex-end; gap: 1px; flex-wrap: nowrap; width: max-content; max-width: 100%; min-width: 0; overflow-x: auto; }
     .bit-scroll { overflow-x: auto; max-width: 100%; }
     .nibble-gap { width: 8px; flex-shrink: 0; }
     .bit-col { display: flex; flex-direction: column; align-items: center; }
@@ -223,8 +223,8 @@
 <div class="nav-scrim"></div>
 <div class="app-main">
 <div class="top-bar">
-  <button class="nav-toggle" type="button" aria-controls="appNav" aria-expanded="false"><span class="nav-toggle-icon" aria-hidden="true"></span>Menu</button>
   <a class="wordmark" href="/" aria-label="Peter Moses, home">PM<span class="wordmark-bit" aria-hidden="true"></span></a>
+  <button class="nav-toggle menu-btn" type="button" aria-controls="appNav" aria-expanded="false" aria-label="Menu"><svg viewBox="0 0 256 256" aria-hidden="true"><path d="M40 128h176M40 64h176M40 192h176" fill="none" stroke="currentColor" stroke-linecap="round" stroke-width="16"/></svg></button>
 </div>
 <main id="main" class="container">
 

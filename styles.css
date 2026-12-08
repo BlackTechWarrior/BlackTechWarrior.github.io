@@ -7,26 +7,6 @@
 .page-intro .intro-links { margin-top: var(--s-4); }
 
 /* ── Front page ──────────────────────────────────────────────── */
-/* Three views of one page, as editor tabs */
-.view-tabs { display: flex; gap: var(--s-1); margin: 0 0 var(--s-7); border-bottom: 1px solid var(--border); overflow-x: auto; scrollbar-width: none; }
-.view-tabs::-webkit-scrollbar { display: none; }
-.view-tabs button {
-  flex-shrink: 0;
-  min-height: 40px;
-  padding: 0 var(--s-3);
-  margin-bottom: -1px;
-  border: 0;
-  border-bottom: 2px solid transparent;
-  background: transparent;
-  font-family: var(--font-mono);
-  font-size: 0.8125rem;
-  color: var(--muted);
-  cursor: pointer;
-  transition: color var(--dur-quick) var(--ease-out), border-color var(--dur-quick) var(--ease-out);
-}
-.view-tabs button:hover { color: var(--ink); }
-.view-tabs button[aria-selected="true"] { color: var(--ink); border-bottom-color: var(--ink); }
-
 /* The bio is the hero: one paragraph in the reading face */
 .intro-bio {
   font-family: var(--font-serif);
@@ -40,20 +20,15 @@
 }
 .intro-bio a { color: inherit; text-decoration-color: var(--accent-ink); text-decoration-thickness: 1px; text-underline-offset: 0.18em; }
 .intro-bio a:hover { color: var(--accent-ink); }
-.intro-links { list-style: none; margin: var(--s-6) 0 0; padding: 0; display: flex; flex-wrap: wrap; gap: var(--s-2) var(--s-5); font-weight: 500; }
 
-/* Bio length slider */
-.length { display: grid; grid-template-columns: auto minmax(0, 1fr) auto; align-items: center; gap: var(--s-2) var(--s-4); margin-top: var(--s-6); max-width: 34rem; }
-.length-label { font-size: 0.875rem; font-weight: 500; color: var(--ink-2); }
-.length-track { display: grid; grid-template-columns: auto minmax(0, 1fr) auto; align-items: center; gap: var(--s-3); min-width: 0; }
-.length-track input { width: 100%; min-width: 0; margin: 0; }
-.length-end { font-size: 0.8125rem; color: var(--muted); white-space: nowrap; }
-.length-count { font-family: var(--font-mono); font-size: 0.8125rem; color: var(--muted); font-variant-numeric: tabular-nums; min-width: 6.5ch; text-align: right; }
+/* Bio length slider: drags smoothly, the text changes as it crosses each step */
+.length { display: grid; grid-template-columns: auto minmax(0, 1fr) auto; align-items: center; gap: var(--s-4); margin-top: var(--s-6); max-width: 34rem; }
+.length input { width: 100%; min-width: 0; margin: 0; }
+.length-end { font-size: 0.875rem; color: var(--muted); white-space: nowrap; }
 body.view-src .length { margin: 0 0 var(--s-5); }
 @media (max-width: 520px) {
-  .length { grid-template-columns: minmax(0, 1fr) auto; }
-  .length-track { grid-column: 1 / -1; grid-row: 2; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); row-gap: var(--s-1); }
-  .length-track input { grid-column: 1 / -1; grid-row: 1; }
+  .length { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); row-gap: var(--s-2); }
+  .length input { grid-column: 1 / -1; grid-row: 1; }
   .length-end { grid-row: 2; white-space: normal; }
   .length-end:last-child { text-align: right; }
 }
@@ -84,15 +59,22 @@ body.view-src .length { margin: 0 0 var(--s-5); }
 .src-sv .tk-c { font-style: italic; }
 @media (max-width: 600px) { .src pre { padding: var(--s-4); font-size: 0.8125rem; } }
 
-/* Coffee chat */
+/* Contact: an email link and a copy icon */
 .contact { display: grid; grid-template-columns: 60px minmax(0, 1fr); gap: var(--s-5); align-items: start; }
 .contact h2 { margin: 0 0 var(--s-3); }
-.contact-text { margin: 0 0 var(--s-5); color: var(--ink-2); max-width: 52ch; }
-.contact-actions { display: flex; flex-wrap: wrap; align-items: center; gap: var(--s-3); }
-.contact-actions .btn-go { text-decoration: none; }
-.contact-status { font-size: 0.875rem; color: var(--ink-2); }
+.contact-text { margin: 0 0 var(--s-3); color: var(--ink-2); max-width: 52ch; }
+.contact-line { display: flex; flex-wrap: wrap; align-items: center; gap: var(--s-2); margin: 0; }
+.contact-email { font-size: 1.125rem; font-weight: 500; }
+.copy-btn { display: inline-grid; place-items: center; width: 36px; height: 36px; padding: 0; border: 0; border-radius: 999px; background: transparent; color: var(--ink-2); cursor: pointer; transition: background var(--dur-quick) var(--ease-out), color var(--dur-quick) var(--ease-out); }
+.copy-btn:hover { background: var(--hover); color: var(--ink); }
+.copy-btn svg { width: 18px; height: 18px; }
+.copy-btn.is-copied { color: var(--success); }
+.copy-note { font-size: 0.875rem; color: var(--ink-2); }
 .portrait { width: 60px; height: 60px; flex-shrink: 0; border-radius: 50%; object-fit: cover; display: block; }
 @media (max-width: 420px) { .contact { grid-template-columns: minmax(0, 1fr); gap: var(--s-4); } }
+
+/* Change view, in the menu */
+.view-note { font-family: var(--font-mono); font-size: 0.8125rem; color: var(--muted); }
 
 .section-lede { color: var(--ink-2); margin: calc(-1 * var(--s-2)) 0 var(--s-4); max-width: 60ch; }
 .note { margin: var(--s-4) 0 0; color: var(--ink-2); font-size: 0.9375rem; }
