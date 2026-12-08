@@ -262,7 +262,7 @@
         <li><strong>Check.</strong> The simulation runs your input sequence through the equations and compares every step with the state table. A wrong equation shows up as a mismatch.</li>
         <li><strong>Share.</strong> The address bar always holds a link to the machine on screen, with its settings and input sequence. Copy link copies it.</li>
         <li><strong>Step through</strong> replays the simulation one clock edge at a time, lighting the current state and the transition it takes. Click a row of the trace to jump to it. While you read the trace, a small copy of the diagram stays in view.</li>
-        <li><strong>Reach a state</strong> picks a target state: apply inputs from reset and get there in as few steps as the shortest path.</li>
+        <li><strong>Practice</strong> (under the diagram) picks a target state: apply inputs from reset and get there in as few steps as the shortest path.</li>
         <li>Changing the number of input bits keeps the machine working: a new input is ignored until you change the table, and the test sequence is rewritten to match.</li>
       </ul>
     </div>
@@ -367,7 +367,7 @@
         <p class="t-meta fsm-hint" id="fsm-hint">Drag a state to move it. Drag from its edge to another state to add a transition. Double-click empty space to add a state.</p>
         <p class="t-meta" id="fsm-diagram-key"></p>
         <div class="fsm-reach">
-          <button class="btn-t" type="button" id="fsm-reach-start" aria-expanded="false" aria-controls="fsm-reach-panel" data-new-until="2027-01-31">Reach a state</button>
+          <button class="btn-t" type="button" id="fsm-reach-start" aria-expanded="false" aria-controls="fsm-reach-panel" data-new-until="2027-01-31">Practice</button>
           <div id="fsm-reach-panel" hidden>
             <p class="fsm-reach-goal" id="fsm-reach-goal" aria-live="polite"></p>
             <div class="fsm-reach-inputs" id="fsm-reach-inputs" role="group" aria-label="Apply an input"></div>

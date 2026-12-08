@@ -253,7 +253,7 @@
           <li>A <span class="overflow-val">red Dec value</span> means signed overflow: the true result, reading the operands as signed, does not fit in the bit width. A <span class="overflow-val">red Unsigned value</span> means unsigned overflow: reading the operands as unsigned, the true result does not fit (a carry or borrow out).</li>
           <li>The <strong>Bit tricks</strong> section at the bottom follows the last focused variable.</li>
           <li><strong>Bit sprint</strong> gives you 60 seconds of bit tricks on random values at the current width. Answer in decimal, <code>0x</code> or <code>0b</code>; every right answer scores and builds a streak, and the best score is kept per width.</li>
-          <li><strong>Target practice</strong> names a value; flip A&rsquo;s bits until A equals it, in as few flips as you can.</li>
+          <li><strong>Practice</strong> in the Variables card names a value; flip A&rsquo;s bits until A equals it, in as few flips as you can.</li>
         </ul>
       </div>
     </details>
@@ -309,7 +309,7 @@
         <div class="section" id="varSection" data-quiz-hide="sprint">
           <div class="var-head">
             <div class="result-label">Variables <span class="lbl-hint">(click a bit to flip it)</span></div>
-            <button class="btn-t" type="button" id="targetBtn">Target practice</button>
+            <button class="btn-t" type="button" id="targetBtn">Practice</button>
           </div>
           <p class="target-line" id="targetLine" hidden></p>
           <div class="practice-more target-more" id="targetDoneRow" hidden>
@@ -1636,7 +1636,7 @@ function renderSprint() {
       html += '<p class="sprint-intro">You get 60 seconds. Each question shows a ' + bitWidth + '-bit value X and one bit trick, like clearing its lowest 1 bit. Type the result as a number (decimal, 0x or 0b).' +
         (best ? ' Your best at ' + bitWidth + ' bits: ' + best + '.' : '') + '</p>';
     }
-    html += '<button class="btn-t" type="button" id="sprintStart">' + (sprint.done ? 'Run it again' : 'Start the sprint') + '</button>';
+    html += '<button class="btn-t" type="button" id="sprintStart">' + (sprint.done ? 'Practice again' : 'Start practice') + '</button>';
   } else {
     const q = sprint.q;
     if (sprint.last) {

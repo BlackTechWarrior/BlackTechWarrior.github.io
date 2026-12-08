@@ -1369,7 +1369,7 @@ function renderRounds() {
     } else {
       html += '<p class="fp-q-text">Ten questions. Each shows a number, like 12.5, and asks either what its exponent bits store or how far it is to the next float.' + (best ? ' Your best streak: ' + best + '.' : '') + '</p>';
     }
-    html += '<div class="fp-q-btns"><button class="btn-t" type="button" id="fp-rounds-start">' + (rounds.done ? 'Play ten more' : 'Start a round') + '</button></div>';
+    html += '<div class="fp-q-btns"><button class="btn-t" type="button" id="fp-rounds-start">' + (rounds.done ? 'Practice again' : 'Start practice') + '</button></div>';
   } else {
     const q = rounds.q;
     html += '<p class="fp-q-meta"><span>Question <b>' + (rounds.i + 1) + '</b> of ' + ROUND_LEN + '</span><span>Right <b>' + rounds.score + '</b></span><span>Streak <b>' + rounds.streak + '</b></span></p>';
@@ -1463,7 +1463,7 @@ function renderBuild() {
     if (build.done) html += ' <span class="right">Built in ' + build.flips + ' flip' + (build.flips === 1 ? '' : 's') + (build.flips === fewest ? ', the fewest possible.' : '; the fewest is ' + fewest + '.') + '</span>';
     html += '</p>';
   }
-  html += '<div class="' + (build.on ? 'practice-more' : 'fp-q-btns') + '"><button class="btn-t" type="button" id="fp-build-go">' + (build.on ? 'New question' : 'Give me a number') + '</button>' +
+  html += '<div class="' + (build.on ? 'practice-more' : 'fp-q-btns') + '"><button class="btn-t" type="button" id="fp-build-go">' + (build.on ? 'New question' : 'Start practice') + '</button>' +
     (build.on ? '<button class="btn-t" type="button" id="fp-build-end">Leave practice</button>' : '') + '</div>';
   host.innerHTML = html;
   setQuiz(build.on ? 'build' : (document.body.dataset.quiz === 'build' ? null : document.body.dataset.quiz));
