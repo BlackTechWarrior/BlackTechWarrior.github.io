@@ -409,7 +409,7 @@ function copyLearnPrompt() {
 3. How does the CLA use G and P to compute all carry bits in parallel, without waiting for the carry to ripple? Walk through a small 4-bit example showing how C1, C2, C3, C4 are each computed directly from the inputs.
 4. What is the tradeoff? Why does CLA use more gates (area) to achieve less delay? Why can't we just build a giant CLA for 64 bits — what limits it in practice?
 5. Use a simple analogy to explain why "looking ahead" is faster than "waiting in line."`;
-  p14mCopy(prompt).then(ok => showToast(ok ? 'Prompt copied. Paste it into any AI chat.' : 'Could not copy the prompt. Your browser blocked clipboard access.'));
+  p14mCopy(prompt).then(ok => (ok && p14mCopy.shown) || showToast(ok ? 'Prompt copied. Paste it into any AI chat.' : 'Could not copy the prompt. Your browser blocked clipboard access.'));
 }
 </script>
 
@@ -1612,6 +1612,8 @@ document.addEventListener('DOMContentLoaded', function() {
 
   // Compute button
   document.getElementById('computeBtn').addEventListener('click', () => compute(true));
+  P14M.watchReset(() => [...document.querySelectorAll('.workbench input.inp')].every(f => f.value === f.defaultValue) &&
+    (document.querySelector('[data-bits].on') || {}).dataset?.bits === '8');
   // Reset: the operands and width the page opens with; Ctrl/Cmd+Z brings the last ones back
   document.getElementById('resetBtn').addEventListener('click', () => {
     const fields = [...document.querySelectorAll('.workbench input.inp')];

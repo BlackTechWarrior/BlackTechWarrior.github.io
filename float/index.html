@@ -89,6 +89,8 @@
       gap: 12px;
       margin-top: 4px;
     }
+    .fp-examples { display: flex; flex-direction: column; gap: 6px; min-width: 0; }
+    .fp-examples .fp-preset-row { margin-top: 0; }
     .fp-preset-row {
       display: flex;
       flex-wrap: wrap;
@@ -504,7 +506,8 @@
       </div>
 
       <div class="fp-go-row">
-        <div class="fp-preset-row" aria-label="Preset values">
+        <div class="fp-examples"><span class="lbl" id="fp-ex-lbl">Examples</span>
+        <div class="fp-preset-row" role="group" aria-labelledby="fp-ex-lbl">
           <button class="fp-preset" onclick="loadPreset('pi')"><span class="fp-preset-sym">π</span>3.14159&hellip;</button>
           <button class="fp-preset" onclick="loadPreset('e')"><span class="fp-preset-sym">e</span>2.71828&hellip;</button>
           <button class="fp-preset" onclick="loadPreset('phi')"><span class="fp-preset-sym">φ</span>1.61803&hellip;</button>
@@ -514,7 +517,7 @@
           <button class="fp-preset" onclick="loadPreset('inf')">+&infin;</button>
           <button class="fp-preset" onclick="loadPreset('negzero')">&minus;0</button>
           <button class="fp-preset" onclick="loadPreset('nan')">NaN</button>
-        </div>
+        </div></div>
         <div class="act-row"><button class="btn-go" id="fp-encode" onclick="doEncode()">Convert</button><button class="btn-t btn-reset" type="button" id="resetBtn" title="Back to how the tool opens (Ctrl+Z undoes it)">Reset</button></div>
       </div>
 
@@ -539,14 +542,15 @@
                placeholder="0x40490FDB" />
       </div>
       <div class="fp-go-row">
-        <div class="fp-preset-row">
+        <div class="fp-examples"><span class="lbl" id="fp-ex-lbl2">Examples</span>
+        <div class="fp-preset-row" role="group" aria-labelledby="fp-ex-lbl2">
           <button class="fp-preset" onclick="loadHexPreset(16, '0x3C00')">half 1.0</button>
           <button class="fp-preset" onclick="loadHexPreset(32, '0x40490FDB')">single π</button>
           <button class="fp-preset" onclick="loadHexPreset(32, '0x7F800000')">single +∞</button>
           <button class="fp-preset" onclick="loadHexPreset(32, '0x00000001')">single min subnormal</button>
           <button class="fp-preset" onclick="loadHexPreset(64, '0x400921FB54442D18')">double π</button>
           <button class="fp-preset" onclick="loadHexPreset(64, '0x7FF8000000000000')">double NaN</button>
-        </div>
+        </div></div>
         <button class="btn-go" id="fp-decode" onclick="doDecode()">Decode</button>
       </div>
       <div id="fp-decode-err"></div>
@@ -1208,7 +1212,7 @@ function wireCard(card) {
       const text = kind === 'hex'
         ? hexString(bits, parseInt(ww, 10))
         : binString(bits, parseInt(ww, 10));
-      p14mCopy(text).then(ok => showToast(ok ? 'Copied' : 'Could not copy. Select the value and copy by hand.'));
+      p14mCopy(text).then(ok => (ok && p14mCopy.shown) || showToast(ok ? 'Copied' : 'Could not copy. Select the value and copy by hand.'));
     });
   });
 }
@@ -1450,6 +1454,9 @@ function resetFloat() {
   doEncode();
 }
 document.addEventListener('DOMContentLoaded', () => document.getElementById('resetBtn').addEventListener('click', resetFloat));
+// Muted while the converter and cards are as the page opens (pi), measured once the page has loaded
+const floatSnap = () => state.mode + '|' + document.getElementById('fp-value').value + '|' + Object.keys(state.cards).sort().map(k => k + ':' + String(state.cards[k])).join(',');
+window.addEventListener('load', () => { const base = floatSnap(); P14M.watchReset(() => floatSnap() === base); });
 
 // Build a float borrows the converter; Done puts back what was there
 let beforeBuild = null;

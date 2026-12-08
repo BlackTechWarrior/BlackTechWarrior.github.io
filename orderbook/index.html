@@ -1663,7 +1663,7 @@ function copyLearnPrompt() {
    - Partial fills: A big resting limit order getting filled piece by piece. How does the remaining quantity stay in the book?
    - Book imbalance: One side has far more volume than the other (e.g. heavy bids, thin asks). What does this imbalance signal about buyer/seller pressure, and why does it predict short-term price movement?
 4. Use simple analogies where possible. Think of it like explaining to someone who understands basic buying/selling but has never seen a trading screen.`;
-  p14mCopy(prompt).then(ok => showToast(ok ? 'Prompt copied. Paste it into any AI chat.' : 'Could not copy the prompt. Your browser blocked clipboard access.'));
+  p14mCopy(prompt).then(ok => (ok && p14mCopy.shown) || showToast(ok ? 'Prompt copied. Paste it into any AI chat.' : 'Could not copy the prompt. Your browser blocked clipboard access.'));
 }
 
 /* ── Toast ── */

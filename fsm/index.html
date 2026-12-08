@@ -1605,6 +1605,7 @@
     if (r.hit) toast('Transitions into ' + r.name + ' are now x. Pick their next states.');
   });
 
+  if (window.P14M && P14M.watchReset) P14M.watchReset(null); else document.addEventListener('DOMContentLoaded', function () { P14M.watchReset(null); });   // any edit makes Reset available; Reset or a fresh load mutes it
   document.querySelector('.fsm-examples').addEventListener('click', function (e) {
     if (e.target.closest('#resetBtn')) {   // the machine the page opens with, default encoding and flip-flops
       enc = 'binary'; ff = 'D';
@@ -1701,7 +1702,7 @@
   $('fsm-seq').addEventListener('input', syncUrl);
   $('fsm-link').addEventListener('click', function () {
     syncUrl();
-    p14mCopy(location.href).then(function (ok) { toast(ok ? 'Copied link' : 'Could not copy the link. Copy it from the address bar.'); });
+    p14mCopy(location.href).then(function (ok) { if (ok && p14mCopy.shown) return; toast(ok ? 'Copied link' : 'Could not copy the link. Copy it from the address bar.'); });
   });
 
   function joinList(a) { return a.length === 1 ? a[0] : a.slice(0, -1).join(', ') + ' and ' + a[a.length - 1]; }
@@ -2409,7 +2410,7 @@
     if (!lastDesign) return;
     var L = eqLines(lastDesign);
     var text = L.ff.concat(L.out).map(function (eq) { return eq.name + ' = ' + eq.expr; }).join('\n');
-    p14mCopy(text).then(function (ok) { toast(ok ? 'Equations copied' : 'Could not copy the equations. Select them and copy by hand.'); });
+    p14mCopy(text).then(function (ok) { if (ok && p14mCopy.shown) return; toast(ok ? 'Equations copied' : 'Could not copy the equations. Select them and copy by hand.'); });
   });
 
   // ── Simulation ──

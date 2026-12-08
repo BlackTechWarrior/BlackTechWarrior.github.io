@@ -940,7 +940,7 @@ function showToast(msg) {
 }
 
 function copyText(text, label) {
-  p14mCopy(text).then(ok => showToast(ok ? `Copied ${label}`
+  p14mCopy(text).then(ok => (ok && p14mCopy.shown) || showToast(ok ? `Copied ${label}`
     : label === 'link' ? 'Could not copy the link. Copy it from the address bar.'
     : `Could not copy the ${label}. Select it and copy by hand.`));
 }
@@ -2918,6 +2918,8 @@ let liveTimer = null;
 });
 
 document.getElementById('checkBtn').addEventListener('click', checkAnswer);
+document.addEventListener('DOMContentLoaded', () => P14M.watchReset(() => varInput.value.replace(/\s/g, '') === 'A,B,C' && !exprInput.value.trim() && !mintermsInput.value.trim() &&
+  !maxtermsInput.value.trim() && !dcInput.value.trim() && !Object.keys(state.manualOverrides || {}).length && state.inputMode === 'expression'));
 // Reset: back to the empty three-variable map the page opens with; Ctrl/Cmd+Z brings the last map back
 document.getElementById('resetBtn').addEventListener('click', () => {
   P14M.history.push(snapMap());

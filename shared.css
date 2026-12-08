@@ -2083,10 +2083,12 @@ h1[tabindex="-1"]:focus { outline: none; }
 
 /* Reset: a plain pill beside a tool's main button; where that button spans the panel, the two share the row */
 .btn-reset { flex: none; width: auto; align-self: center; }
-.act-row { display: flex; align-items: center; gap: var(--s-2); width: 100%; }
-.act-row > .btn-go { flex: 1; min-width: 0; }
+.act-row { display: flex; flex-wrap: wrap; align-items: center; gap: var(--s-2); width: 100%; min-width: 0; }
+.act-row > .btn-go { flex: 1 1 8em; min-width: 0; }
 
 .search-btn + .icon-btn, .search-btn + .menu-btn { margin-left: 0; }   /* the search icon takes the push to the right; the rest sit beside it */
 .search-hint > span { flex-basis: 100%; }
 @media (pointer: coarse) { .search-field kbd { display: none; } }
 .masthead-bar > .mark { min-width: 0; }   /* a long name may wrap rather than push the header icons off a narrow screen, as the h1 name does */
+.btn-reset:disabled { opacity: .4; cursor: default; pointer-events: none; }
+.is-copied { color: var(--accent-ink) !important; }

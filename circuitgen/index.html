@@ -747,6 +747,7 @@ function exportPNG() {
 /* ── Event Wiring ── */
 document.addEventListener('DOMContentLoaded', function() {
   var input = document.getElementById('exprInput'), debounce;
+  P14M.watchReset(function () { return !input.value.trim(); });
   // Reset: an empty expression, as the page opens; Ctrl/Cmd+Z brings the last one back
   document.getElementById('resetBtn').addEventListener('click', function () {
     var prev = input.value;

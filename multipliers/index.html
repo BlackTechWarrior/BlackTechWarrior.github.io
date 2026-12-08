@@ -386,7 +386,7 @@ function copyLearnPrompt() {
 3. What does it mean when a partial product is "subtracted" instead of added? How does the hardware handle negative partial products using two's complement?
 4. Why does Booth's naturally handle signed multiplication without needing sign extension tricks?
 5. Use a small concrete example (like 5 × -3) and show each step of the encoding and accumulation.`;
-  p14mCopy(prompt).then(ok => showToast(ok ? 'Prompt copied. Paste it into any AI chat.' : 'Could not copy the prompt. Your browser blocked clipboard access.'));
+  p14mCopy(prompt).then(ok => (ok && p14mCopy.shown) || showToast(ok ? 'Prompt copied. Paste it into any AI chat.' : 'Could not copy the prompt. Your browser blocked clipboard access.'));
 }
 </script>
 
@@ -1550,6 +1550,8 @@ document.addEventListener('DOMContentLoaded', function() {
 
   // Compute button
   document.getElementById('computeBtn').addEventListener('click', () => compute(true));
+  P14M.watchReset(() => [...document.querySelectorAll('.workbench input.inp')].every(f => f.value === f.defaultValue) &&
+    (document.querySelector('[data-bits].on') || {}).dataset?.bits === '8');
   // Reset: the operands and width the page opens with; Ctrl/Cmd+Z brings the last ones back
   document.getElementById('resetBtn').addEventListener('click', () => {
     const fields = [...document.querySelectorAll('.workbench input.inp')];

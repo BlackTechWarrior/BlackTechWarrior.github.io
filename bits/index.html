@@ -403,7 +403,7 @@ function showToast(msg) {
 }
 
 function copyText(text, label) {
-  p14mCopy(text).then(ok => showToast(ok ? 'Copied ' + label : 'Could not copy the ' + label + '. Select it and copy by hand.'));
+  p14mCopy(text).then(ok => (ok && p14mCopy.shown) || showToast(ok ? 'Copied ' + label : 'Could not copy the ' + label + '. Select it and copy by hand.'));
 }
 
 function mask() {
@@ -1505,7 +1505,10 @@ function resetBits() {
   if (location.search) window.history.replaceState(null, '', location.pathname);
   renderAll();
 }
-document.addEventListener('DOMContentLoaded', () => { const b = document.getElementById('resetBtn'); if (b) b.addEventListener('click', resetBits); });
+document.addEventListener('DOMContentLoaded', () => {
+  const b = document.getElementById('resetBtn'); if (b) b.addEventListener('click', resetBits);
+  P14M.watchReset(() => variables.every(v => v.value === 0) && !document.getElementById('exprInput').value.trim());
+});
 
 function clearChain() {
   chainSteps = [];

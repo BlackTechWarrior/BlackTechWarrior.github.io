@@ -1441,7 +1441,7 @@ function showToast(msg) {
 // ── Ask AI ──
 function copyLearnPrompt() {
   var prompt = 'Explain how CPU cache memory works. Cover: 1) How addresses split into tag, index, and offset bits for cache lookup. 2) Direct-mapped vs set-associative vs fully associative caches and their tradeoffs. 3) Spatial locality (why block size > 1 helps) and temporal locality (why recently used data hits). 4) Replacement policies: LRU (least recently used) vs FIFO (first in first out) vs Random: when does the choice matter? 5) Thrashing: why two addresses mapping to the same set cause 0% hit rate in direct-mapped, and how associativity fixes it. 6) Real-world patterns: explain why sequential array access gets ~75% hit rate (spatial locality), why a temporal loop gets 50% then improves on second pass, why power-of-2 strides and column traversal in row-major matrices cause worst-case conflict misses, and how random access with no locality serves as a baseline. Use an 8-bit address space with an 8-line cache for concrete examples.';
-  p14mCopy(prompt).then(function (ok) { showToast(ok ? 'Prompt copied to clipboard' : 'Could not copy the prompt. Your browser blocked clipboard access.'); });
+  p14mCopy(prompt).then(function (ok) { if (ok && p14mCopy.shown) return; showToast(ok ? 'Prompt copied to clipboard' : 'Could not copy the prompt. Your browser blocked clipboard access.'); });
 }
 
 // ── Boot ──
