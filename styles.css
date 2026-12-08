@@ -73,9 +73,6 @@ body.view-src .length { margin: 0 0 var(--s-5); }
 .portrait { width: 60px; height: 60px; flex-shrink: 0; border-radius: 50%; object-fit: cover; display: block; }
 @media (max-width: 420px) { .contact { grid-template-columns: minmax(0, 1fr); gap: var(--s-4); } }
 
-/* Change view, in the menu */
-.view-note { font-family: var(--font-mono); font-size: 0.8125rem; color: var(--muted); }
-
 .section-lede { color: var(--ink-2); margin: calc(-1 * var(--s-2)) 0 var(--s-4); max-width: 60ch; }
 .note { margin: var(--s-4) 0 0; color: var(--ink-2); font-size: 0.9375rem; }
 

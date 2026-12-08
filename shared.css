@@ -1763,3 +1763,25 @@ body.nav-open .masthead::after { opacity: 0; }
 @supports not selector(::-webkit-scrollbar) {
   body * { scrollbar-width: thin; scrollbar-color: var(--border-strong) transparent; }
 }
+/* Header icon buttons beside the hamburger (home: Change view) */
+.icon-btn {
+  display: inline-grid;
+  place-items: center;
+  flex-shrink: 0;
+  width: 44px;
+  height: 44px;
+  padding: 0;
+  margin-left: auto;
+  border: 0;
+  border-radius: 999px;
+  background: transparent;
+  color: var(--ink-2);
+  cursor: pointer;
+  transition: background var(--dur-quick) var(--ease-out), color var(--dur-quick) var(--ease-out);
+}
+.icon-btn:hover { background: var(--hover); color: var(--ink); }
+.icon-btn[aria-pressed="true"] { background: var(--select); color: var(--ink); }
+.icon-btn svg { width: 22px; height: 22px; }
+.icon-btn + .sr-only + .menu-btn { margin-left: var(--s-1); }
+/* The bar stays above the blind while it opens and closes */
+.masthead { z-index: calc(var(--z-menu) + 1); }

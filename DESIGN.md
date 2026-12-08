@@ -93,8 +93,8 @@ An `h2` that works as a card title or a rail label (`.result-label`,
 slim sticky masthead: the name "Peter Moses" in Newsreader with the amber
 bit on the left, folding to "PM" once the page scrolls, and a hamburger on
 the right at every width. The menu drops from the top like a blind (Projects,
-Tools, Learn, Resume, Contact in Newsreader; then the sun/moon switch and,
-on the front page, Change view; then GitHub, LinkedIn, Resume, Email).
+Tools, Learn, Resume, Contact in Newsreader; then the sun/moon switch; then
+GitHub, LinkedIn, Resume, Email).
 Swipe it up, tap outside, press Esc or the X to tuck it away. One editorial column, 720px (`--col`), on the ground. Lists
 are hairline rows (`.rows`, `.row-name`, `.row-text`), never a card per
 item. Code sits in a well (`pre.code`). The portrait is a 60px circle and
@@ -115,8 +115,9 @@ results right, one column below 960px) → footer.
 **Front page**: the bio is the hero, one Newsreader paragraph with a
 smooth slider from "Keep it short" to "Sell me more" (five versions of the
 same pitch in `lib/home.js`: the short end adds sentences, the long end
-rewrites). "Change view" in the menu cycles the page between its normal
-look, `README.md` and `peter.sv`. Contact is one line, an underlined Email
+rewrites). A `</>` "Change view" icon in the header, beside the hamburger
+(front page only), cycles the page between its normal look, `README.md` and
+`peter.sv`. Contact is one line, an underlined Email
 link and a copy icon; the address is joined in script only on click, never
 in the page source.
 
