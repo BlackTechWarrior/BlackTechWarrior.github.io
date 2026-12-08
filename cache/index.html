@@ -30,6 +30,8 @@
   <link rel="preload" href="/fonts/monaspace-neon-latin.woff2" as="font" type="font/woff2" crossorigin>
   <link rel="stylesheet" href="/shared.css">
   <script src="/lib/site.js" defer></script>
+  <script src="/lib/player.js" defer></script>
+  <script src="/lib/dock.js" defer></script>
   <script type="application/ld+json">{"@context":"https://schema.org","@graph":[{"@type":"WebApplication","name":"Cache simulator","url":"https://p14m.com/cache/","description":"Interactive CPU cache simulator. Set block size, lines, associativity and replacement policy, then step through access patterns to watch hits, misses, evictions and the tag, index and offset split.","applicationCategory":"EducationalApplication","operatingSystem":"Any","browserRequirements":"Requires JavaScript","isAccessibleForFree":true,"offers":{"@type":"Offer","price":"0","priceCurrency":"USD"},"author":{"@type":"Person","name":"Peter Moses","url":"https://p14m.com/"},"inLanguage":"en","image":"https://p14m.com/og/cache.png"},{"@type":"BreadcrumbList","itemListElement":[{"@type":"ListItem","position":1,"name":"p14m","item":"https://p14m.com/"},{"@type":"ListItem","position":2,"name":"Cache simulator","item":"https://p14m.com/cache/"}]}]}</script>
   <script src="/lib/feedback.js" defer></script>
   <!-- Google Analytics -->
@@ -64,14 +66,36 @@
     }
     .ca-access-row input:focus { outline: none; border-color: var(--accent-ink); box-shadow: 0 0 0 1px var(--accent-ink); }
     .ca-access-row input::placeholder { color: var(--muted); }
-    .ca-next-btn { display: none; }
-    .ca-next-btn.visible { display: inline-flex; }
-    /* While a pattern is queued, "Next access" is the primary action and "Access address" steps back. */
-    .ca-access-row.has-queue .ca-access-btn {
-      background: transparent; color: var(--ink-2); border-color: var(--border);
+    /* Pattern player and calls */
+    .ca-player { margin-top: 12px; }
+    .ca-player[hidden] { display: none; }
+    .ca-call { margin-top: 16px; padding-top: 16px; border-top: 1px solid var(--border-soft); }
+    .ca-call[hidden] { display: none; }
+    .ca-call-q { margin: 0 0 8px; font-size: 0.9375rem; color: var(--ink); }
+    .ca-call-q .t-data { font-weight: 600; }
+    .ca-call-btns { display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 8px; }
+    .ca-call-btns .btn-t { min-width: 5.5rem; justify-content: center; }
+    .ca-call-guess { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 12px; margin-bottom: 8px; }
+    .ca-call-guess input {
+      width: 6rem; padding: 9px 12px; border: 1px solid var(--border); border-radius: var(--radius-field, 12px);
+      font-family: var(--font-mono); font-size: 0.9375rem; background: var(--surface); color: var(--ink);
     }
-    .ca-access-row.has-queue .ca-access-btn:hover { border-color: var(--border-strong); color: var(--ink); background: var(--well); }
-    .ca-access-row .ca-kbd { font-size: 0.75rem; color: var(--muted); margin-left: 4px; }
+    .ca-call-guess input:focus { outline: none; border-color: var(--accent-ink); }
+    .ca-call-verdict { margin: 0 0 8px; font-size: 0.875rem; }
+    .ca-call-verdict.right { color: var(--success); }
+    .ca-call-verdict.wrong { color: var(--error); }
+    .ca-call-note { margin: 0 0 8px; font-size: 0.875rem; color: var(--ink-2); }
+    .ca-call-score { display: flex; flex-wrap: wrap; gap: 4px 20px; font-size: 0.8125rem; color: var(--muted); margin: 0; }
+    .ca-call-score b { color: var(--ink); font-weight: 600; font-variant-numeric: tabular-nums; }
+    .ca-call-toggle { font-size: 0.875rem; color: var(--ink-2); margin-top: 8px; }
+    /* Docked cache state */
+    .ca-dock-stats { display: flex; flex-wrap: wrap; gap: 4px 16px; font-size: 0.8125rem; color: var(--muted); margin: 0 0 8px; }
+    .ca-dock-stats b { color: var(--ink); font-weight: 600; font-variant-numeric: tabular-nums; }
+    .ca-dock-row { display: grid; grid-template-columns: 2.5em 2.5em minmax(0, 1fr); gap: 8px; font-family: var(--font-mono); font-size: 0.75rem; font-variant-numeric: tabular-nums; padding: 2px 0; border-bottom: 1px solid var(--border-soft); }
+    .ca-dock-row.head { font-family: var(--font-sans); color: var(--muted); }
+    .ca-dock-row .ca-tag { color: var(--d1); }
+    .ca-dock-row.flash-hit { background: var(--success-wash); }
+    .ca-dock-row.flash-miss { background: var(--error-wash); }
 
     .ca-breakdown {
       text-align: center; padding: 14px 16px; border-radius: var(--radius-control);
@@ -170,7 +194,7 @@
       color: var(--muted); border-bottom: 1px solid var(--border);
     }
     .ca-history-header, .ca-history-row { grid-template-columns: 32px 52px 1fr 52px 40px 40px 56px; min-width: 360px; }
-    .ca-history-list { max-height: 220px; overflow-y: auto; min-width: 360px; }
+    .ca-history-list { min-width: 360px; }
     .ca-history-row {
       display: grid; padding: 4px 0; font-size: 0.8125rem; font-family: var(--font-mono); font-variant-numeric: tabular-nums;
       border-bottom: 1px solid var(--border-soft);
@@ -250,7 +274,6 @@
     .ca-stats-strip .ca-stat-rate { margin-left: auto; }
     .ca-stats-strip .ca-stat-rate .ca-stat-value { font-size: 1.125rem; }
     .ca-side { margin-bottom: 0; }
-    .ca-access-row.has-queue .ca-next-btn { order: -1; }
     @media (max-width: 960px) {
       /* One column: workbench, then the cache contents, then the pattern list. */
       .ca-page .tool-controls { display: contents; }
@@ -328,7 +351,8 @@
       <div class="how-to-body">
         <p>Access memory addresses and watch how a CPU cache maps, stores and evicts data. Step through preset access patterns to see spatial locality, temporal locality, thrashing and conflict misses across direct-mapped, set-associative and fully associative configurations with LRU, FIFO and random replacement.</p>
         <p><strong>Configure</strong> the cache with the selectors in the panel below. Block size sets how many consecutive bytes are fetched together (spatial locality). Cache lines sets the total capacity. Associativity sets how many ways each set has: more ways means fewer conflict misses but more hardware. The replacement policy (LRU, FIFO or random) decides which line is evicted when a set is full.</p>
-        <p><strong>Access addresses</strong> by typing a whole number from 0 to 255 (decimal, or hex and binary with a 0x or 0b prefix) and choosing Access address, or load a pattern and step through it with Next access or the <strong>space bar</strong>.</p>
+        <p><strong>Access addresses</strong> by typing a whole number from 0 to 255 (decimal, or hex and binary with a 0x or 0b prefix) and choosing Access address, or load a pattern and step through it with the player under the queue. The <strong>space bar</strong> steps forward anywhere outside a text field; with the player focused it plays and pauses, and the arrow keys step both ways. Typing an address of your own ends the pattern.</p>
+        <p><strong>Call each access</strong> before it runs: choose Hit or Miss (or press H or M). Before the first access you can also guess the pattern's hit rate. The calls keep a running score and streak.</p>
         <p><strong>Watch the breakdown</strong> under the address field. It shows how each address splits into <span class="ca-key-tag">tag</span>, <span class="ca-key-index">index</span> and <span class="ca-key-offset">offset</span> bits, which decides where the data maps in the cache.</p>
         <p><strong>Try different configurations</strong> with the same pattern. Load Thrashing in direct-mapped mode, then switch to 2-way and reload to see associativity remove the conflict misses.</p>
         <details class="ca-inner-details">
@@ -418,7 +442,6 @@
         </div>
         <div class="ca-access-btns">
           <button class="btn-go ca-access-btn" onclick="doAccess()">Access address</button>
-          <button class="btn-go ca-next-btn" id="ca-next-btn" onclick="stepQueue()">Next access <span class="ca-kbd">space</span></button>
           <button class="btn-t ca-reset-btn" onclick="resetCache()">Reset cache</button>
         </div>
       </div>
@@ -431,6 +454,9 @@
       <div class="ca-queue">
         <span class="lbl">Access queue</span>
         <div class="ca-queue-chips" id="ca-queue"></div>
+        <div class="ca-player" id="ca-player" hidden></div>
+        <label class="ca-call-toggle" data-new-until="2027-01-31"><input type="checkbox" id="ca-call-toggle" checked> Call hit or miss before each access</label>
+        <div class="ca-call" id="ca-call" hidden aria-live="polite"></div>
       </div>
     </div>
 
@@ -567,6 +593,12 @@ let completionTimeout = null;
 let comparisonRows = [];
 let lastPresetName = '';
 let lastPresetKey = '';
+// Random replacement draws from rand(); a pattern replays with a seeded generator so
+// stepping back and forward gives the same evictions
+let rand = Math.random;
+let pattern = null;   // { seed, revealed, done, rateGuess }
+let player = null;
+let dock = null;
 
 // ── Derived values ──
 function recalc() {
@@ -628,8 +660,7 @@ function resetCache() {
   document.getElementById('ca-narration').className = 'ca-narration';
   document.getElementById('ca-breakdown').innerHTML =
     'Enter an address (0\u2013255) to see its tag, set index and offset bits';
-  document.getElementById('ca-next-btn').classList.remove('visible');
-  document.getElementById('ca-access-row').classList.remove('has-queue');
+  endPattern();
   renderCache();
   renderHistory();
   renderStats();
@@ -716,7 +747,7 @@ function accessAddress(addr) {
       if (set[w].placedAt < earliest) { earliest = set[w].placedAt; victimWay = w; }
     }
   } else {
-    victimWay = Math.floor(Math.random() * associativity);
+    victimWay = Math.floor(rand() * associativity);
   }
   var evictedTag = set[victimWay].tag;
   set[victimWay].tag = d.tag;
@@ -872,6 +903,14 @@ function doAccess() {
       : '"' + raw + '" is not an address. Enter a whole number from 0 to 255: decimal, 0x hex or 0b binary.');
     return;
   }
+  if (pattern) {
+    // The cache keeps its current state; the pattern's queue is dropped
+    endPattern();
+    accessQueue = []; queuePos = 0; queueResults = []; briefing = []; briefingIndex = 0;
+    lastPresetKey = ''; lastPresetName = '';
+    renderQueue();
+    showToast('Pattern ended. Load it again to replay it.');
+  }
   var d = decompose(addr);
   renderBreakdown(d);
   var result = accessAddress(addr);
@@ -879,54 +918,213 @@ function doAccess() {
   renderCache(result.index, result.way, result.hit);
   renderHistory();
   renderStats();
+  if (dock) dock.refresh();
   if (flashTimeout) clearTimeout(flashTimeout);
   flashTimeout = setTimeout(function() { renderCache(); }, 600);
   input.value = '';
   input.focus();
 }
 
-function stepQueue() {
-  // Handle briefing first
-  if (briefingIndex < briefing.length) {
-    var el = document.getElementById('ca-narration');
+// ── Pattern player ──
+// Position p < B shows briefing p; position B + k shows the cache after access k + 1.
+// Every move replays the pattern from an empty cache, so stepping back is exact.
+function mulberry32(a) {
+  return function () {
+    a |= 0; a = a + 0x6D2B79F5 | 0;
+    var t = Math.imul(a ^ a >>> 15, 1 | a);
+    t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t;
+    return ((t ^ t >>> 14) >>> 0) / 4294967296;
+  };
+}
+
+function patternCount() { return briefing.length + accessQueue.length; }
+
+function showPatternPos(p) {
+  if (!pattern) return;
+  var B = briefing.length, N = accessQueue.length;
+  initCache();
+  accessHistory = [];
+  stats = { hits: 0, misses: 0 };
+  globalTimer = 0;
+  queueResults = [];
+  rand = mulberry32(pattern.seed);
+  var k = Math.max(0, Math.min(N, p - B + 1));
+  var last = null;
+  for (var i = 0; i < k; i++) { last = accessAddress(accessQueue[i]); queueResults.push(last); }
+  rand = Math.random;
+  queuePos = k;
+  briefingIndex = p < B ? p + 1 : B;
+
+  var el = document.getElementById('ca-narration');
+  if (flashTimeout) { clearTimeout(flashTimeout); flashTimeout = null; }
+  if (!last) {
     el.className = 'ca-narration ca-info';
-    el.textContent = briefing[briefingIndex];
-    briefingIndex++;
-    if (briefingIndex >= briefing.length) renderQueue();
-    return;
+    el.textContent = briefing[p];
+    document.getElementById('ca-breakdown').innerHTML = 'Step forward to run the pattern';
+    renderCache();
+  } else {
+    renderBreakdown(decompose(last.addr));
+    renderNarration(last);
+    renderCache(last.index, last.way, last.hit);
+    flashTimeout = setTimeout(function () { renderCache(); }, 600);
   }
-
-  if (queuePos >= accessQueue.length) return;
-
-  var addr = accessQueue[queuePos];
-  var d = decompose(addr);
-  renderBreakdown(d);
-  var result = accessAddress(addr);
-  renderNarration(result);
-  renderCache(result.index, result.way, result.hit);
   renderHistory();
   renderStats();
-  queueResults.push(result);
-  queuePos++;
   renderQueue();
 
-  if (flashTimeout) clearTimeout(flashTimeout);
-  flashTimeout = setTimeout(function() { renderCache(); }, 600);
-
-  if (queuePos >= accessQueue.length) {
-    var finalHits = stats.hits, finalMisses = stats.misses, finalPreset = lastPresetName;
-    completionTimeout = setTimeout(function() {
-      completionTimeout = null;
-      var total = finalHits + finalMisses;
-      var rate = total > 0 ? (finalHits / total * 100).toFixed(1) : '0.0';
-      var el = document.getElementById('ca-narration');
-      el.className = 'ca-narration ca-info';
-      el.textContent = 'Pattern complete: ' + finalHits + ' hits, ' + finalMisses + ' misses (' + rate + '% hit rate)';
-      document.getElementById('ca-next-btn').classList.remove('visible');
-  document.getElementById('ca-access-row').classList.remove('has-queue');
-      if (finalPreset) addComparisonRow(finalPreset, finalHits, finalMisses);
-    }, 700);
+  if (k > pattern.revealed) pattern.revealed = k;
+  if (k === N && !pattern.done) {
+    pattern.done = true;
+    if (lastPresetName) addComparisonRow(lastPresetName, stats.hits, stats.misses);
   }
+  renderCallPanel();
+  if (dock) dock.refresh();
+}
+
+function patternLabel(p) {
+  var B = briefing.length, N = accessQueue.length;
+  if (p < B) return 'Briefing ' + (p + 1) + ' of ' + B;
+  var k = p - B + 1, r = queueResults[k - 1];
+  var text = 'Access ' + k + ' of ' + N + ': address ' + r.addr + ', ' + (r.hit ? 'hit' : 'miss');
+  if (k === N) {
+    var total = stats.hits + stats.misses;
+    text += '. Pattern complete: ' + stats.hits + ' hits, ' + stats.misses + ' misses (' + (stats.hits / total * 100).toFixed(1) + '% hit rate)';
+  }
+  return text;
+}
+
+function startPattern() {
+  pattern = { seed: (Math.random() * 4294967296) >>> 0, revealed: 0, done: false, rateGuess: null, calls: {}, right: 0, called: 0, streak: 0, last: null };
+  var wrap = document.getElementById('ca-player');
+  wrap.hidden = false;
+  if (!player) {
+    player = p14mPlayer({
+      mount: wrap, name: 'Access pattern', count: patternCount(), index: 0,
+      render: showPatternPos, label: patternLabel, baseMs: 900,
+      wait: function (p) { return p < briefing.length ? 4 : 1; }
+    });
+  } else {
+    player.reset(patternCount(), 0);
+  }
+  renderCallPanel();
+}
+
+// A manual access or a reset ends the pattern: its timeline no longer describes the cache
+function endPattern() {
+  pattern = null;
+  if (player) player.pause();
+  document.getElementById('ca-player').hidden = true;
+  renderCallPanel();
+}
+
+// ── Calls: hit or miss before each access, and a hit-rate guess ──
+var CALL_BEST_KEY = 'p14m.cache.callBest';
+function callBest() { try { return parseInt(localStorage.getItem(CALL_BEST_KEY), 10) || 0; } catch (e) { return 0; } }
+
+function callsOn() { return document.getElementById('ca-call-toggle').checked; }
+
+// The access a call would be about: the next one, only if it has never been shown
+function callableAccess() {
+  if (!pattern || !player) return -1;
+  var k = queuePos;
+  if (k >= accessQueue.length || k !== pattern.revealed) return -1;
+  return k;
+}
+
+function renderCallPanel() {
+  var panel = document.getElementById('ca-call');
+  if (!pattern || !callsOn()) { panel.hidden = true; return; }
+  var html = '';
+  var N = accessQueue.length;
+  // Hit-rate guess: offered before the first access
+  if (pattern.rateGuess === null && pattern.revealed === 0) {
+    html += '<div class="ca-call-guess"><label class="lbl" for="ca-rate-guess" style="margin:0">Your hit-rate guess for this pattern, %</label>' +
+      '<input id="ca-rate-guess" inputmode="numeric" autocomplete="off" spellcheck="false">' +
+      '<button class="btn-t" type="button" id="ca-rate-lock">Lock in</button></div>';
+  } else if (pattern.rateGuess !== null && !pattern.done) {
+    html += '<p class="ca-call-note">Your hit-rate guess: ' + pattern.rateGuess + '%</p>';
+  }
+  if (pattern.last) {
+    var L = pattern.last;
+    html += '<p class="ca-call-verdict ' + (L.right ? 'right' : 'wrong') + '">Access ' + (L.k + 1) + ': you said ' + L.said + ', it ' +
+      (L.actual === 'hit' ? 'hit' : 'missed') + '.' + (L.right ? ' Right.' : '') + '</p>';
+  }
+  var k = callableAccess();
+  if (k >= 0) {
+    html += '<p class="ca-call-q">Next: address <span class="t-data">' + accessQueue[k] + '</span>. Hit or miss?</p>' +
+      '<div class="ca-call-btns"><button class="btn-t" type="button" data-call="hit" aria-keyshortcuts="h" title="Hit (H)">Hit</button>' +
+      '<button class="btn-t" type="button" data-call="miss" aria-keyshortcuts="m" title="Miss (M)">Miss</button></div>';
+  } else if (pattern.revealed < N && !pattern.done) {
+    html += '<p class="ca-call-note">Step to the newest access to keep calling.</p>';
+  }
+  if (pattern.done) {
+    var total = stats.hits + stats.misses;
+    var rate = stats.hits / total * 100;
+    if (pattern.rateGuess !== null) {
+      var off = Math.abs(rate - pattern.rateGuess);
+      html += '<p class="ca-call-verdict ' + (off <= 10 ? 'right' : 'wrong') + '">Hit rate ' + rate.toFixed(1) + '%; you guessed ' + pattern.rateGuess + '%, ' +
+        (off < 0.05 ? 'spot on.' : off.toFixed(1) + ' points off.') + '</p>';
+    }
+    // Calling every access of a full pattern right
+    if (pattern.called === N && pattern.right === N && N >= 8) {
+      html += '<p class="ca-call-note">You called all ' + N + ' accesses. The cache has no secrets from you.</p>';
+    }
+  }
+  if (pattern.called > 0) {
+    html += '<p class="ca-call-score"><span>Calls right <b>' + pattern.right + '</b> of <b>' + pattern.called + '</b></span>' +
+      '<span>Streak <b>' + pattern.streak + '</b></span><span>Best streak <b>' + callBest() + '</b></span></p>';
+  }
+  panel.innerHTML = html;
+  panel.hidden = html === '';
+  var lock = document.getElementById('ca-rate-lock');
+  if (lock) {
+    var inp = document.getElementById('ca-rate-guess');
+    var go = function () {
+      var v = inp.value.trim().replace(/%$/, '');
+      if (!/^\d{1,3}(\.\d)?$/.test(v) || parseFloat(v) > 100) { showToast('Enter a hit rate from 0 to 100.'); return; }
+      pattern.rateGuess = parseFloat(v);
+      renderCallPanel();
+    };
+    lock.addEventListener('click', go);
+    inp.addEventListener('keydown', function (e) { if (e.key === 'Enter') go(); });
+  }
+  panel.querySelectorAll('[data-call]').forEach(function (b) {
+    b.addEventListener('click', function () { makeCall(b.getAttribute('data-call')); });
+  });
+}
+
+function makeCall(said) {
+  var k = callableAccess();
+  if (k < 0) return;
+  // Reveal the access, then score the call against it
+  player.set(briefing.length + k);
+  var actual = queueResults[k].hit ? 'hit' : 'miss';
+  var right = actual === said;
+  pattern.called++;
+  if (right) { pattern.right++; pattern.streak++; } else pattern.streak = 0;
+  if (pattern.streak > callBest()) { try { localStorage.setItem(CALL_BEST_KEY, String(pattern.streak)); } catch (e) {} }
+  pattern.last = { k: k, said: said, actual: actual, right: right };
+  renderCallPanel();
+  var nb = document.querySelector('#ca-call [data-call="' + said + '"]');
+  if (nb) nb.focus();
+}
+
+// ── Docked cache state ──
+function renderDock(body) {
+  var total = stats.hits + stats.misses;
+  var html = '<p class="ca-dock-stats"><span>Accesses <b>' + total + '</b></span><span>Hits <b>' + stats.hits + '</b></span>' +
+    '<span>Hit rate <b>' + (total ? (stats.hits / total * 100).toFixed(1) + '%' : '—') + '</b></span></p>';
+  var last = accessHistory[accessHistory.length - 1];
+  html += '<div class="ca-dock-row head"><span>Set</span><span>Way</span><span>Tag</span></div>';
+  for (var s2 = 0; s2 < numSets; s2++) {
+    for (var w = 0; w < associativity; w++) {
+      var e = cache[s2][w];
+      var fl = last && last.index === s2 && last.way === w ? (last.hit ? ' flash-hit' : ' flash-miss') : '';
+      html += '<div class="ca-dock-row' + fl + '"><span>' + (w === 0 ? s2 : '') + '</span><span>' + w + '</span><span class="ca-tag">' +
+        (e.valid ? toBin(e.tag, tagBits) : '—') + '</span></div>';
+    }
+  }
+  body.innerHTML = html;
 }
 
 // ── Hints (per-preset, reflect current config) ──
@@ -1150,23 +1348,11 @@ function loadPreset(name) {
   briefing = preset.briefing.slice();
   briefingIndex = 0;
 
-  // Show first briefing
-  var el = document.getElementById('ca-narration');
-  el.className = 'ca-narration ca-info';
-  el.textContent = briefing[0];
-  briefingIndex = 1;
-
   lastPresetName = preset.name;
   lastPresetKey = name;
-  document.getElementById('ca-next-btn').classList.add('visible');
-  document.getElementById('ca-access-row').classList.add('has-queue');
-  document.getElementById('ca-breakdown').innerHTML =
-    'Choose Next access to step through the pattern';
 
-  renderCache();
-  renderHistory();
-  renderStats();
-  renderQueue();
+  // The player shows the first briefing and draws the cache
+  startPattern();
   showToast('Pattern: ' + preset.name);
 }
 
@@ -1221,17 +1407,28 @@ function clearComparison() {
 }
 
 // ── Keyboard ──
+// Space steps the pattern forward from anywhere outside a text field (inside the player it
+// plays and pauses); H and M call the next access.
+var spaceStepped = false;
 document.addEventListener('keydown', function(e) {
-  if (e.code === 'Space' && document.activeElement.tagName !== 'INPUT' &&
-      document.activeElement.tagName !== 'SELECT') {
-    if (accessQueue.length > 0 && (briefingIndex <= briefing.length && queuePos < accessQueue.length || briefingIndex < briefing.length)) {
-      e.preventDefault();
-      stepQueue();
-    }
+  var a = document.activeElement;
+  var typing = a && (a.tagName === 'INPUT' && a.type !== 'checkbox' || a.tagName === 'SELECT' || a.tagName === 'TEXTAREA');
+  var inPlayer = a && a.closest && a.closest('.player');
+  if (e.code === 'Space' && !typing && !inPlayer && pattern && player && player.index < player.count - 1) {
+    e.preventDefault();
+    spaceStepped = true;
+    if (!e.repeat) player.step(1);
   }
-  if (e.key === 'Enter' && document.activeElement.id === 'ca-addr') {
+  if (!typing && !e.altKey && !e.ctrlKey && !e.metaKey && (e.key === 'h' || e.key === 'm') && callsOn() && callableAccess() >= 0) {
+    e.preventDefault();
+    makeCall(e.key === 'h' ? 'hit' : 'miss');
+  }
+  if (e.key === 'Enter' && a && a.id === 'ca-addr') {
     doAccess();
   }
+});
+document.addEventListener('keyup', function (e) {
+  if (e.code === 'Space' && spaceStepped) { e.preventDefault(); spaceStepped = false; }
 });
 
 // ── Toast ──
@@ -1259,6 +1456,17 @@ renderCache();
 renderHistory();
 renderStats();
 renderQueue();
+(function () {
+  var t = document.getElementById('ca-call-toggle');
+  try { t.checked = localStorage.getItem('p14m.cache.callOff') !== '1'; } catch (e) {}
+  t.addEventListener('change', function () {
+    try { localStorage.setItem('p14m.cache.callOff', t.checked ? '0' : '1'); } catch (e) {}
+    renderCallPanel();
+  });
+})();
+document.addEventListener('DOMContentLoaded', function () {
+  dock = p14mDock({ source: document.querySelector('.ca-cache-panel'), within: document.querySelector('.ca-history-panel'), label: 'Cache', render: renderDock });
+});
 </script>
 </body>
 </html>
