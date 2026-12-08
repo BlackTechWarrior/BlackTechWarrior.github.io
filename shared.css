@@ -1788,3 +1788,9 @@ body.nav-open .masthead::after { opacity: 0; }
 
 /* The open menu takes focus itself after a tap; it needs no ring */
 .blind:focus, .app-nav:focus { outline: none; }
+
+/* Phone tool menu: tool names in the serif, like the home menu; labels and controls stay sans */
+@media (max-width: 1023px) {
+  .app-nav > nav .nav-item { font-family: var(--font-serif); font-size: 1.25rem; font-weight: 500; min-height: 44px; letter-spacing: -0.005em; }
+  .app-nav > nav .nav-item[aria-current="page"] { font-weight: 600; }
+}
