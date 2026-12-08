@@ -1901,3 +1901,8 @@ body[data-quiz="build"] .tool-layout:has(> .tool-controls[data-quiz-hide~="build
 .app-nav .nav-foot > a.nav-item[aria-current="page"] { background: none; color: var(--accent-ink); font-weight: 600; }
 @media (hover: hover) { .app-nav .nav-foot > a.nav-item:hover { background: none; color: var(--accent-ink); } }
 @media (hover: hover) { .site-switch:hover { background: none; color: var(--ink); } }
+
+/* Sliders on touch screens: a taller hit area (the track stays 8px) and horizontal drags go to the slider */
+@media (pointer: coarse) {
+  input[type="range"] { height: 44px; touch-action: pan-y; }
+}

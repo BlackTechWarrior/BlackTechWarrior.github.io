@@ -18,8 +18,9 @@
       padding: var(--s-6); text-align: center; box-sizing: border-box;
     }
     .lost-head { display: flex; align-items: center; justify-content: center; gap: var(--s-3); margin: 0 0 var(--s-4); }
-    .lost-icon { width: 88px; height: 88px; flex: none; color: var(--ink); animation: drift 4s ease-in-out infinite; }
-    .lost-icon .loose { transform-origin: 104px 70px; animation: dangle 4s ease-in-out infinite; }
+    .lost-icon { width: 88px; height: 88px; flex: none; color: var(--ink); animation: drift 4s ease-in-out 3; }
+    .lost-icon .loose { transform-origin: 104px 70px; animation: dangle 4s ease-in-out 3; }
+    /* three slow cycles (12 seconds), then it rests */
     @keyframes drift { 0%, 100% { transform: translateY(-6px) rotate(-3deg); } 50% { transform: translateY(6px) rotate(3deg); } }
     @keyframes dangle { 0%, 100% { transform: rotate(18deg); } 50% { transform: rotate(32deg); } }
     @media (prefers-reduced-motion: reduce) { .lost-icon, .lost-icon .loose { animation: none; } .lost-icon .loose { transform: rotate(24deg); } }
