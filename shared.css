@@ -851,24 +851,22 @@ select.inp, .select {
   font-size: 0.875rem;
   color: var(--ink-2);
 }
-.feedback-btns { display: flex; gap: var(--s-2); align-items: center; }
+.feedback-q { color: var(--ink-2); font-size: 0.9375rem; }
+.feedback-btns { display: flex; gap: 2px; align-items: center; }
 .feedback-btn {
-  display: inline-flex;
-  align-items: center;
-  gap: 6px;
-  background: transparent;
-  border: 1px solid var(--border);
-  border-radius: 999px;
-  padding: 5px 14px;
-  font-family: var(--font-sans);
-  font-size: 0.8125rem;
-  font-weight: 500;
-  color: var(--ink-2);
-  transition: border-color var(--dur-quick) var(--ease-out), color var(--dur-quick) var(--ease-out), background var(--dur-quick) var(--ease-out);
+  display: inline-grid; place-items: center;
+  width: 40px; height: 40px; padding: 0;
+  background: transparent; border: 0; border-radius: 999px;
+  color: var(--ink-2); cursor: pointer;
+  transition: color var(--dur-quick) var(--ease-out), background var(--dur-quick) var(--ease-out);
 }
-.feedback-btn:hover { border-color: var(--border-strong); color: var(--ink); }
-.feedback-btn.voted { background: var(--ink); color: var(--bg); border-color: var(--ink); cursor: default; }
-.feedback-thanks { font-size: 0.8125rem; color: var(--success); }
+.feedback-btn svg { width: 20px; height: 20px; }
+@media (hover: hover) { .feedback-btn:not(:disabled):not([data-picked]):hover { background: var(--hover); color: var(--ink); } }
+.feedback-btn[data-picked] { color: var(--ink); cursor: default; }
+.feedback-btn:disabled:not([data-picked]) { opacity: .35; cursor: default; }
+.feedback-thanks { font-size: 0.875rem; color: var(--ink-2); }
+.feedback-thanks:empty { display: none; }
+.feedback-thanks a { color: var(--ink); }
 
 /* ── Site footer ─────────────────────────────────────────────── */
 .site-footer {
