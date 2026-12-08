@@ -8,23 +8,16 @@
 
 /* ── Front page ──────────────────────────────────────────────── */
 /* The bio is the hero: one paragraph in the reading face */
-/* The bio stays the largest text on the page: even at its smallest (85%, Longest) it is above the
-   section headings, which are set from the same size */
-.home { --intro-size: clamp(1.375rem, 1.15rem + 0.9vw, 1.75rem); }
-.home h2 { font-size: calc(var(--intro-size) * 0.82); }
 .intro-bio {
   font-family: var(--font-serif);
-  /* Longer settings set it smaller, smoothly as the slider moves: --bio-shrink runs 0 (Medium and shorter) to 1 (Longest) */
-  font-size: calc(var(--intro-size) * (1 - 0.15 * var(--bio-shrink, 0)));
+  font-size: clamp(1.375rem, 1.15rem + 0.9vw, 1.75rem);
   line-height: 1.42;
-  transition: font-size var(--dur-quick, 160ms) ease-out;
   letter-spacing: -0.005em;
   color: var(--ink);
   max-width: 34em;
   margin: 0;
   text-wrap: pretty;
 }
-@media (prefers-reduced-motion: reduce) { .intro-bio { transition: none; } }
 .intro-bio a { color: inherit; text-decoration-color: var(--accent-ink); text-decoration-thickness: 1px; text-underline-offset: 0.18em; }
 .intro-bio a:hover { color: var(--accent-ink); }
 
