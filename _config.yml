@@ -1,0 +1,6 @@
+# GitHub Pages: files kept in the repo for building the site, but not published on p14m.com
+exclude:
+  - DESIGN.md
+  - FUTURE.md
+  - og-template.html
+  - scripts/
