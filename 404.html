@@ -4,61 +4,53 @@
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
   <title>Page not found: p14m</title>
-  <meta name="author" content="Peter Moses">
   <meta name="robots" content="noindex">
   <meta name="theme-color" media="(prefers-color-scheme: light)" content="#F5F0E6">
   <meta name="theme-color" media="(prefers-color-scheme: dark)" content="#15130F">
   <link rel="icon" href="/favicon.svg" type="image/svg+xml">
   <link rel="icon" type="image/png" sizes="48x48" href="/favicon-48.png">
-  <link rel="apple-touch-icon" href="/favicon-48.png">
   <link rel="preload" href="/fonts/newsreader-latin.woff2" as="font" type="font/woff2" crossorigin>
-  <link rel="preload" href="/fonts/mona-sans-latin.woff2" as="font" type="font/woff2" crossorigin>
   <link rel="stylesheet" href="/shared.css">
-  <link rel="stylesheet" href="/styles.css">
-  <script src="/lib/site.js" defer></script>
   <style>
-    .lost { padding-top: var(--s-7); }
-    .lost h1 { font-family: var(--font-serif); font-size: clamp(3.5rem, 12vw, 6rem); font-weight: 500; line-height: 1; letter-spacing: -0.02em; margin: 0 0 var(--s-5); }
-    .lost p { font-size: 1.125rem; color: var(--ink-2); margin: 0 0 var(--s-5); max-width: 36ch; }
-    .lost code { font-family: var(--font-mono); font-size: 0.9em; color: var(--ink); }
+    body.lost-page {
+      min-height: 100vh; min-height: 100dvh; margin: 0;
+      display: flex; flex-direction: column; align-items: center; justify-content: center;
+      padding: var(--s-6); text-align: center; box-sizing: border-box;
+    }
+    .lost-icon { width: 112px; height: 112px; color: var(--ink); animation: drift 4s ease-in-out infinite; }
+    .lost-icon .loose { transform-origin: 104px 70px; animation: dangle 4s ease-in-out infinite; }
+    @keyframes drift { 0%, 100% { transform: translateY(-6px) rotate(-3deg); } 50% { transform: translateY(6px) rotate(3deg); } }
+    @keyframes dangle { 0%, 100% { transform: rotate(18deg); } 50% { transform: rotate(32deg); } }
+    @media (prefers-reduced-motion: reduce) { .lost-icon, .lost-icon .loose { animation: none; } .lost-icon .loose { transform: rotate(24deg); } }
+    .lost-page h1 {
+      font-family: var(--font-serif); font-weight: 500; font-size: clamp(3.5rem, 14vw, 5rem);
+      line-height: 1; letter-spacing: -0.02em; margin: var(--s-5) 0 var(--s-3); color: var(--ink);
+    }
+    .lost-page p { margin: 0; font-size: 1.0625rem; color: var(--ink-2); max-width: 30ch; }
+    .lost-page .btn-t { margin-top: var(--s-6); }
   </style>
-  <!-- Google Analytics -->
-  <script async src="https://www.googletagmanager.com/gtag/js?id=G-JTNTDY1XRQ"></script>
-  <script>window.dataLayer=window.dataLayer||[];function gtag(){dataLayer.push(arguments);}gtag('js',new Date());gtag('config','G-JTNTDY1XRQ');</script>
 </head>
-<body class="room">
+<body class="lost-page">
 <script>
-(function() {
-  var saved = localStorage.getItem('theme');
-  if (saved === 'dark' || (saved !== 'light' && window.matchMedia('(prefers-color-scheme: dark)').matches)) {
-    document.body.classList.add('dark');
-  }
+(function () {
+  var saved = null;
+  try { saved = localStorage.getItem('theme'); } catch (e) {}
+  if (saved === 'dark' || (saved !== 'light' && matchMedia('(prefers-color-scheme: dark)').matches)) document.body.classList.add('dark');
 })();
 </script>
-<a class="skip-link" href="#main">Skip to content</a>
-<header class="masthead">
-  <div class="masthead-bar">
-    <a class="mark" href="/" aria-label="Peter Moses, home"><span aria-hidden="true">P</span><span class="mark-rest" aria-hidden="true">eter&nbsp;</span><span aria-hidden="true">M</span><span class="mark-rest" aria-hidden="true">oses</span><span class="wordmark-bit" aria-hidden="true"></span></a>
-    <button class="menu-btn" type="button" aria-controls="siteMenu" aria-expanded="false" aria-label="Menu"><svg viewBox="0 0 256 256" aria-hidden="true"><path d="M40 128h176M40 64h176M40 192h176" fill="none" stroke="currentColor" stroke-linecap="round" stroke-width="16"/></svg></button>
-  </div>
-</header>
-<main id="main" class="room-col lost">
+  <!-- A chip with one pin snapped loose -->
+  <svg class="lost-icon" viewBox="0 0 128 128" aria-hidden="true">
+    <g fill="none" stroke="currentColor" stroke-width="6" stroke-linecap="round" stroke-linejoin="round">
+      <rect x="32" y="28" width="64" height="72" rx="8"/>
+      <path d="M56 28a8 8 0 0 0 16 0"/>
+      <path d="M32 46H16M32 64H16M32 82H16"/>
+      <path d="M96 46h16M96 82h16"/>
+      <path class="loose" d="M104 70h12"/>
+    </g>
+    <circle cx="48" cy="44" r="4" fill="var(--accent)"/>
+  </svg>
   <h1>404</h1>
-  <p>Page fault: this address was never mapped to anything. (That&rsquo;s <code>0x194</code>, if you think in hex.)</p>
-  <p><a href="/">Back to home</a></p>
-</main>
-<footer class="site-footer">
-  <div class="site-footer-line">
-    <span>&copy; 2026 Peter Moses</span>
-    <ul class="site-footer-meta">
-      <li><a href="/tools/">All tools</a></li>
-      <li><a href="/learn/">Learn</a></li>
-      <li><a href="/resume/">Resume</a></li>
-      <li><a href="https://github.com/BlackTechWarrior" rel="me">GitHub</a></li>
-      <li><a href="https://linkedin.com/in/petamos" rel="me">LinkedIn</a></li>
-      <li><a href="https://forms.gle/o4SRUF6Td7EcbGat5" target="_blank" rel="noopener">Send feedback</a></li>
-    </ul>
-  </div>
-</footer>
+  <p>Page fault: this address was never mapped to anything.</p>
+  <a class="btn-t" href="/">Back to home</a>
 </body>
 </html>
