@@ -147,32 +147,57 @@ body.view-src .length { margin: 0 0 var(--s-5); }
 }
 
 @media print {
-  @page { size: letter; margin: 0.5in 0.6in; }
+  /* Classic one-page resume: centred capitalised name, ruled all-caps headings, title and date on one line.
+     scripts/build-resume-pdf.mjs prints this to peter_moses_resume.pdf, so the page and the PDF stay one source. */
+  @page { size: letter; margin: 0.35in 0.5in; }
   body.room, body.room.dark {
-    --bg: #FFFFFF; --surface: #FFFFFF; --well: #F2F2F2; --border: #BBBBBB; --border-soft: #DDDDDD;
-    --ink: #000000; --ink-2: #222222; --muted: #444444; --accent-ink: #000000;
-    background: #FFFFFF; color: #000000; padding: 0; font-size: 9.5pt; line-height: 1.35;
+    --bg: #FFFFFF; --surface: #FFFFFF; --well: #FFFFFF; --border: #000000; --border-soft: #FFFFFF;
+    --ink: #000000; --ink-2: #000000; --muted: #000000; --accent-ink: #000000;
+    background: #FFFFFF; color: #000000; padding: 0;
+    font-family: var(--font-sans); font-size: 9.1pt; line-height: 1.18; letter-spacing: -0.008em;
   }
-  .masthead, .site-footer, .skip-link, .cv-download { display: none !important; }
+  .masthead, .site-footer, .skip-link, .cv-download, .to-top { display: none !important; }
   .room main { padding-top: 0; }
-  .room-col { max-width: none; }
-  a { color: inherit; text-decoration: none; }
+  .room-col { max-width: none; padding: 0; }
+  a { color: #1F4E9C; text-decoration: underline; text-underline-offset: 1.5pt; }
   .print-only { display: list-item; }
   .screen-only { display: none !important; }
   .print-inline { display: inline; }
-  .cv-top { padding-bottom: 6pt; }
-  .cv-top h1 { font-size: 22pt; margin: 0 0 2pt; }
-  .cv-role { font-size: 11pt; margin: 0 0 4pt; }
-  .cv-contact { font-size: 9pt; gap: 0 14pt; }
-  .cv-section { margin-top: 10pt; }
-  .cv-section h2 { font-size: 13pt; margin: 0 0 4pt; }
-  .cv-entry { padding: 4pt 0; break-inside: avoid; }
-  .cv-head h3 { font-size: 10pt; }
-  .cv-date, .cv-head-2, .cv-note, .cv-dl dt, .cv-dl dd { font-size: 9pt; }
-  .cv-entry ul { margin-top: 2pt; max-width: none; }
-  .cv-entry li { margin-bottom: 1pt; }
-  .cv-dl { margin-top: 4pt; gap: 1pt 12pt; grid-template-columns: 11rem minmax(0, 1fr); }
   .room :not(pre) > code { background: none; padding: 0; }
+
+  /* Name and contact line */
+  .cv-top { display: block; padding: 0; border: 0; text-align: center; }
+  .cv-top h1 { font-family: var(--font-sans); font-size: 17pt; font-weight: 700; letter-spacing: 0.02em; text-transform: uppercase; margin: 0 0 1pt; line-height: 1.15; }
+  .cv-contact { display: block; font-size: 9pt; color: #000; }
+  .cv-contact li { display: inline; }
+  .cv-contact li + li::before { content: " \00B7  "; text-decoration: none; }
+  .cv-contact li:first-child + li::before { content: ""; }   /* the screen-only Email item is hidden in print */
+
+  /* Section headings */
+  .cv-section { margin-top: 4pt; }
+  .cv-section h2 { font-family: var(--font-sans); font-size: 10.5pt; font-weight: 700; letter-spacing: 0.02em; text-transform: uppercase;
+    margin: 0 0 2pt; padding-bottom: 0.5pt; border-bottom: 0.75pt solid #000; line-height: 1.2; }
+
+  /* Entries: title · detail · place on the left, date on the right, bullets under */
+  .cv-entry { display: flex; flex-wrap: wrap; align-items: baseline; padding: 0 0 2pt; border: 0; break-inside: avoid; }
+  .cv-head, .cv-head-2 { display: contents; }
+  .cv-entry, .cv-head, .cv-head-2, .cv-entry h3, .cv-sub, .cv-place, .cv-date, .cv-note, .cv-dl dt, .cv-dl dd, .cv-entry li { font-size: 9.1pt; }
+  .cv-head h3 { order: 1; flex: none; font-family: var(--font-sans); font-size: inherit; font-weight: 700; margin: 0; }
+  .cv-sub { order: 2; flex: 1 1 0; min-width: 0; font-size: inherit; }
+  .cv-place { order: 5; flex: 0 0 100%; font-size: inherit; }   /* its own line under the title */
+  .cv-sub::before { content: "\00A0\00B7\00A0"; }
+  .cv-date { order: 4; margin-left: auto; padding-left: 10pt; font-size: inherit; color: #000; white-space: nowrap; }
+  .cv-entry > ul, .cv-entry > .cv-dl, .cv-entry > .cv-note { order: 6; flex: 0 0 100%; }
+  .cv-entry ul { margin: 1pt 0 0; padding-left: 13pt; max-width: none; }
+  .cv-entry li { margin: 0 0 0.5pt; }
+  .cv-note { margin: 1pt 0 0; font-size: inherit; }
+
+  /* Label: list lines (coursework, skills) */
+  .cv-dl { display: block; margin: 1pt 0 0; }
+  .cv-dl dt { display: inline; font-weight: 700; font-size: inherit; }
+  .cv-dl dt::after { content: ": "; }
+  .cv-dl dd { display: inline; margin: 0; font-size: inherit; }
+  .cv-dl dd::after { content: "\A"; white-space: pre; }
 }
 
 /* Spacing and phone tuning */
