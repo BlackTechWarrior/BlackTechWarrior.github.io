@@ -397,19 +397,7 @@ body.reading .topic-section h2 { font-size: var(--fs-3xl); }
 .share-note { position: absolute; right: 0; top: 100%; white-space: nowrap; font-size: var(--fs-sm); color: var(--ink-2); }
 .share-note:empty { display: none; }
 
-/* Back to top */
-.to-top {
-  position: fixed; z-index: var(--z-sticky, 20);
-  right: max(16px, env(safe-area-inset-right)); bottom: calc(16px + env(safe-area-inset-bottom));
-  display: grid; place-items: center; width: 44px; height: 44px; padding: 0;
-  border: 1px solid var(--border); border-radius: 999px;
-  background: var(--surface); color: var(--ink); cursor: pointer;
-  box-shadow: 0 4px 16px rgba(0,0,0,.08);
-}
-.to-top[hidden] { display: none; }
-.to-top svg { width: 20px; height: 20px; }
-@media (hover: hover) { .to-top:hover { background: var(--hover); } }
-@media print { .to-top, .topic-btns { display: none; } }
+@media print { .topic-btns { display: none; } }
 
 /* Below 1024px the 56px top bar is sticky; the category strip sticks under it, not behind it */
 @media (max-width: 1023px) { .learn-cats { top: 56px; } }
