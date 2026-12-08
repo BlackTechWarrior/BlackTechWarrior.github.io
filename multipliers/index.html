@@ -212,7 +212,7 @@
           <li>The <strong>comparison table</strong> lists area in full-adder equivalents, delay in gate delays, and their product.</li>
           <li><strong>Booth radix-2</strong> recodes the multiplier into {&minus;1, 0, +1} digits, so a run of ones costs one subtract and one add. Partial products shown in red are subtracted. It handles signed operands directly.</li>
           <li><strong>Signed mode:</strong> shift-and-add subtracts the last row, because B's top bit weighs &minus;2<sup>n&minus;1</sup>. Array and Wallace use the modified Baugh-Wooley scheme: bits that involve exactly one sign bit are inverted (shown with a bar over them), and a row of 1s at columns n and 2n&minus;1 corrects the sum.</li>
-          <li><strong>Wallace tree</strong> finishes with a carry-propagate adder of your choice (ripple carry or carry lookahead).</li>
+          <li><strong>Wallace tree</strong> finishes with a carry lookahead adder, the usual textbook pairing. Switch the final adder to ripple carry to see why: the 2n-bit ripple undoes the gain from the tree.</li>
           <li>Choose <strong>Signed (two's complement)</strong> to read the operands and the 2n-bit result as signed integers.</li>
         </ul>
       </div>
@@ -258,7 +258,7 @@
               <input type="checkbox" checked data-arch="wallace"> Wallace tree
               <span class="wt-final" id="wtFinalWrap">
                 <label for="wtFinal" style="font-size:inherit;color:inherit;">final adder</label>
-                <select id="wtFinal" aria-label="Wallace tree final adder"><option value="rca">RCA</option><option value="cla">CLA</option></select>
+                <select id="wtFinal" aria-label="Wallace tree final adder"><option value="cla">CLA</option><option value="rca">RCA</option></select>
               </span>
             </label>
           </div>
@@ -429,7 +429,7 @@ const MULTIPLIERS = {
     area: (n, ft) => n * n,
     delay: (n, ft) => {
       const wl = wallaceLevels(n);
-      return 1 + 2 * wl + cpaDelay(ft || 'rca', 2 * n);
+      return 1 + 2 * wl + cpaDelay(ft || 'cla', 2 * n);
     },
     areaFormula: 'n\u00B2',
     delayFormula: '1+2L+CPA(2n)',
@@ -444,7 +444,7 @@ let state = {
   b: 0,
   signed: false,
   selected: ['saa', 'array', 'wallace'],
-  wtFinal: 'rca',
+  wtFinal: 'cla',
   simulations: {},
   animStep: -1,
   animPlaying: false,
