@@ -1674,8 +1674,12 @@ body.nav-open .blind { transform: none; visibility: visible; transition: transfo
 }
 @media (hover: hover) { .blind-links a:hover { color: var(--accent-ink); } }
 .blind-links a[aria-current="page"] { color: var(--accent-ink); }
-.blind-row { display: flex; flex-wrap: wrap; align-items: center; gap: var(--s-3); margin: var(--s-5) 0 var(--s-4); }
-.blind-social { list-style: none; margin: 0; padding: var(--s-4) 0 0; border-top: 1px solid var(--border-soft); display: flex; flex-wrap: wrap; gap: var(--s-2) var(--s-5); font-weight: 500; }
+/* The last row matches the tool menu's: page links on the left, theme switch on the right */
+.blind-row { display: flex; flex-wrap: wrap; align-items: center; gap: var(--s-3); margin: var(--s-4) 0 var(--s-3); }
+.blind-row .theme-switch { margin-left: auto; }
+.blind-social { list-style: none; margin: 0; padding: 0; display: flex; flex-wrap: wrap; gap: 0 var(--s-5); font-size: 15px; font-weight: 500; }
+.blind-social a { display: inline-flex; align-items: center; min-height: 40px; color: var(--ink-2); text-decoration: none; }
+@media (hover: hover) { .blind-social a:hover { color: var(--accent-ink); } }
 .blind-handle { display: grid; place-items: center; height: 28px; background: var(--surface); }
 .blind-handle::before { content: ""; width: 40px; height: 4px; border-radius: 2px; background: var(--border-strong); opacity: 0.6; }
 .app-nav > .blind-handle { display: none; }
