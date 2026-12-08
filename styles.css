@@ -63,8 +63,11 @@ body.view-src .length { margin: 0 0 var(--s-5); }
 .contact { display: grid; grid-template-columns: 60px minmax(0, 1fr); gap: var(--s-5); align-items: start; }
 .contact h2 { margin: 0 0 var(--s-3); }
 .contact-text { margin: 0 0 var(--s-3); color: var(--ink-2); max-width: 52ch; }
-.contact-line { display: flex; flex-wrap: wrap; align-items: center; gap: var(--s-2); margin: 0; }
-.contact-email { font-size: 1.125rem; font-weight: 500; }
+.contact-line { position: relative; display: flex; flex-wrap: wrap; align-items: center; gap: 0; margin: 0; }
+.contact-line .copy-btn { margin: -6px 0 -6px 2px; width: 32px; height: 32px; }
+.contact-line .copy-btn svg { width: 16px; height: 16px; }
+.contact-line .copy-note { margin-left: 6px; }
+.contact-email { font-size: inherit; font-weight: 500; }
 .copy-btn { display: inline-grid; place-items: center; width: 36px; height: 36px; padding: 0; border: 0; border-radius: 999px; background: transparent; color: var(--ink-2); cursor: pointer; transition: background var(--dur-quick) var(--ease-out), color var(--dur-quick) var(--ease-out); }
 @media (hover: hover) { .copy-btn:hover { background: var(--hover); color: var(--ink); } }
 .copy-btn svg { width: 18px; height: 18px; }
