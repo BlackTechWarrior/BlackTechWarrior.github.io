@@ -7,7 +7,8 @@
   <meta name="description" content="Compare ripple carry, carry lookahead, carry select and carry save adders on the same operands. Watch carries propagate and see area versus delay for each architecture.">
   <meta name="author" content="Peter Moses">
   <link rel="canonical" href="https://p14m.com/adders/">
-  <meta name="theme-color" content="#F4F5F7">
+  <meta name="theme-color" media="(prefers-color-scheme: light)" content="#F5F0E6">
+  <meta name="theme-color" media="(prefers-color-scheme: dark)" content="#15130F">
   <meta property="og:type" content="website">
   <meta property="og:site_name" content="p14m">
   <meta property="og:locale" content="en_US">
@@ -29,6 +30,7 @@
   <link rel="preload" href="/fonts/monaspace-neon-latin.woff2" as="font" type="font/woff2" crossorigin>
   <link rel="stylesheet" href="/shared.css">
   <script src="/lib/site.js" defer></script>
+  <script src="/lib/player.js" defer></script>
   <script type="application/ld+json">{"@context":"https://schema.org","@graph":[{"@type":"WebApplication","name":"Adder architecture visualizer","url":"https://p14m.com/adders/","description":"Compare ripple carry, carry lookahead, carry select and carry save adders on the same operands. Watch carries propagate and see area versus delay for each architecture.","applicationCategory":"EducationalApplication","operatingSystem":"Any","browserRequirements":"Requires JavaScript","isAccessibleForFree":true,"offers":{"@type":"Offer","price":"0","priceCurrency":"USD"},"author":{"@type":"Person","name":"Peter Moses","url":"https://p14m.com/"},"inLanguage":"en","image":"https://p14m.com/og/adders.png"},{"@type":"BreadcrumbList","itemListElement":[{"@type":"ListItem","position":1,"name":"p14m","item":"https://p14m.com/"},{"@type":"ListItem","position":2,"name":"Adder architecture visualizer","item":"https://p14m.com/adders/"}]}]}</script>
   <script src="/lib/feedback.js" defer></script>
   <!-- Google Analytics -->
@@ -76,12 +78,23 @@
       color: var(--ink);
     }
 
-    /* ── Playback ── */
-    .playback-row { display: flex; align-items: center; gap: var(--s-1); flex-wrap: wrap; }
-    .pb-btn { min-width: 36px; padding-left: 8px; padding-right: 8px; }
-    .pb-btn.active { background: var(--ink); color: var(--bg); border-color: var(--ink); }
-    .speed-label { font-size: 0.8125rem; color: var(--muted); margin-left: var(--s-2); }
-    .speed-slider { width: 80px; accent-color: var(--ink); }
+    /* ── Player and the race call ── */
+    .race-player { margin-bottom: var(--s-4); }
+    .call-panel .call-q { margin: 0 0 var(--s-2); }
+    .call-picks { display: flex; flex-wrap: wrap; gap: var(--s-2); margin-bottom: var(--s-4); }
+    .call-guess { display: flex; flex-wrap: wrap; align-items: center; gap: var(--s-2) var(--s-3); margin-bottom: var(--s-4); }
+    .call-guess .inp { width: 7.5rem; }
+    .call-panel .btn-row { margin-top: 0; }
+    .call-verdict { margin: 0 0 var(--s-2); color: var(--ink); }
+    .call-verdict.right { color: var(--success); }
+    .call-verdict.wrong { color: var(--error); }
+    .call-score { display: flex; flex-wrap: wrap; gap: var(--s-1) var(--s-5); font-size: 0.875rem; color: var(--muted); margin: 0; }
+    .call-score b { font-weight: 600; color: var(--ink); font-variant-numeric: tabular-nums; }
+    .call-toggle { margin-top: var(--s-2); font-size: 0.875rem; color: var(--ink-2); }
+    .chain-line { font-family: var(--font-sans); font-size: 0.875rem; color: var(--ink-2); margin: var(--s-3) 0 0; width: 100%; }
+    .chain-line .tag { margin-left: var(--s-2); }
+    .tag.chain-max { background: var(--d4-wash); color: var(--d4); }
+    .rollover { font-family: var(--font-sans); font-size: 0.875rem; color: var(--muted); margin: var(--s-2) 0 0; width: 100%; }
 
     /* ── Race lanes (one flat panel per architecture) ── */
     .race-container { display: flex; flex-direction: column; gap: var(--s-4); margin-bottom: var(--s-5); }
@@ -243,9 +256,10 @@
         <ul>
           <li>Enter two operands (A and B) in <strong>decimal, binary (<code>0b1010</code>), octal (<code>0o200</code>) or hex</strong> (<code>0xFF</code>). For carry save, a third operand C appears.</li>
           <li>Select <strong>bit width</strong> (4, 8, 16, or 32) and check which <strong>architectures</strong> to compare.</li>
-          <li>Click <strong>Compute sum</strong> to calculate the result, then use the playback controls to <strong>animate</strong> carry propagation.</li>
-          <li>The <strong>race view</strong> shows all selected architectures at once: watch CLA finish while RCA is still rippling.</li>
-          <li><strong>Step</strong> (&#9654;|) advances one gate delay at a time. The description below each diagram explains the current step.</li>
+          <li>Click <strong>Compute sum</strong> to calculate the result. The race plays one gate delay per tick; pause it, step back and forward, or drag the timeline. With the player focused, space plays and pauses and the arrow keys step.</li>
+          <li>The <strong>race view</strong> shows all selected architectures at once: watch CLA finish while RCA is still rippling. The description below each diagram explains the current step.</li>
+          <li><strong>Call the race</strong> before it runs: pick the adder you think finishes first and, if you like, its delay in gate delays. A right call scores a point and an exact delay two more.</li>
+          <li>The result shows the <strong>longest carry chain</strong> in your operands: how many bits one carry travels. Find operands that make it run the full width, the ripple carry worst case.</li>
           <li>The <strong>summary table</strong> compares area (gate count), delay (gate delays), and area&times;delay product for the current bit width.</li>
           <li><strong>Carry save</strong> reduces 3 operands to 2 in constant time, then uses a selectable final adder (RCA or CLA).</li>
           <li>Toggle <strong>Signed (two's complement)</strong> to interpret operands and results as signed integers. Enter negative values with a minus sign (e.g. <code>-5</code>). Overflow is flagged when the sign of the result is wrong (e.g. positive + positive = negative).</li>
@@ -302,15 +316,10 @@
         </label>
       </div>
 
+      <label class="call-toggle" data-new-until="2027-01-31"><input type="checkbox" id="callToggle" checked> Call the race before it runs</label>
+
       <div class="btn-row">
         <button class="btn-go" id="computeBtn">Compute sum</button>
-        <div class="playback-row" id="playbackControls" style="display:none;">
-          <button class="btn-t pb-btn" id="resetBtn" title="Reset" aria-label="Reset animation">&#8634;</button>
-          <button class="btn-t pb-btn" id="playBtn" title="Play" aria-label="Play animation">&#9654;</button>
-          <button class="btn-t pb-btn" id="stepBtn" title="Step forward" aria-label="Step forward one gate delay">&#9654;|</button>
-          <label class="speed-label" for="speedSlider">Speed</label>
-          <input type="range" class="speed-slider" id="speedSlider" min="1" max="5" value="2">
-        </div>
       </div>
 
       <div id="errorBox" class="err" style="display:none;"></div>
@@ -326,6 +335,8 @@
 
     <!-- Race View -->
     <div id="raceSection" style="display:none;">
+      <div id="callPanel" class="section call-panel" hidden></div>
+      <div id="racePlayer" class="race-player"></div>
       <div class="race-legend" aria-label="Diagram legend"><span><i class="lg-idle"></i>waiting</span><span><i class="lg-computing"></i>computing</span><span><i class="lg-resolved"></i>resolved</span><span><i class="lg-carry"></i>carry in flight</span></div>
       <div class="race-container" id="raceContainer"></div>
     </div>
@@ -463,11 +474,7 @@ let state = {
   signed: false,
   selected: ['rca', 'cla'],
   csvaFinal: 'rca',
-  // Animation
   simulations: {},   // { archKey: { steps: [...], result: ... } }
-  animStep: -1,
-  animPlaying: false,
-  animTimer: null,
   maxSteps: 0,
 };
 
@@ -1108,7 +1115,7 @@ function buildRaceLanes() {
     lane.innerHTML = `
       <div class="lane-header">
         <span class="lane-title">${info.name}${key === 'csva' ? ' + ' + ADDERS[state.csvaFinal].short : ''}</span>
-        <span class="lane-stats">Area ${areaVal} FA, delay ${delayVal} gate delays, ${sim.steps.length} steps</span>
+        <span class="lane-stats">Area ${areaVal} FA, delay <span class="lane-delay">${game.pending ? '?' : delayVal}</span> gate delays, ${sim.steps.length} steps</span>
       </div>
       <div class="adder-svg-wrap">${renderAdderSVG(key, n, sim)}</div>
       <div class="progress-bar"><div class="progress-fill" data-pf="${key}" style="width:0%"></div></div>
@@ -1200,51 +1207,37 @@ function updateSummaryTable() {
   }
 }
 
-/* ═══════════════════════ Animation Engine ═══════════════════════ */
+/* ═══════════════════════ Player ═══════════════════════ */
 
-function getSpeedMs() {
-  const v = parseInt(document.getElementById('speedSlider').value);
-  return [800, 500, 300, 150, 80][v - 1] || 300;
+// Position 0 is "Ready"; position p shows the adders after p - 1 gate delays
+let player = null;
+
+function laneName(key) {
+  return key === 'csva' ? ADDERS.csva.name + ' + ' + ADDERS[state.csvaFinal].short : ADDERS[key].name;
+}
+function laneDelay(key) {
+  const n = state.bitWidth;
+  return key === 'csva' ? ADDERS.csva.delay(n, state.csvaFinal) : ADDERS[key].delay(n);
 }
 
-function animPlay() {
-  if (state.animPlaying) return;
-  state.animPlaying = true;
-  document.getElementById('playBtn').classList.add('active');
-  document.getElementById('playBtn').innerHTML = '&#9646;&#9646;';
-  animTick();
+function playerLabel(p) {
+  if (p === 0) return 'Ready';
+  const t = p - 1;
+  const done = state.selected.filter(k => state.simulations[k] && laneDelay(k) <= t).map(laneName);
+  let text = `After ${t} gate delay${t === 1 ? '' : 's'}`;
+  if (done.length === state.selected.length && done.length > 1) text += ': all done';
+  else if (done.length) text += ': ' + done.join(', ') + ' done';
+  return text;
 }
 
-function animPause() {
-  state.animPlaying = false;
-  clearTimeout(state.animTimer);
-  document.getElementById('playBtn').classList.remove('active');
-  document.getElementById('playBtn').innerHTML = '&#9654;';
-}
-
-function animTick() {
-  if (!state.animPlaying) return;
-  if (state.animStep >= state.maxSteps) {
-    animPause();
-    return;
-  }
-  state.animStep++;
-  updateRaceStep(state.animStep);
-  state.animTimer = setTimeout(animTick, getSpeedMs());
-}
-
-function animStep() {
-  animPause();
-  if (state.animStep >= state.maxSteps) return;
-  state.animStep++;
-  updateRaceStep(state.animStep);
+function showPosition(p) {
+  if (p === 0) animReset();
+  else updateRaceStep(p - 1);
+  if (player && p === player.count - 1 && game.locked && !game.scored) scoreCall();
 }
 
 function animReset() {
-  animPause();
-  state.animStep = -1;
   updateRaceStep(-1);
-  // Reset all progress
   document.querySelectorAll('.progress-fill').forEach(pf => {
     pf.style.width = '0%';
     pf.classList.remove('done');
@@ -1258,9 +1251,170 @@ function animReset() {
   document.querySelectorAll('.mux-body').forEach(el => el.classList.remove('computing', 'resolved'));
 }
 
+function setupPlayer() {
+  const mount = document.getElementById('racePlayer');
+  if (!player) {
+    player = p14mPlayer({
+      mount, name: 'Race', count: state.maxSteps + 2, index: 0,
+      render: showPosition, label: playerLabel, baseMs: 500,
+    });
+  } else {
+    player.reset(state.maxSteps + 2, 0);
+  }
+}
+
+/* ═══════════════════════ Call the race ═══════════════════════ */
+
+// Before the race the reader picks the adder that finishes first and may guess its
+// delay. Delays come from the same formulas as the comparison table.
+const game = { on: true, pending: false, locked: false, scored: false, pick: null, guess: null };
+const SCORE_KEY = 'p14m.adders.call';
+
+function loadScore() {
+  try { return Object.assign({ score: 0, streak: 0, best: 0 }, JSON.parse(localStorage.getItem(SCORE_KEY)) || {}); }
+  catch (e) { return { score: 0, streak: 0, best: 0 }; }
+}
+function saveScore(sc) { try { localStorage.setItem(SCORE_KEY, JSON.stringify(sc)); } catch (e) {} }
+
+function raceWinners() {
+  const keys = state.selected.filter(k => state.simulations[k]);
+  const best = Math.min(...keys.map(laneDelay));
+  return { keys: keys.filter(k => laneDelay(k) === best), delay: best };
+}
+
+function scoreLine(sc) {
+  return `<p class="call-score"><span>Score <b>${sc.score}</b></span><span>Streak <b>${sc.streak}</b></span><span>Best streak <b>${sc.best}</b></span></p>`;
+}
+
+function renderCallPanel() {
+  const panel = document.getElementById('callPanel');
+  const keys = state.selected.filter(k => state.simulations[k]);
+  const multi = keys.length > 1;
+  const sc = loadScore();
+  if (game.pending) {
+    const picks = multi ? `<p class="lbl call-q" id="callQ">Which adder finishes first?</p>
+      <div class="call-picks" role="group" aria-labelledby="callQ">${keys.map(k =>
+        `<button class="btn-t" type="button" data-pick="${k}" aria-pressed="${game.pick === k}">${laneName(k)}</button>`).join('')}</div>` : '';
+    const who = multi ? 'Its delay' : `${laneName(keys[0])} delay`;
+    panel.innerHTML = `<div class="result-label">Call the race</div>
+      ${picks}
+      <div class="call-guess"><label class="lbl" for="callGuess" style="margin:0">${who}, in gate delays${multi ? ' (optional)' : ''}</label>
+      <input class="inp" id="callGuess" inputmode="numeric" autocomplete="off" spellcheck="false" placeholder="e.g. 12"></div>
+      <div class="btn-row"><button class="btn-go" type="button" id="callGo"${multi && !game.pick ? ' disabled' : ''}>Start the race</button>
+      <button class="btn-t" type="button" id="callSkip">Skip and show</button></div>
+      ${sc.score || sc.best ? scoreLine(sc) : ''}`;
+    panel.querySelectorAll('[data-pick]').forEach(b => b.addEventListener('click', () => {
+      game.pick = b.dataset.pick;
+      panel.querySelectorAll('[data-pick]').forEach(x => x.setAttribute('aria-pressed', x === b ? 'true' : 'false'));
+      document.getElementById('callGo').disabled = false;
+    }));
+    const g = document.getElementById('callGuess');
+    g.addEventListener('keydown', e => { if (e.key === 'Enter' && !document.getElementById('callGo').disabled) lockCall(); });
+    document.getElementById('callGo').addEventListener('click', lockCall);
+    document.getElementById('callSkip').addEventListener('click', () => { game.pending = false; revealRace(); panel.hidden = true; });
+    panel.hidden = false;
+  } else if (game.locked && !game.scored) {
+    const g = game.guess != null ? `, ${game.guess} gate delays` : '';
+    panel.innerHTML = `<div class="result-label">Call the race</div><p class="call-verdict">Your call: ${multi ? laneName(game.pick) : laneName(keys[0])}${g}. Run the race to the end to score it.</p>`;
+    panel.hidden = false;
+  }
+}
+
+function lockCall() {
+  const keys = state.selected.filter(k => state.simulations[k]);
+  if (keys.length === 1) game.pick = keys[0];
+  const raw = (document.getElementById('callGuess').value || '').trim();
+  if (raw !== '' && !/^\d{1,4}$/.test(raw)) {
+    showToast('Enter the delay as a whole number of gate delays, like 12, or leave it empty.');
+    return;
+  }
+  if (keys.length === 1 && raw === '') {
+    showToast('Enter a delay in gate delays to call it, or skip.');
+    return;
+  }
+  game.guess = raw === '' ? null : parseInt(raw, 10);
+  game.pending = false;
+  game.locked = true;
+  renderCallPanel();
+  document.getElementById('racePlayer').hidden = false;
+  player.set(0);
+  if (!p14mPlayer.reducedMotion) player.play();
+  else player.el.querySelector('[data-act="fwd"]').focus();
+}
+
+function scoreCall() {
+  game.scored = true;
+  const keys = state.selected.filter(k => state.simulations[k]);
+  const w = raceWinners();
+  const sc = loadScore();
+  let pts = 0;
+  const parts = [];
+  let right = true;
+  if (keys.length > 1) {
+    const names = w.keys.map(laneName);
+    const tie = w.keys.length > 1 ? `Tie: ${names.join(' and ')} at ${w.delay} gate delays.` : `${names[0]} finishes first at ${w.delay} gate delays.`;
+    if (w.keys.includes(game.pick)) { pts += 1; parts.push('Right. ' + tie); }
+    else { right = false; parts.push('Not this time. ' + tie); }
+  }
+  if (game.guess != null) {
+    const truth = laneDelay(game.pick);
+    if (game.guess === truth) { pts += 2; parts.push(`Exact delay: ${truth}.`); }
+    else {
+      if (keys.length === 1) right = false;
+      parts.push(`${laneName(game.pick)} takes ${truth} gate delays; you said ${game.guess}.`);
+    }
+  }
+  sc.score += pts;
+  sc.streak = right ? sc.streak + 1 : 0;
+  sc.best = Math.max(sc.best, sc.streak);
+  saveScore(sc);
+  revealRace();
+  const panel = document.getElementById('callPanel');
+  panel.innerHTML = `<div class="result-label">Call the race</div>
+    <p class="call-verdict ${right ? 'right' : 'wrong'}">${parts.join(' ')}${pts ? ` +${pts}` : ''}</p>${scoreLine(sc)}`;
+  panel.hidden = false;
+}
+
+// Show what the call was hiding: lane delays and the comparison table
+function revealRace() {
+  document.querySelectorAll('.race-lane').forEach(lane => {
+    const key = lane.id.replace('lane-', '');
+    const d = lane.querySelector('.lane-delay');
+    if (d) d.textContent = laneDelay(key);
+  });
+  document.getElementById('summarySection').style.display = '';
+  document.getElementById('racePlayer').hidden = false;
+}
+
+/* ═══════════════════════ Carry chain ═══════════════════════ */
+
+// Longest run of bits one carry travels in A + B: it starts where a bit generates
+// (a = b = 1) and continues through every following bit that propagates (a xor b = 1).
+function longestCarryChain(a, b, n) {
+  let best = 0, bestStart = -1, cur = 0, start = -1;
+  for (let i = 0; i < n; i++) {
+    const g = bitAt(a, i) & bitAt(b, i), pr = bitAt(a, i) ^ bitAt(b, i);
+    if (g) { cur = 1; start = i; }
+    else if (pr && cur > 0) cur++;
+    else cur = 0;
+    if (cur > best) { best = cur; bestStart = start; }
+  }
+  return { len: best, from: bestStart, to: bestStart + best - 1 };
+}
+
+function chainHTML(a, b, n) {
+  const c = longestCarryChain(a, b, n);
+  if (c.len === 0) return `<p class="chain-line">No carries in A + B: no bit has both inputs set. The longest possible carry chain at ${n} bits is ${n}.</p>`;
+  const span = c.len === 1 ? `at bit ${c.from}` : `from bit ${c.from} to bit ${c.to}`;
+  const max = c.len === n
+    ? '<span class="tag chain-max">Worst case</span>'
+    : ` Longest possible at ${n} bits: ${n}.`;
+  return `<p class="chain-line">Longest carry chain in A + B: ${c.len} bit${c.len === 1 ? '' : 's'}, ${span}.${max}</p>`;
+}
+
 /* ═══════════════════════ Compute ═══════════════════════ */
 
-function compute() {
+function compute(fromUser) {
   const n = state.bitWidth;
   const signed = state.signed;
   let a, b, c;
@@ -1350,8 +1504,21 @@ function compute() {
     if (state.selected.includes('csva')) resultHTML += `, C = ${toSigned(c, n)}`;
     resultHTML += `</div>`;
   }
+  resultHTML += chainHTML(a, b, n);
+  // A sum of exactly 2^n wraps every bit back to zero
+  if (a + b === Math.pow(2, n)) {
+    resultHTML += '<p class="rollover">Every bit rolled over to zero with a carry out, like an odometer passing 999999.</p>';
+  }
   document.getElementById('resultDisplay').innerHTML = resultHTML;
   document.getElementById('resultSection').style.display = '';
+
+  // A new round of the call: delays stay hidden until the race is called or skipped
+  game.on = document.getElementById('callToggle').checked;
+  game.pending = game.on;
+  game.locked = false;
+  game.scored = false;
+  game.pick = null;
+  game.guess = null;
 
   // Build race lanes and summary
   buildRaceLanes();
@@ -1359,18 +1526,21 @@ function compute() {
 
   // Show sections
   document.getElementById('raceSection').style.display = '';
-  document.getElementById('summarySection').style.display = '';
-  document.getElementById('playbackControls').style.display = '';
+  document.getElementById('summarySection').style.display = game.pending ? 'none' : '';
+  document.getElementById('racePlayer').hidden = game.pending;
+  document.getElementById('callPanel').hidden = true;
 
-  // Reset animation: lanes show Ready until the first step
-  animReset();
+  // Lanes show Ready until the first step
+  setupPlayer();
+  if (game.pending) renderCallPanel();
+  else if (fromUser === true && !p14mPlayer.reducedMotion) player.play();
 }
 
 // Hide results so nothing stale stays on screen after a failed compute
 function clearResults() {
-  animPause();
+  if (player) player.pause();
   state.simulations = {};
-  ['resultSection', 'raceSection', 'summarySection', 'playbackControls'].forEach(id => {
+  ['resultSection', 'raceSection', 'summarySection'].forEach(id => {
     document.getElementById(id).style.display = 'none';
   });
 }
@@ -1441,26 +1611,22 @@ document.addEventListener('DOMContentLoaded', function() {
   });
 
   // Compute button
-  document.getElementById('computeBtn').addEventListener('click', compute);
+  document.getElementById('computeBtn').addEventListener('click', () => compute(true));
 
   // Enter key on inputs
   ['inputA', 'inputB', 'inputC'].forEach(id => {
     document.getElementById(id).addEventListener('keydown', e => {
-      if (e.key === 'Enter') compute();
+      if (e.key === 'Enter') compute(true);
     });
   });
 
-  // Playback buttons
-  document.getElementById('playBtn').addEventListener('click', () => {
-    if (state.animPlaying) animPause();
-    else {
-      // If already finished, reset first
-      if (state.animStep >= state.maxSteps) animReset();
-      animPlay();
-    }
+  // Calling the race is on unless the reader turned it off
+  const callToggle = document.getElementById('callToggle');
+  try { callToggle.checked = localStorage.getItem('p14m.adders.callOff') !== '1'; } catch (e) {}
+  callToggle.addEventListener('change', () => {
+    try { localStorage.setItem('p14m.adders.callOff', callToggle.checked ? '0' : '1'); } catch (e) {}
+    if (!callToggle.checked && game.pending) { game.pending = false; revealRace(); document.getElementById('callPanel').hidden = true; }
   });
-  document.getElementById('stepBtn').addEventListener('click', animStep);
-  document.getElementById('resetBtn').addEventListener('click', animReset);
 });
 </script>
 </body>
