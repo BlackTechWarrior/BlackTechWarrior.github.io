@@ -1550,6 +1550,8 @@ body.is-scrolled .masthead::after { opacity: 1; }
   white-space: pre;
 }
 body.is-scrolled .mark-rest { max-width: 0; opacity: 0; }
+/* The resume opens with the name as its heading, so the bar shows only PM */
+body.mark-short .mark-rest { max-width: 0; opacity: 0; }
 body.mark-ready .mark-rest { transition: max-width var(--dur-smooth, 280ms) var(--ease-out), opacity var(--dur-quick) var(--ease-out); }
 @media (prefers-reduced-motion: reduce) { body.mark-ready .mark-rest { transition: none; } }
 
@@ -1698,7 +1700,7 @@ body.room.nav-open .nav-scrim {
     overscroll-behavior: contain;
   }
   body.nav-open .app-nav { transform: none; visibility: visible; transition: transform var(--dur-smooth) var(--ease-out), visibility 0s; }
-  .app-nav > .wordmark { display: none; }
+  .app-nav > .wordmark, .app-nav > .nav-head { display: none; }   /* the top bar already shows PM beside the close button */
   .app-nav > nav { display: grid; grid-template-columns: repeat(auto-fill, minmax(200px, 1fr)); column-gap: var(--s-4); }
   .top-bar { position: sticky; top: 0; z-index: calc(var(--z-menu) + 1); background: var(--bg); justify-content: space-between; margin: 0 calc(-1 * var(--s-4)) var(--s-3); padding: 0 var(--s-2) 0 var(--s-4); height: 56px; }
   .top-bar .menu-btn { margin-left: 0; }
