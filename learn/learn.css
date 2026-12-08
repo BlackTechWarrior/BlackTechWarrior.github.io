@@ -418,3 +418,17 @@ body.reading .topic-section h2 { font-size: 1.375rem; }
 .learn-intro { margin-bottom: var(--s-5); }
 .learn-row:first-child { border-top: 0; padding-top: 0; }
 h1[tabindex="-1"]:focus { outline: none; }
+
+/* "Show N more" under a group with more than ten topics */
+.learn-rows-more .learn-row:first-child { border-top: 1px solid var(--border); padding-top: var(--s-3); }
+.learn-rows:has(+ .learn-rows-more:not([hidden])) > .learn-row:last-child { padding-bottom: var(--s-3); }
+.learn-more {
+  display: inline-flex; align-items: center; gap: var(--s-2);
+  min-height: 44px; margin-top: var(--s-2); padding: 0; border: 0; background: none;
+  font: inherit; font-size: 0.9375rem; font-weight: 500; color: var(--ink-2); cursor: pointer;
+}
+.learn-more svg { width: 16px; height: 16px; transition: transform var(--dur-quick) var(--ease-out); }
+.learn-more[aria-expanded="true"] svg { transform: rotate(180deg); }
+@media (hover: hover) { .learn-more:hover { color: var(--accent-ink); } }
+.learn-more:focus-visible { outline: 2px solid var(--accent-ink); outline-offset: 4px; border-radius: 4px; }
+@media (prefers-reduced-motion: reduce) { .learn-more svg { transition: none; } }

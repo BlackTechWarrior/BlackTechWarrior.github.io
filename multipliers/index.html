@@ -171,11 +171,20 @@
   if (saved === 'dark' || (saved !== 'light' && window.matchMedia('(prefers-color-scheme: dark)').matches)) {
     document.body.classList.add('dark');
   }
+  // Desktop menu: open on tools, docked on Learn, unless the visitor changed it
+  try {
+    var part = location.pathname.indexOf('/learn') === 0 ? 'learn' : 'tools';
+    var dock = localStorage.getItem('p14m.nav.' + part);
+    if (dock === 'docked' || (dock === null && part === 'learn')) document.body.classList.add('nav-docked');
+  } catch (e) {}
 })();
 </script>
   <a class="skip-link" href="#main">Skip to content</a>
 <aside class="app-nav" id="appNav" aria-label="Site">
-  <a class="wordmark" href="/" aria-label="Peter Moses, home">PM<span class="wordmark-bit" aria-hidden="true"></span></a>
+  <div class="nav-head">
+    <a class="wordmark" href="/" aria-label="Peter Moses, home">PM<span class="wordmark-bit" aria-hidden="true"></span></a>
+    <button class="nav-dock" type="button" aria-controls="appNav" aria-expanded="true" aria-label="Collapse menu" title="Collapse menu"><svg viewBox="0 0 256 256" aria-hidden="true"><g fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="16"><rect x="32" y="48" width="192" height="160" rx="8"/><path d="M88 48v160"/></g></svg></button>
+  </div>
   <nav aria-label="Tools">
     <div class="nav-group" role="group" aria-labelledby="nav-logic">
       <div class="nav-group-label" id="nav-logic">Logic</div>

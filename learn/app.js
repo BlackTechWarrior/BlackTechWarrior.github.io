@@ -2558,6 +2558,7 @@ const ICONS = (() => {
     out: svg('M200,64V168a8,8,0,0,1-16,0V83.31L69.66,197.66a8,8,0,0,1-11.32-11.32L172.69,72H88a8,8,0,0,1,0-16H192A8,8,0,0,1,200,64Z'),
     book: svg('M232,48H160a40,40,0,0,0-32,16A40,40,0,0,0,96,48H24a8,8,0,0,0-8,8V200a8,8,0,0,0,8,8H96a24,24,0,0,1,24,24,8,8,0,0,0,16,0,24,24,0,0,1,24-24h72a8,8,0,0,0,8-8V56A8,8,0,0,0,232,48ZM96,192H32V64H96a24,24,0,0,1,24,24V200A39.81,39.81,0,0,0,96,192Zm128,0H160a39.81,39.81,0,0,0-24,8V88a24,24,0,0,1,24-24h64Z'),
     share: svg('M176,160a39.89,39.89,0,0,0-28.62,12.09l-46.1-29.63a39.8,39.8,0,0,0,0-28.92l46.1-29.63a40,40,0,1,0-8.66-13.45l-46.1,29.63a40,40,0,1,0,0,55.82l46.1,29.63A40,40,0,1,0,176,160Zm0-128a24,24,0,1,1-24,24A24,24,0,0,1,176,32ZM64,152a24,24,0,1,1,24-24A24,24,0,0,1,64,152Zm112,72a24,24,0,1,1,24-24A24,24,0,0,1,176,224Z'),
+    caret: svg('M213.66,101.66l-80,80a8,8,0,0,1-11.32,0l-80-80A8,8,0,0,1,53.66,90.34L128,164.69l74.34-74.35a8,8,0,0,1,11.32,11.32Z'),
     up: svg('M205.66,117.66a8,8,0,0,1-11.32,0L136,59.31V216a8,8,0,0,1-16,0V59.31L61.66,117.66a8,8,0,0,1-11.32-11.32l72-72a8,8,0,0,1,11.32,0l72,72A8,8,0,0,1,205.66,117.66Z'),
   };
 })();
@@ -2570,6 +2571,7 @@ function topicTags(topic) {
 
 /* Landing: category rail + rows. The rail links jump to each group and
    highlights the group being read (scrollspy, see initSpy below). */
+const LANDING_ROWS = 10;
 function landingHTML() {
   const cats = sortedCategories();
   let html = '<div class="learn-landing">';
@@ -2586,15 +2588,21 @@ function landingHTML() {
     html += `<section class="learn-group" aria-labelledby="cat-${key}">`;
     html += `<h2 id="cat-${key}">${cat.name}</h2>`;
     if (cat.intro) html += `<p class="learn-intro">${cat.intro}</p>`;
-    html += '<ul class="learn-rows">';
-    for (const topic of catTopics) {
-      html += '<li class="learn-row">';
-      html += `<a class="learn-title" href="${topicUrl(topic.id)}">${topic.title}</a>`;
-      html += `<p>${topic.shortDescription}</p>`;
-      html += `<span class="learn-tags">${topicTags(topic)}</span>`;
-      html += '</li>';
+    const row = (topic) => '<li class="learn-row">' +
+      `<a class="learn-title" href="${topicUrl(topic.id)}">${topic.title}</a>` +
+      `<p>${topic.shortDescription}</p>` +
+      `<span class="learn-tags">${topicTags(topic)}</span>` +
+      '</li>';
+    html += '<ul class="learn-rows">' + catTopics.slice(0, LANDING_ROWS).map(row).join('') + '</ul>';
+    // Past the first ten, the rest wait behind a button. They stay in the page for search engines,
+    // and hidden="until-found" lets the browser's find open them.
+    const extra = catTopics.slice(LANDING_ROWS);
+    if (extra.length) {
+      html += `<ul class="learn-rows learn-rows-more" id="more-${key}" hidden="until-found">` + extra.map(row).join('') + '</ul>';
+      html += `<button class="learn-more" type="button" aria-expanded="false" aria-controls="more-${key}" data-count="${extra.length}">` +
+        `<span>Show ${extra.length} more</span>${ICONS.caret}</button>`;
     }
-    html += '</ul></section>';
+    html += '</section>';
   }
   html += '</div></div>';
   return html;
@@ -2774,6 +2782,23 @@ if (typeof document !== 'undefined') {
     if (!content.querySelector('.learn-landing')) content.innerHTML = landingHTML();
     if (spying) return;
     spying = true;
+    // "Show N more" under a long group
+    const setMore = (btn, open) => {
+      const list = document.getElementById(btn.getAttribute('aria-controls'));
+      if (!list) return;
+      if (open) list.removeAttribute('hidden'); else list.setAttribute('hidden', 'until-found');
+      btn.setAttribute('aria-expanded', open ? 'true' : 'false');
+      btn.querySelector('span').textContent = open ? 'Show fewer' : `Show ${btn.dataset.count} more`;
+    };
+    content.querySelectorAll('.learn-more').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        const open = btn.getAttribute('aria-expanded') !== 'true';
+        setMore(btn, open);
+        if (!open) btn.closest('.learn-group').querySelector('h2').scrollIntoView({ block: 'nearest' });
+      });
+      const list = document.getElementById(btn.getAttribute('aria-controls'));
+      if (list) list.addEventListener('beforematch', () => setMore(btn, true));
+    });
     const nav = content.querySelector('.learn-cats');
     initSpy(nav, keepInRail(nav));
     // The strip draws its bottom line only while it is pinned under the top bar

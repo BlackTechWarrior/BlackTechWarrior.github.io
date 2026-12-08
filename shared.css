@@ -1906,3 +1906,26 @@ body[data-quiz="build"] .tool-layout:has(> .tool-controls[data-quiz-hide~="build
 @media (pointer: coarse) {
   input[type="range"] { height: 44px; touch-action: pan-y; }
 }
+
+/* ── Desktop menu: collapse to a rail and back ───────────────── */
+.nav-head { display: flex; align-items: center; justify-content: space-between; gap: var(--s-2); padding-right: var(--s-1); }
+.app-nav .nav-head .wordmark { padding-right: 0; }
+.nav-dock {
+  display: inline-grid; place-items: center; flex: none;
+  width: 40px; height: 40px; margin-top: calc(-1 * var(--s-4)); padding: 0; border: 0; border-radius: 999px;
+  background: none; color: var(--muted); cursor: pointer;
+}
+.nav-dock svg { width: 20px; height: 20px; }
+@media (hover: hover) { .nav-dock:hover { background: var(--hover); color: var(--ink); } }
+.nav-dock:focus-visible { outline: 2px solid var(--accent-ink); outline-offset: 2px; }
+@media (max-width: 1023px) { .nav-dock { display: none; } }
+@media (min-width: 1024px) {
+  .app-nav, .app-main { transition: width var(--dur-smooth) var(--ease-out), margin-left var(--dur-smooth) var(--ease-out); }
+  body.nav-docked { --nav-w: 72px; }
+  body.nav-docked .app-nav { overflow: hidden; padding-left: var(--s-2); padding-right: var(--s-2); }
+  body.nav-docked .app-nav > nav, body.nav-docked .app-nav > .nav-foot { display: none; }
+  body.nav-docked .nav-head { flex-direction: column; align-items: center; gap: var(--s-3); padding: 0; }
+  body.nav-docked .app-nav .nav-head .wordmark { padding: var(--s-1) 0 0; }
+  body.nav-docked .nav-dock { margin-top: 0; }
+}
+@media (prefers-reduced-motion: reduce) { .app-nav, .app-main { transition: none; } }
