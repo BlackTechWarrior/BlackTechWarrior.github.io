@@ -999,7 +999,7 @@ body.app { padding: 0; }
   text-decoration: none;
   transition: background var(--dur-quick) var(--ease-out), color var(--dur-quick) var(--ease-out);
 }
-.nav-item:hover { background: var(--hover); color: var(--ink); }
+@media (hover: hover) { .nav-item:hover { background: var(--hover); color: var(--ink); } }
 .nav-item[aria-current="page"] { background: var(--select); color: var(--ink); font-weight: 600; }
 .nav-item .new-pill { margin-left: auto; }
 .nav-foot {
@@ -1654,7 +1654,7 @@ body.nav-open .blind { transform: none; visibility: visible; transition: transfo
   text-decoration: none;
   border-bottom: 1px solid var(--border-soft);
 }
-.blind-links a:hover { color: var(--accent-ink); }
+@media (hover: hover) { .blind-links a:hover { color: var(--accent-ink); } }
 .blind-links a[aria-current="page"] { color: var(--accent-ink); }
 .blind-row { display: flex; flex-wrap: wrap; align-items: center; gap: var(--s-3); margin: var(--s-5) 0 var(--s-4); }
 .blind-social { list-style: none; margin: 0; padding: var(--s-4) 0 0; border-top: 1px solid var(--border-soft); display: flex; flex-wrap: wrap; gap: var(--s-2) var(--s-5); font-weight: 500; }
@@ -1785,3 +1785,6 @@ body.nav-open .masthead::after { opacity: 0; }
 .icon-btn + .sr-only + .menu-btn { margin-left: var(--s-1); }
 /* The bar stays above the blind while it opens and closes */
 .masthead { z-index: calc(var(--z-menu) + 1); }
+
+/* The open menu takes focus itself after a tap; it needs no ring */
+.blind:focus, .app-nav:focus { outline: none; }
