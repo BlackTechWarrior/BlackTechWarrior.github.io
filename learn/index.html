@@ -98,18 +98,28 @@
 </main>
 <footer class="site-footer">
   <nav aria-label="Footer">
-    <ul class="site-footer-pages">
-      <li><a href="/adders/">Adder architecture visualizer</a></li>
-      <li><a href="/bits/">Bit manipulation visualizer</a></li>
-      <li><a href="/cache/">Cache simulator</a></li>
-      <li><a href="/circuitgen/">CircuitGen</a></li>
-      <li><a href="/float/">IEEE 754 floating-point converter</a></li>
-      <li><a href="/kmap/">K-Map generator</a></li>
-      <li><a href="/multipliers/">Multiplier architecture visualizer</a></li>
-      <li><a href="/orderbook/">Order book simulator</a></li>
-      <li><a href="/fsm/">State machine designer</a></li>
-      <li><a href="/learn/">Learn</a></li>
-    </ul>
+    <div class="site-footer-pages">
+      <div class="sfp-group">
+        <p class="sfp-label">Logic</p>
+        <ul><li><a href="/kmap/">K-Map generator</a></li><li><a href="/circuitgen/">CircuitGen</a></li><li><a href="/fsm/">State machine designer</a></li></ul>
+      </div>
+      <div class="sfp-group">
+        <p class="sfp-label">Arithmetic</p>
+        <ul><li><a href="/adders/">Adder architecture visualizer</a></li><li><a href="/multipliers/">Multiplier architecture visualizer</a></li><li><a href="/bits/">Bit manipulation visualizer</a></li><li><a href="/float/">IEEE 754 floating-point converter</a></li></ul>
+      </div>
+      <div class="sfp-group">
+        <p class="sfp-label">Memory</p>
+        <ul><li><a href="/cache/">Cache simulator</a></li></ul>
+      </div>
+      <div class="sfp-group">
+        <p class="sfp-label">Markets</p>
+        <ul><li><a href="/orderbook/">Order book simulator</a></li></ul>
+      </div>
+      <div class="sfp-group">
+        <p class="sfp-label">More</p>
+        <ul><li><a href="/tools/">All tools</a></li><li><a href="/learn/">Learn</a></li></ul>
+      </div>
+    </div>
   </nav>
   <div class="site-footer-line">
     <span>&copy; 2026 Peter Moses</span>
