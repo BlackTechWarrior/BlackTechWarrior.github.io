@@ -1532,7 +1532,7 @@ body.is-scrolled .masthead::after { opacity: 1; }
   align-items: baseline;
   margin-right: auto;
   font-family: var(--font-serif);
-  font-weight: 500;
+  font-weight: 600;
   font-size: var(--fs-3xl);
   letter-spacing: -0.01em;
   line-height: 1.2;
@@ -1615,7 +1615,7 @@ body.dark .theme-switch::before { transform: translateX(34px); }
 }
 .dock.is-moving { transition: none; user-select: none; }
 /* Drawer wordmark in the reading face, like the masthead's */
-.wordmark { font-family: var(--font-serif); font-weight: 500; font-stretch: normal; letter-spacing: -0.01em; }
+.wordmark { font-family: var(--font-serif); font-weight: 600; font-stretch: normal; letter-spacing: -0.01em; }
 .app-nav .wordmark { font-size: var(--fs-3xl); }
 
 /* ── Menu (v3.2): PM left, hamburger right; the menu drops like a blind ── */
