@@ -1497,3 +1497,106 @@ body.dark .dock { box-shadow: 0 8px 28px rgba(0, 0, 0, 0.5); }
   .player-speed .mode-btn { flex: 1; }
 }
 @media (prefers-reduced-motion: reduce) { .player-btn { transition: none; } .player-btn:active { transform: none; } }
+
+/* ── v3.1 personal chrome: sticky masthead, folding name, sun/moon switch ── */
+.masthead {
+  position: sticky;
+  top: 0;
+  z-index: var(--z-sticky);
+  background: var(--bg);
+  /* the ground runs edge to edge behind the centred bar */
+  box-shadow: 0 0 0 100vmax var(--bg);
+  clip-path: inset(0 -100vmax);
+}
+.masthead::after {
+  content: "";
+  position: absolute;
+  left: 50%;
+  bottom: 0;
+  width: 100vw;
+  transform: translateX(-50%);
+  border-bottom: 1px solid var(--border);
+  opacity: 0;
+}
+body.is-scrolled .masthead::after { opacity: 1; }
+.mark-h1 { margin: 0; font: inherit; letter-spacing: inherit; margin-right: auto; min-width: 0; }
+.mark {
+  display: inline-flex;
+  align-items: baseline;
+  margin-right: auto;
+  font-family: var(--font-serif);
+  font-weight: 500;
+  font-size: 1.375rem;
+  letter-spacing: -0.01em;
+  line-height: 1.2;
+  color: var(--ink);
+  text-decoration: none;
+  white-space: nowrap;
+}
+.mark-h1 .mark { margin-right: 0; }
+.mark .wordmark-bit { margin-left: 5px; }
+.mark-rest {
+  display: inline-block;
+  max-width: 3.2em;
+  overflow: hidden;
+  vertical-align: bottom;
+  white-space: pre;
+}
+body.is-scrolled .mark-rest { max-width: 0; opacity: 0; }
+body.mark-ready .mark-rest { transition: max-width var(--dur-smooth, 280ms) var(--ease-out), opacity var(--dur-quick) var(--ease-out); }
+@media (prefers-reduced-motion: reduce) { body.mark-ready .mark-rest { transition: none; } }
+
+.theme-switch {
+  display: inline-flex;
+  flex-shrink: 0;
+  gap: 2px;
+  padding: 2px;
+  border: 1px solid var(--border);
+  border-radius: 999px;
+}
+.theme-switch button {
+  display: inline-grid;
+  place-items: center;
+  width: 32px;
+  height: 32px;
+  padding: 0;
+  border: 0;
+  border-radius: 999px;
+  background: transparent;
+  color: var(--muted);
+  cursor: pointer;
+  transition: background var(--dur-quick) var(--ease-out), color var(--dur-quick) var(--ease-out);
+}
+.theme-switch button:hover { background: var(--hover); color: var(--ink); }
+.theme-switch button[aria-pressed="true"] { background: var(--select); color: var(--ink); }
+.theme-switch svg { width: 18px; height: 18px; }
+.nav-foot .theme-switch { align-self: flex-start; margin: var(--s-3) 0 0 var(--s-4); }
+@media (max-width: 600px) {
+  .masthead-links { gap: 0; }
+  .masthead-links a { padding: 0 var(--s-2); font-size: 0.875rem; }
+  .masthead-links { margin-left: calc(-1 * var(--s-2)); }
+}
+
+/* Docked view: movable by its head, resizable by its corner grip */
+.dock { overflow: hidden; }
+.dock.is-placed { max-height: none; }
+.dock-head { cursor: grab; touch-action: none; user-select: none; }
+.dock.is-moving .dock-head { cursor: grabbing; }
+.dock-head:focus-visible { outline: 2px solid var(--accent-ink); outline-offset: -2px; border-radius: 16px 16px 0 0; }
+.dock-body { flex: 1 1 auto; }
+.dock-grip {
+  position: absolute;
+  right: 0;
+  bottom: 0;
+  width: 20px;
+  height: 20px;
+  cursor: nwse-resize;
+  touch-action: none;
+  background:
+    linear-gradient(135deg, transparent 0 55%, var(--border-strong) 55% 61%, transparent 61% 72%, var(--border-strong) 72% 78%, transparent 78%);
+  border-bottom-right-radius: 16px;
+}
+.dock.is-moving { transition: none; user-select: none; }
+/* Drawer wordmark in the reading face, like the masthead's */
+.wordmark { font-family: var(--font-serif); font-weight: 500; font-stretch: normal; letter-spacing: -0.01em; }
+.app-nav .wordmark { font-size: 1.375rem; }

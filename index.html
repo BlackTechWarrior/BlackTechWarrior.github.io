@@ -31,6 +31,7 @@
   <link rel="stylesheet" href="/shared.css">
   <link rel="stylesheet" href="/styles.css">
   <script src="/lib/site.js" defer></script>
+  <script src="/lib/home.js" defer></script>
   <script type="application/ld+json">{"@context":"https://schema.org","@graph":[{"@type":"Person","@id":"https://p14m.com/#person","name":"Peter Moses","url":"https://p14m.com/","image":"https://p14m.com/peter_moses_image.webp","jobTitle":"Computer Engineering student","affiliation":{"@type":"CollegeOrUniversity","name":"University of Texas at Arlington"},"sameAs":["https://github.com/BlackTechWarrior","https://linkedin.com/in/petamos"],"owns":[{"@type":"SoftwareApplication","name":"Breadmaxxer","url":"https://breadmaxxer.com/","applicationCategory":"FinanceApplication"},{"@type":"SoftwareApplication","name":"Vokun","url":"https://p14m.com/vokun/","applicationCategory":"DeveloperApplication","operatingSystem":"Arch Linux"}]},{"@type":"WebSite","@id":"https://p14m.com/#website","url":"https://p14m.com/","name":"p14m","description":"Peter Moses, computer engineering student at UT Arlington. Projects, resume and interactive tools for digital logic and computer architecture.","publisher":{"@id":"https://p14m.com/#person"},"inLanguage":"en"}]}</script>
   <!-- Google Analytics -->
   <script async src="https://www.googletagmanager.com/gtag/js?id=G-JTNTDY1XRQ"></script>
@@ -48,74 +49,90 @@
 <a class="skip-link" href="#main">Skip to content</a>
 <header class="masthead">
   <div class="masthead-bar">
-    <a class="wordmark" href="/" aria-label="p14m home">p14m<span class="wordmark-bit" aria-hidden="true"></span></a>
+    <h1 class="mark-h1"><a class="mark" href="/" aria-label="Peter Moses, home"><span aria-hidden="true">P</span><span class="mark-rest" aria-hidden="true">eter&nbsp;</span><span aria-hidden="true">M</span><span class="mark-rest" aria-hidden="true">oses</span><span class="wordmark-bit" aria-hidden="true"></span></a></h1>
     <nav aria-label="Site">
       <ul class="masthead-links">
-      <li><a href="/#projects">Projects</a></li>
+      <li><a href="#projects">Projects</a></li>
       <li><a href="/tools/">Tools</a></li>
       <li><a href="/learn/">Learn</a></li>
       <li><a href="/resume/">Resume</a></li>
+      <li><a href="#contact">Contact</a></li>
       </ul>
     </nav>
-    <button class="theme-toggle" type="button" onclick="toggleTheme()">Dark</button>
+    <div class="theme-switch" role="group" aria-label="Colour theme"><button type="button" data-theme-set="light" aria-label="Light theme" title="Light"><svg viewBox="0 0 256 256" aria-hidden="true"><g fill="none" stroke="currentColor" stroke-linecap="round" stroke-width="16"><circle cx="128" cy="128" r="56"/><path d="M128 40V16M64 64 48 48M64 192l-16 16M192 64l16-16M192 192l16 16M40 128H16M128 216v24M216 128h24"/></g></svg></button><button type="button" data-theme-set="dark" aria-label="Dark theme" title="Dark"><svg viewBox="0 0 256 256" aria-hidden="true"><path d="M108.11 28.11A96.09 96.09 0 0 0 227.89 147.89 96 96 0 1 1 108.11 28.11Z" fill="none" stroke="currentColor" stroke-linejoin="round" stroke-width="16"/></svg></button></div>
   </div>
 </header>
 <main id="main" class="room-col home">
 
-  <section class="intro" aria-labelledby="name">
-    <div class="intro-name">
-      <img src="/peter_moses_image.webp" alt="" class="portrait" width="60" height="60" fetchpriority="high">
-      <h1 id="name">Peter Moses</h1>
-    </div>
-    <p class="intro-bio">Computer engineering student at the University of Texas at Arlington, working on digital hardware, FPGAs and embedded systems. I also build interactive tools for digital logic and computer architecture.</p>
-    <ul class="intro-links">
-      <li><a href="https://github.com/BlackTechWarrior" rel="me">GitHub</a></li>
-      <li><a href="https://linkedin.com/in/petamos" rel="me">LinkedIn</a></li>
-      <li><a href="/resume/">Resume</a></li>
-      <li><a href="#contact">Email</a></li>
-    </ul>
-  </section>
+  <div class="view-tabs" role="tablist" aria-label="View this page as">
+    <button type="button" role="tab" id="tab-page" aria-controls="view-page" aria-selected="true" data-view="page">index.html</button>
+    <button type="button" role="tab" id="tab-md" aria-controls="view-src" aria-selected="false" tabindex="-1" data-view="md">README.md</button>
+    <button type="button" role="tab" id="tab-sv" aria-controls="view-src" aria-selected="false" tabindex="-1" data-view="sv">peter.sv</button>
+  </div>
 
-  <section id="projects" class="room-section" aria-labelledby="projects-h">
-    <h2 id="projects-h">Projects</h2>
-    <ul class="rows">
-      <li><a class="row-name" href="https://breadmaxxer.com/">Breadmaxxer</a><p class="row-text">A money tracker for people who work for tips. Shifts, tips, spending and goals, with bank sync.</p></li>
-      <li><a class="row-name" href="/vokun/">Vokun</a><p class="row-text">A package bundle manager for Arch Linux. Bundles are TOML files with inheritance, optional packages and install hooks.</p></li>
-      <li><a class="row-name" href="https://github.com/BlackTechWarrior/cpparser">Calscript</a><p class="row-text">A C++17 command-line calculator. The parser uses the shunting-yard algorithm.</p></li>
-    </ul>
-    <p class="note">More on <a href="https://github.com/BlackTechWarrior?tab=repositories">GitHub</a>.</p>
-  </section>
 
-  <section id="tools" class="room-section" aria-labelledby="tools-h">
-    <h2 id="tools-h">Tools</h2>
-    <p class="section-lede">Interactive tools for digital logic, computer arithmetic, caches and order books.</p>
-    <ul class="rows rows-2">
-      <li><a class="row-name" href="/kmap/">K-Map generator</a><p class="row-text">Karnaugh maps for 2 to 6 variables</p></li>
-      <li><a class="row-name" href="/circuitgen/">CircuitGen</a><p class="row-text">Gate diagrams from Boolean expressions</p></li>
-      <li><a class="row-name" href="/fsm/">State machine designer</a><p class="row-text">Moore and Mealy, table to flip-flops</p></li>
-      <li><a class="row-name" href="/adders/">Adders</a><p class="row-text">Ripple carry, lookahead, select and save</p></li>
-      <li><a class="row-name" href="/multipliers/">Multipliers</a><p class="row-text">Shift-and-add, Booth, array, Wallace tree</p></li>
-      <li><a class="row-name" href="/bits/">Bits</a><p class="row-text">Bitwise expressions, step by step</p></li>
-      <li><a class="row-name" href="/float/">Floating point</a><p class="row-text">IEEE 754 half, single and double</p></li>
-      <li><a class="row-name" href="/cache/">Cache simulator</a><p class="row-text">Direct-mapped to fully associative</p></li>
-      <li><a class="row-name" href="/orderbook/">Order book</a><p class="row-text">Price-time priority matching</p></li>
-    </ul>
-    <p class="note"><a href="/tools/">All tools</a> with full descriptions. <a href="/learn/">Learn</a> has short explanations of the ideas behind them.</p>
-  </section>
+  <div id="view-page" role="tabpanel" aria-labelledby="tab-page">
+    <section class="intro" aria-label="About me">
+      <p class="intro-bio" id="bio">I'm Peter, a computer engineering student at UT Arlington, graduating in May 2027. I love building useful tools. Some are hardware: SystemVerilog datapaths, ARM drivers written from the register map, a rover for senior design. Some are software: <a href="https://breadmaxxer.com/">Breadmaxxer</a>, a money app for people paid in tips, and the <a href="/tools/">tools on this site</a>.</p>
+      <div class="length" id="length">
+        <label class="length-label" for="lengthRange">Bio length</label>
+        <div class="length-track">
+          <span class="length-end" aria-hidden="true">Fewer words</span>
+          <input type="range" id="lengthRange" min="0" max="4" step="1" value="2" aria-valuetext="Medium">
+          <span class="length-end" aria-hidden="true">More words</span>
+        </div>
+        <output class="length-count" id="lengthCount" for="lengthRange" aria-live="polite">62 words</output>
+      </div>
+      <ul class="intro-links">
+        <li><a href="https://github.com/BlackTechWarrior" rel="me">GitHub</a></li>
+        <li><a href="https://linkedin.com/in/petamos" rel="me">LinkedIn</a></li>
+        <li><a href="/resume/">Resume</a></li>
+        <li><a href="#contact">Email</a></li>
+      </ul>
+    </section>
 
-  <section id="about" class="room-section" aria-labelledby="about-h">
-    <h2 id="about-h">About</h2>
-    <div class="prose">
-      <p>The tools here started as study aids for my own coursework. When a textbook diagram was not enough, I built the thing and stepped through it.</p>
-      <p>At UTA I am a member of the National Society of Black Engineers and the Association for Computing Machinery. I was part of Freshman Leaders on Campus in my first year and served as a student advocate for the <a href="https://cahsi.utep.edu/">CAHSI</a> chapter.</p>
-      <p>I want to work on hard problems in mathematics and hardware, and I am always looking for chances to learn and to apply what I know.</p>
-    </div>
-  </section>
+    <section id="projects" class="room-section" aria-labelledby="projects-h">
+      <h2 id="projects-h">Projects</h2>
+      <ul class="rows" id="projectRows">
+        <li><a class="row-name" href="https://breadmaxxer.com/">Breadmaxxer</a><p class="row-text">A money tracker for people who work for tips. Shifts, tips, spending and goals, with bank sync.</p></li>
+        <li><a class="row-name" href="/vokun/">Vokun</a><p class="row-text">A package bundle manager for Arch Linux. Bundles are TOML files with inheritance, optional packages and install hooks.</p></li>
+        <li><a class="row-name" href="https://github.com/BlackTechWarrior/cpparser">Calscript</a><p class="row-text">A C++17 command-line calculator. The parser uses the shunting-yard algorithm.</p></li>
+      </ul>
+      <p class="note">More on <a href="https://github.com/BlackTechWarrior?tab=repositories">GitHub</a>.</p>
+    </section>
 
-  <section id="contact" class="room-section" aria-labelledby="contact-h">
-    <h2 id="contact-h">Contact</h2>
-    <p class="prose"><span class="email">pxm4277 <span aria-hidden="true">[at]</span><span class="sr-only">@</span> mavs.uta.edu</span></p>
-  </section>
+    <section id="tools" class="room-section" aria-labelledby="tools-h">
+      <h2 id="tools-h">Tools</h2>
+      <p class="section-lede">Interactive tools for digital logic, computer arithmetic, caches and order books.</p>
+      <ul class="rows rows-2" id="toolRows">
+        <li><a class="row-name" href="/kmap/">K-Map generator</a><p class="row-text">Karnaugh maps for 2 to 6 variables</p></li>
+        <li><a class="row-name" href="/circuitgen/">CircuitGen</a><p class="row-text">Gate diagrams from Boolean expressions</p></li>
+        <li><a class="row-name" href="/fsm/">State machine designer</a><p class="row-text">Moore and Mealy, table to flip-flops</p></li>
+        <li><a class="row-name" href="/adders/">Adders</a><p class="row-text">Ripple carry, lookahead, select and save</p></li>
+        <li><a class="row-name" href="/multipliers/">Multipliers</a><p class="row-text">Shift-and-add, Booth, array, Wallace tree</p></li>
+        <li><a class="row-name" href="/bits/">Bits</a><p class="row-text">Bitwise expressions, step by step</p></li>
+        <li><a class="row-name" href="/float/">Floating point</a><p class="row-text">IEEE 754 half, single and double</p></li>
+        <li><a class="row-name" href="/cache/">Cache simulator</a><p class="row-text">Direct-mapped to fully associative</p></li>
+        <li><a class="row-name" href="/orderbook/">Order book</a><p class="row-text">Price-time priority matching</p></li>
+      </ul>
+      <p class="note"><a href="/tools/">All tools</a> with full descriptions. <a href="/learn/">Learn</a> has short explanations of the ideas behind them.</p>
+    </section>
+
+    <section id="contact" class="room-section contact" aria-labelledby="contact-h">
+      <img src="/peter_moses_image.webp" alt="Peter Moses" class="portrait" width="60" height="60" loading="lazy">
+      <div class="contact-body">
+        <h2 id="contact-h">Coffee chat?</h2>
+        <p class="contact-text">I'm happy to talk FPGAs, embedded work, internships or coursework. Email is the best way to reach me.</p>
+        <div class="contact-actions">
+          <a class="btn-go" href="#contact" data-mail>Email me</a>
+          <button class="btn-t" type="button" data-mail-copy>Copy address</button>
+          <span class="contact-status" role="status"></span>
+        </div>
+      </div>
+    </section>
+  </div>
+
+  <div id="view-src" class="src" role="tabpanel" hidden tabindex="0"></div>
 
 </main>
 <footer class="site-footer">

@@ -90,9 +90,10 @@ An `h2` that works as a card title or a rail label (`.result-label`,
 ## Two rooms
 
 **Personal pages** (`/`, `/tools/`, `/vokun/`, `/resume/`): `body.room`. A
-slim masthead (wordmark with the amber bit left; Projects, Tools, Learn,
-Resume and the theme toggle right; on phones the links take a second row,
-no hamburger). One editorial column, 720px (`--col`), on the ground. Lists
+slim sticky masthead (the name "Peter Moses" in Newsreader with the amber
+bit, folding to "PM" once the page scrolls; Projects, Tools, Learn, Resume,
+Contact and the sun/moon theme switch right; on phones the links take a
+second row, no hamburger). One editorial column, 720px (`--col`), on the ground. Lists
 are hairline rows (`.rows`, `.row-name`, `.row-text`), never a card per
 item. Code sits in a well (`pre.code`). The portrait is a 60px circle and
 never larger (the file is 180px). Page-specific styles live in
@@ -100,11 +101,23 @@ never larger (the file is 180px). Page-specific styles live in
 
 **Tool workbench** (every tool and `/learn/`): `body.app`. The navigation
 drawer on the left (264px) lists every tool grouped by topic (Logic,
-Arithmetic, Memory, Markets), then Learn, About and the theme toggle. The
+Arithmetic, Memory, Markets), then All tools, Learn, Resume and the sun/moon
+theme switch. The drawer wordmark is "PM" in Newsreader with the amber bit. The
 current page is a tonal pill. Below 1024px the drawer hides behind a Menu
 button and slides over the page. Page order on a tool: h1 + one-sentence
 lede → "How it works" disclosure → the tool layout (controls card left,
 results right, one column below 960px) → footer.
+
+**Front page**: the bio is the hero, one Newsreader paragraph with a
+"Bio length" slider (five lengths of the same message, `lib/home.js`).
+Editor tabs switch the whole page between `index.html`, `README.md` and
+`peter.sv` views of the same content. Contact is "Coffee chat?": the
+address is joined in script only on click (mailto or copy), never in the
+page source.
+
+**Docked view** (`lib/dock.js`): a picture-in-picture copy of a tool's
+output; drag by its head, resize by the corner grip (contents scale), arrow
+keys move and Shift+arrows resize, double-click resets; remembered per page.
 
 ## Layout
 
