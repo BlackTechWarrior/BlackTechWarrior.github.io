@@ -17,17 +17,21 @@
       display: flex; flex-direction: column; align-items: center; justify-content: center;
       padding: var(--s-6); text-align: center; box-sizing: border-box;
     }
-    .lost-icon { width: 112px; height: 112px; color: var(--ink); animation: drift 4s ease-in-out infinite; }
+    .lost-head { display: flex; align-items: center; justify-content: center; gap: var(--s-3); margin: 0 0 var(--s-4); }
+    .lost-icon { width: 88px; height: 88px; flex: none; color: var(--ink); animation: drift 4s ease-in-out infinite; }
     .lost-icon .loose { transform-origin: 104px 70px; animation: dangle 4s ease-in-out infinite; }
     @keyframes drift { 0%, 100% { transform: translateY(-6px) rotate(-3deg); } 50% { transform: translateY(6px) rotate(3deg); } }
     @keyframes dangle { 0%, 100% { transform: rotate(18deg); } 50% { transform: rotate(32deg); } }
     @media (prefers-reduced-motion: reduce) { .lost-icon, .lost-icon .loose { animation: none; } .lost-icon .loose { transform: rotate(24deg); } }
     .lost-page h1 {
       font-family: var(--font-serif); font-weight: 500; font-size: clamp(3.5rem, 14vw, 5rem);
-      line-height: 1; letter-spacing: -0.02em; margin: var(--s-5) 0 var(--s-3); color: var(--ink);
+      line-height: 1; letter-spacing: -0.02em; margin: 0; color: var(--ink);
     }
-    .lost-page p { margin: 0; font-size: 1.0625rem; color: var(--ink-2); max-width: 30ch; }
-    .lost-page .btn-t { margin-top: var(--s-6); }
+    .lost-page p { margin: 0; font-size: 1.0625rem; line-height: 1.6; color: var(--ink-2); max-width: 32ch; text-wrap: balance; }
+    .lost-page p a {
+      color: var(--ink); text-decoration: underline; text-decoration-color: var(--accent);
+      text-decoration-thickness: 1.5px; text-underline-offset: 4px;
+    }
   </style>
 </head>
 <body class="lost-page">
@@ -38,6 +42,7 @@
   if (saved === 'dark' || (saved !== 'light' && matchMedia('(prefers-color-scheme: dark)').matches)) document.body.classList.add('dark');
 })();
 </script>
+  <div class="lost-head">
   <!-- A chip with one pin snapped loose -->
   <svg class="lost-icon" viewBox="0 0 128 128" aria-hidden="true">
     <g fill="none" stroke="currentColor" stroke-width="6" stroke-linecap="round" stroke-linejoin="round">
@@ -50,7 +55,7 @@
     <circle cx="48" cy="44" r="4" fill="var(--accent)"/>
   </svg>
   <h1>404</h1>
-  <p>Page fault: this address was never mapped to anything.</p>
-  <a class="btn-t" href="/">Back to home</a>
+  </div>
+  <p>Page fault: this address was never mapped to anything. <a href="/">Back to home</a>.</p>
 </body>
 </html>
