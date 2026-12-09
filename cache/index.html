@@ -187,7 +187,9 @@
       font-family: var(--font-sans); font-size: var(--fs-sm); color: var(--ink-2); line-height: 1.45;
       transition: background var(--dur-quick) var(--ease-out);
     }
-    .ca-preset-btn:hover { background: var(--well); }
+    @media (hover: hover) { .ca-preset-btn:hover { background: var(--hover); } }
+    .ca-preset-btn[aria-pressed="true"] { background: var(--select); }
+    .ca-preset-btn[aria-pressed="true"] .ca-preset-need { color: var(--ink-2); }
     .ca-preset-btn:focus-visible { outline-offset: -2px; border-radius: 0; }
     .ca-preset-top { display: flex; align-items: baseline; justify-content: space-between; gap: 8px; }
     .ca-preset-name { font-size: var(--fs-md); font-weight: 600; color: var(--ink); }
@@ -246,14 +248,14 @@
 
     /* ── Toast ── */
     .ca-toast {
-      position: fixed; bottom: 24px; left: 50%;
+      position: fixed; bottom: calc(24px + env(safe-area-inset-bottom, 0px)); left: 50%; max-width: calc(100vw - 32px); text-align: center;
       transform: translateX(-50%) translateY(80px);
       background: var(--ink); color: var(--bg); padding: 12px 20px;
       border-radius: 999px; font-size: var(--fs-md); font-weight: 500; opacity: 0;
       transition: transform var(--dur-smooth) var(--ease-out), opacity var(--dur-smooth) var(--ease-out);
       z-index: var(--z-toast); pointer-events: none;
     }
-    .ca-toast.visible { transform: translateX(-50%) translateY(0); opacity: 1; }
+    .ca-toast.visible { transform: translateX(-50%) translateY(0); opacity: 1; pointer-events: auto; cursor: default; }
 
     /* ── Phones ── */
     @media (max-width: 640px) {
@@ -268,7 +270,7 @@
     }
 
     /* ── Two-column page: controls left, results right ── */
-    .ca-page .tool-controls { position: static; }
+    .ca-page .tool-controls { position: static; max-height: none; overflow: visible; }
     /* As many columns as fit at the reader's text size */
     .ca-config-bar { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 8.5rem), 1fr)); gap: 12px 16px; }
     .ca-config-item { min-width: 0; }
@@ -1062,6 +1064,7 @@ function startPattern() {
 // A manual access or a reset ends the pattern: its timeline no longer describes the cache
 function endPattern() {
   pattern = null;
+  markPreset(null);
   foldConfig(false);
   if (player) player.pause();
   document.getElementById('ca-player').hidden = true;
@@ -1459,15 +1462,22 @@ function loadPreset(name) {
 
   // The player shows the first briefing and draws the cache
   startPattern();
+  markPreset(name);
+}
+
+function markPreset(name) {
+  document.querySelectorAll('.ca-preset-btn').forEach(function (b) {
+    b.setAttribute('aria-pressed', b.getAttribute('data-preset') === name ? 'true' : 'false');
+  });
 }
 
 // On one column the list sits below the cache, so a picked pattern would load out of
 // sight: bring the workbench (setup line, briefing, queue, player) up. Where the player
-// is already on screen nothing moves, and a toast says what loaded.
+// is already on screen nothing moves. The loaded row carries the selection tone.
 function revealPlayer() {
   if (!pattern) return;
   var r = document.getElementById('ca-player').getBoundingClientRect();
-  if (r.top >= 0 && r.bottom <= window.innerHeight) { showToast('Pattern: ' + lastPresetName); return; }
+  if (r.top >= 0 && r.bottom <= window.innerHeight) return;
   var smooth = !matchMedia('(prefers-reduced-motion: reduce)').matches;
   document.querySelector('.ca-page .workbench').scrollIntoView({ block: 'start', behavior: smooth ? 'smooth' : 'auto' });
 }
@@ -1551,6 +1561,7 @@ document.addEventListener('keyup', function (e) {
 var toastTimer;
 function showToast(msg) {
   var el = document.getElementById('ca-toast');
+  if (!el.onclick) el.onclick = function (e) { e.preventDefault(); clearTimeout(toastTimer); el.classList.remove('visible'); };
   el.textContent = msg;
   el.classList.add('visible');
   clearTimeout(toastTimer);
@@ -1565,6 +1576,7 @@ function copyLearnPrompt() {
 
 // ── Boot ──
 rebuildAssocOptions();
+markPreset(null);
 recalc();
 renderPresetHints();
 initCache();
