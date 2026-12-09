@@ -373,6 +373,27 @@
       font-size: var(--fs-ui);
     }
     .fp-empty strong { color: var(--ink-2); font-weight: 500; }
+    .fp-empty p { margin: 0 0 var(--s-3); }
+    .fp-empty .fp-preset-row { justify-content: center; margin-top: 0; }
+
+    /* ── other widths: hairline rows under the one shown card ── */
+    .fp-cmp .lbl { display: block; margin: 0 0 var(--s-1); }
+    .fp-cmp-rows { border-top: 1px solid var(--border-soft); }
+    .fp-cmp-row { grid-template-columns: 96px 1fr auto; padding: 10px 8px; min-height: 44px; color: var(--ink); }
+    button.fp-cmp-row {
+      width: 100%;
+      background: transparent;
+      border: 0;
+      border-bottom: 1px solid var(--border-soft);
+      border-radius: 0;
+      text-align: left;
+      transition: background var(--dur-quick) var(--ease-out);
+    }
+    button.fp-cmp-row:hover { background: var(--hover); }
+    .fp-cmp-row .fp-row-v { color: var(--ink); }
+    .fp-cmp-err { text-align: right; color: var(--ink-2); white-space: nowrap; }
+    .fp-cmp-word { font-family: var(--font-sans); color: var(--muted); }
+    .fp-cmp .fp-note { margin-top: var(--s-2); }
 
     /* ── reveal pulse on bit change ────────────────────── */
     @keyframes bitPulse {
@@ -388,6 +409,8 @@
       .fp-card[data-w="32"] .fp-bit { width: 17px; height: 24px; font-size: 12px; }
       .fp-card[data-w="64"] .fp-bit { width: 13px; height: 20px; font-size: 10px; }
       .fp-row { grid-template-columns: 60px 1fr auto; font-size: var(--fs-xs); }
+      .fp-cmp-row { grid-template-columns: 1fr auto; row-gap: 2px; }
+      .fp-cmp-row .fp-row-k { grid-column: 1 / -1; }
       .fp-card-head { padding: 12px 16px 10px; }
       .fp-card-body { padding: 12px 16px 16px; }
       .fp-bits { overflow-x: auto; flex-wrap: nowrap; padding-bottom: 4px; }
@@ -463,7 +486,7 @@
   <details class="how-to">
     <summary>How it works</summary>
     <div class="how-to-body">
-      <p><strong>Encode</strong> a value into IEEE&#8209;754 bits: pick <code>Decimal</code> or <code>Binary</code> as the input format, type a number (scientific notation works: <code>1.5e-10</code> or, in binary, <code>1.101e+4</code>), and choose a width. <code>Auto</code> shows every format that can represent the value; explicit widths show just that one, or suggest the next width up if it doesn&rsquo;t fit.</p>
+      <p><strong>Encode</strong> a value into IEEE&#8209;754 bits: pick <code>Decimal</code> or <code>Binary</code> as the input format, type a number (scientific notation works: <code>1.5e-10</code> or, in binary, <code>1.101e+4</code>), and choose a width. A single width shows that card, with the stored value and rounding error of the other two widths listed under it (click one to switch), or moves up to the next width if the value doesn&rsquo;t fit. <code>All</code> shows every format that can represent the value.</p>
       <p><strong>Decode</strong> a hex bit pattern: switch to the <code>Decode</code> tab, choose a width, and paste the bits (<code>0x40490FDB</code>, spaces and underscores are ok).</p>
       <p><strong>Click a bit</strong> in any result card to flip it. The formula and decoded value update live. The hex field in each card is editable too, a third way to drive the same view.</p>
       <p><strong>Why bias?</strong> The exponent is stored biased so the bit pattern can be compared as an unsigned integer for ordering. For an exponent field of <code>k</code> bits, bias = <code>2<sup>k&minus;1</sup> &minus; 1</code>: <code>15</code> for half (5 exponent bits), <code>127</code> for single (8), <code>1023</code> for double (11). Half is 1 sign, 5 exponent and 10 mantissa bits; single is 1, 8 and 23; double is 1, 11 and 52.</p>
@@ -503,16 +526,16 @@
       <div class="fp-control-row">
         <span class="lbl">Width</span>
         <div class="fp-chip-group" role="radiogroup" aria-label="Target width">
-          <button class="fp-chip on" data-param="w" data-param-value="auto" data-w="auto" onclick="setTargetWidth('auto')">Auto</button>
           <button class="fp-chip"    data-param="w" data-param-value="16" data-w="16"   onclick="setTargetWidth('16')">16</button>
-          <button class="fp-chip"    data-param="w" data-param-value="32" data-w="32"   onclick="setTargetWidth('32')">32</button>
+          <button class="fp-chip on" data-param="w" data-param-value="32" data-w="32"   onclick="setTargetWidth('32')">32</button>
           <button class="fp-chip"    data-param="w" data-param-value="64" data-w="64"   onclick="setTargetWidth('64')">64</button>
+          <button class="fp-chip"    data-param="w" data-param-value="auto" data-w="auto" onclick="setTargetWidth('auto')">All</button>
         </div>
       </div>
 
       <div class="fp-go-row">
         <div class="fp-examples"><span class="lbl" id="fp-ex-lbl">Examples</span>
-        <div class="fp-preset-row" role="group" aria-labelledby="fp-ex-lbl">
+        <div class="fp-preset-row" id="fp-ex-encode" role="group" aria-labelledby="fp-ex-lbl">
           <button class="fp-preset" onclick="loadPreset('pi')"><span class="fp-preset-sym">π</span>3.14159&hellip;</button>
           <button class="fp-preset" onclick="loadPreset('e')"><span class="fp-preset-sym">e</span>2.71828&hellip;</button>
           <button class="fp-preset" onclick="loadPreset('phi')"><span class="fp-preset-sym">φ</span>1.61803&hellip;</button>
@@ -536,9 +559,9 @@
       <div class="fp-control-row">
         <span class="lbl">Width</span>
         <div class="fp-chip-group" role="radiogroup" aria-label="Decode width">
-          <button class="fp-chip"    data-dw="16" onclick="setDecodeWidth(16)">16</button>
-          <button class="fp-chip on" data-dw="32" onclick="setDecodeWidth(32)">32</button>
-          <button class="fp-chip"    data-dw="64" onclick="setDecodeWidth(64)">64</button>
+          <button class="fp-chip"    data-param="w" data-param-value="16" data-dw="16" onclick="setDecodeWidth(16)">16</button>
+          <button class="fp-chip on" data-param="w" data-param-value="32" data-dw="32" onclick="setDecodeWidth(32)">32</button>
+          <button class="fp-chip"    data-param="w" data-param-value="64" data-dw="64" onclick="setDecodeWidth(64)">64</button>
         </div>
       </div>
       <div class="fp-control-row">
@@ -548,7 +571,7 @@
       </div>
       <div class="fp-go-row">
         <div class="fp-examples"><span class="lbl" id="fp-ex-lbl2">Examples</span>
-        <div class="fp-preset-row" role="group" aria-labelledby="fp-ex-lbl2">
+        <div class="fp-preset-row" id="fp-ex-decode" role="group" aria-labelledby="fp-ex-lbl2">
           <button class="fp-preset" onclick="loadHexPreset(16, '0x3C00')">half 1.0</button>
           <button class="fp-preset" onclick="loadHexPreset(32, '0x40490FDB')">single π</button>
           <button class="fp-preset" onclick="loadHexPreset(32, '0x7F800000')">single +∞</button>
@@ -568,7 +591,6 @@
   <div class="tool-results">
   <h2 class="result-label fp-results-title">Representations</h2>
   <div id="fp-results" class="fp-cards">
-    <div class="fp-empty">Enter a value and press <strong>Convert</strong>.</div>
   </div>
   <p class="fp-magic" id="fp-magic" hidden></p>
   <section class="section fp-practice" aria-labelledby="fp-rounds-h" id="fp-rounds-card" data-quiz-hide="build">
@@ -888,8 +910,10 @@ function formatValue(v, width) {
 let state = {
   mode: 'encode',
   inputFormat: 'decimal',
-  targetWidth: 'auto',
+  targetWidth: '32',
   decodeWidth: 32,
+  // the last encoded input: { raw, fmt, value }, for the other-widths rows
+  input: null,
   // cards: map width -> bits (BigInt)
   cards: {},
 };
@@ -921,6 +945,8 @@ function setTargetWidth(w) {
   document.querySelectorAll('.fp-chip[data-w]').forEach(btn => {
     btn.classList.toggle('on', btn.dataset.w === w);
   });
+  // With a result showing, the new width applies at once
+  if (state.mode === 'encode' && state.input && Object.keys(state.cards).length) doEncode();
 }
 function setDecodeWidth(w) {
   state.decodeWidth = w;
@@ -1009,6 +1035,7 @@ function doEncode() {
   }
   if (notes.length) showError('fp-encode-err', notes.join(' '));
 
+  state.input = { raw, fmt: state.inputFormat, value };
   state.cards = {};
   widths.forEach(w => { state.cards[w] = encodeBits(value, w); });
   renderResults();
@@ -1037,11 +1064,8 @@ function renderResults() {
 
   if (widths.length === 0) {
     syncMagic();
-    host.innerHTML = '<div class="fp-empty">' +
-      (state.mode === 'encode'
-        ? 'Enter a value and press <strong>Convert</strong>.'
-        : 'Paste a hex bit pattern and press <strong>Decode</strong>.') +
-      '</div>';
+    host.innerHTML = '';
+    host.appendChild(makeEmpty());
     return;
   }
 
@@ -1057,7 +1081,132 @@ function renderResults() {
   widths.forEach(w => {
     host.appendChild(makeCard(w, state.cards[w]));
   });
+  // One width shown: the other two as hairline rows under its card
+  if (state.mode === 'encode' && state.targetWidth !== 'auto' && state.input && widths.length === 1) {
+    host.appendChild(makeOtherWidths(widths[0]));
+  }
   syncMagic();
+}
+
+// Empty state: the next move plus the same examples as the controls card
+function makeEmpty() {
+  const enc = state.mode === 'encode';
+  const div = document.createElement('div');
+  div.className = 'fp-empty';
+  div.innerHTML = '<p>' + (enc ? 'Enter a value, or pick an example.' : 'Paste a hex bit pattern, or pick an example.') + '</p>';
+  const row = document.getElementById(enc ? 'fp-ex-encode' : 'fp-ex-decode').cloneNode(true);
+  row.removeAttribute('id');
+  row.setAttribute('aria-label', 'Examples');
+  row.removeAttribute('aria-labelledby');
+  div.appendChild(row);
+  return div;
+}
+
+// ── Exact rounding error ─────────────────────────────────────
+// Values as exact fractions { n, d } of BigInts (d > 0), so the error of a width is the
+// stored value minus the number as typed, with no rounding of its own.
+const BIG_EXP = 5000;   // past 10^±5000 the typed number is far outside every width
+function exactTyped(raw, fmt) {
+  const t = raw.trim().toLowerCase().replace(/_/g, '');
+  const m = fmt === 'decimal'
+    ? /^([+-]?)(\d*)(?:\.(\d*))?(?:e([+-]?\d+))?$/.exec(t)
+    : /^([+-]?)(?:0b)?([01]*)(?:\.([01]*))?(?:e([+-]?\d+))?$/.exec(t);
+  if (!m || !(m[2] + (m[3] || ''))) return null;
+  const neg = m[1] === '-';
+  const frac = m[3] || '';
+  let N = BigInt((fmt === 'decimal' ? '' : '0b') + (m[2] + frac || '0'));
+  if (neg) N = -N;
+  const e = (m[4] ? parseInt(m[4], 10) : 0) - frac.length;
+  if (Math.abs(e) > BIG_EXP) return N === 0n ? { n: 0n, d: 1n } : 'big';
+  const base = fmt === 'decimal' ? 10n : 2n;
+  return e >= 0 ? { n: N * base ** BigInt(e), d: 1n } : { n: N, d: base ** BigInt(-e) };
+}
+// A finite stored pattern as an exact fraction: significand × 2^q
+function exactBits(bits, fmt) {
+  const { sign, exp, mant } = splitBits(bits, fmt);
+  const sub = exp === 0n;
+  const S = sub ? mant : (mant | (1n << BigInt(fmt.mantBits)));
+  const q = (sub ? fmt.emin : Number(exp) - fmt.bias) - fmt.mantBits;
+  const n = sign === 1n ? -S : S;
+  return q >= 0 ? { n: n << BigInt(q), d: 1n } : { n, d: 1n << BigInt(-q) };
+}
+// A non-zero fraction to three significant digits, e.g. +1.22e-8 or -0.0625
+function formatErr(n, d) {
+  const sgn = n < 0n ? '−' : '+';
+  const a = n < 0n ? -n : n;
+  const p10 = k => 10n ** BigInt(k);
+  let k = a.toString().length - d.toString().length;      // 10^(k-1) <= a/d < 10^(k+1)
+  const below = k >= 0 ? a < d * p10(k) : a * p10(-k) < d;
+  if (below) k--;
+  const s = 2 - k;                                         // scale to three digits
+  let num = s >= 0 ? a * p10(s) : a, den = s >= 0 ? d : d * p10(-s);
+  let r = (2n * num + den) / (2n * den);
+  if (r >= 1000n) { r = 100n; k++; }
+  const digs = r.toString();
+  let out;
+  if (k >= -3 && k <= 2) {
+    out = k >= 0 ? digs.slice(0, k + 1) + '.' + digs.slice(k + 1) : '0.' + '0'.repeat(-k - 1) + digs;
+    out = out.replace(/0+$/, '').replace(/\.$/, '');
+  } else {
+    out = (digs[0] + '.' + digs.slice(1)).replace(/\.?0+$/, '') + 'e' + (k < 0 ? '-' : '+') + Math.abs(k);
+  }
+  return sgn + out;
+}
+
+function otherWidthCell(w) {
+  const { raw, fmt, value } = state.input;
+  const bits = encodeBits(value, w);
+  const stored = decodeValue(bits, FMT[w]);
+  const word = t => '<span class="fp-cmp-word">' + t + '</span>';
+  if (Number.isNaN(value)) return { ok: true, err: word('not a number') };
+  const X = exactTyped(raw, fmt);
+  if (!Number.isFinite(value)) {
+    const typedInf = /inf/.test(raw.toLowerCase());
+    return typedInf ? { ok: true, err: word('exact') } : { ok: false, err: word('not representable') };
+  }
+  if (X === 'big' || !isRepresentable(value, w)) return { ok: false, err: word('not representable') };
+  // Typed text the exact reader doesn't cover (0x1F, say) is measured from its double
+  const x = X || exactBits(encodeBits(value, 64), FMT[64]);
+  if (stored === 0 && x.n !== 0n) return { ok: false, err: word('not representable') };
+  const y = exactBits(bits, FMT[w]);
+  const diff = y.n * x.d - x.n * y.d;
+  if (diff === 0n) return { ok: true, err: word('exact') };
+  return { ok: true, err: word('error') + ' ' + formatErr(diff, y.d * x.d) };
+}
+
+function makeOtherWidths(shown) {
+  const wrap = document.createElement('div');
+  wrap.className = 'fp-cmp';
+  wrap.innerHTML = '<span class="lbl" id="fp-cmp-lbl">Other widths</span>';
+  const rows = document.createElement('div');
+  rows.className = 'fp-cmp-rows';
+  rows.setAttribute('role', 'group');
+  rows.setAttribute('aria-labelledby', 'fp-cmp-lbl');
+  let measured = false;
+  [16, 32, 64].filter(w => w !== shown).forEach(w => {
+    const cell = otherWidthCell(w);
+    if (cell.ok) measured = true;
+    const stored = decodeValue(encodeBits(state.input.value, w), FMT[w]);
+    const row = document.createElement(cell.ok ? 'button' : 'div');
+    row.className = 'fp-row fp-cmp-row';
+    if (cell.ok) {
+      row.type = 'button';
+      row.title = 'Show the ' + w + '-bit card';
+      row.addEventListener('click', () => setTargetWidth(String(w)));
+    }
+    row.innerHTML = '<span class="fp-row-k">' + w + '-bit ' + FMT[w].name.toLowerCase() + '</span>' +
+      '<span class="fp-row-v">' + formatValue(stored, w) + '</span>' +
+      '<span class="fp-cmp-err">' + cell.err + '</span>';
+    rows.appendChild(row);
+  });
+  wrap.appendChild(rows);
+  if (measured && Number.isFinite(state.input.value)) {
+    const note = document.createElement('p');
+    note.className = 'fp-note';
+    note.textContent = 'Error is the stored value minus the ' + (state.input.fmt === 'decimal' ? 'decimal' : 'binary') + ' number as you typed it, worked out exactly.';
+    wrap.appendChild(note);
+  }
+  return wrap;
 }
 
 function makeOmitBanner(w) {
@@ -1443,31 +1592,37 @@ function renderRounds() {
 const build = { on: false, done: false, v: 0, bits: 0n, flips: 0 };
 function popcountBig(x) { let n = 0; while (x) { n += Number(x & 1n); x >>= 1n; } return n; }
 
-// Reset: pi in the converter and every card from it, as the page opens; Ctrl/Cmd+Z brings back the last state
+// Reset: the empty converter at 32 bits, as the page opens; Ctrl/Cmd+Z brings back the last state
 function resetFloat() {
   const b = { mode: state.mode, decodeWidth: state.decodeWidth, cards: Object.assign({}, state.cards),
+    targetWidth: state.targetWidth, inputFormat: state.inputFormat, input: state.input,
     hex: document.getElementById('fp-hex').value, value: document.getElementById('fp-value').value };
   P14M.history.push(() => {
-    setMode(b.mode); setDecodeWidth(b.decodeWidth);
+    setMode(b.mode); setDecodeWidth(b.decodeWidth); setInputFormat(b.inputFormat); setTargetWidth(b.targetWidth);
     document.getElementById('fp-hex').value = b.hex; document.getElementById('fp-value').value = b.value;
-    state.cards = b.cards; renderResults(); syncMagic();
+    state.input = b.input; state.cards = b.cards; renderResults(); syncMagic();
   });
+  state.input = null;
   setMode('encode');
+  setInputFormat('decimal');
+  setTargetWidth('32');
+  setDecodeWidth(32);
+  clearError('fp-encode-err'); clearError('fp-decode-err');
   document.getElementById('fp-hex').value = '';
-  document.getElementById('fp-value').value = '3.141592653589793';
+  document.getElementById('fp-value').value = '';
   if (location.search) window.history.replaceState(null, '', location.pathname);
-  doEncode();
+  renderResults();
 }
 document.addEventListener('DOMContentLoaded', () => document.getElementById('resetBtn').addEventListener('click', resetFloat));
-// Muted while the converter and cards are as the page opens (pi), measured once the page has loaded
-const floatSnap = () => state.mode + '|' + document.getElementById('fp-value').value + '|' + Object.keys(state.cards).sort().map(k => k + ':' + String(state.cards[k])).join(',');
+// Muted while the converter and cards are as the page opens (empty), measured once the page has loaded
+const floatSnap = () => state.mode + '|' + state.targetWidth + '|' + state.inputFormat + '|' + document.getElementById('fp-value').value + '|' + Object.keys(state.cards).sort().map(k => k + ':' + String(state.cards[k])).join(',');
 window.addEventListener('load', () => { const base = floatSnap(); P14M.watchReset(() => floatSnap() === base); });
 
 // Build a float borrows the converter; Done puts back what was there
 let beforeBuild = null;
 function startBuild() {
   if (!build.on) beforeBuild = {
-    mode: state.mode, decodeWidth: state.decodeWidth, cards: Object.assign({}, state.cards),
+    mode: state.mode, decodeWidth: state.decodeWidth, cards: Object.assign({}, state.cards), input: state.input,
     hex: document.getElementById('fp-hex').value, value: document.getElementById('fp-value').value,
   };
   const E = -4 + Math.floor(Math.random() * 11);   // -4 .. 6
@@ -1508,6 +1663,7 @@ function renderBuild() {
       setDecodeWidth(b.decodeWidth);
       document.getElementById('fp-hex').value = b.hex;
       document.getElementById('fp-value').value = b.value;
+      state.input = b.input;
       state.cards = b.cards;
       renderResults();
       syncMagic();
@@ -1531,9 +1687,8 @@ function syncMagic() {
 
 // ── Init ──────────────────────────────────────────────────────
 document.addEventListener('DOMContentLoaded', function() {
-  // Prefill π so the playground is immediately alive on load.
-  document.getElementById('fp-value').value = '3.141592653589793';
-  doEncode();
+  // Opens empty: the results column offers the examples. A link with ?v= fills it after load.
+  renderResults();
   renderRounds();
   renderBuild();
 });
