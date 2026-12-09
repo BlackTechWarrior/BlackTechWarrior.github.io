@@ -122,6 +122,7 @@
 
     /* ── SVG adder diagram ── */
     .adder-svg { display: block; }
+    .adder-rows { display: flex; flex-direction: column; gap: var(--s-3); }
     .adder-svg-wrap { overflow-x: auto; margin: 0 calc(-1 * var(--s-2)); padding: 0 var(--s-2); }
 
     .fa-body { fill: var(--well); stroke: var(--border-strong); stroke-width: 1.5; transition: fill 0.25s, stroke 0.25s; }
@@ -913,135 +914,107 @@ function simulateCSvA(a, b, c, n, finalType) {
 const FA_W = 44, FA_H = 48, FA_GAP = 6, CARRY_H = 14;
 const CLU_H = 24, MUX_H = 16;
 
+// Up to 16 bits draw as one row. 32 bits wrap into two rows of 16 (bits 31..16 above,
+// 15..0 below), joined by the carry C16 that leaves the lower row's left end and enters
+// the upper row's right end, the way the chain would be drawn on paper.
 function renderAdderSVG(archKey, n, sim) {
-  if (archKey === 'csva') return renderCSvASVG(n, sim);
-  if (archKey === 'csel') return renderCSelSVG(n, sim);
-  if (archKey === 'cla') return renderCLASVG(n, sim);
-  return renderRCASVG(n, sim);
+  const draw = (hi, lo) => archKey === 'csva' ? renderCSvASVG(n, hi, lo)
+    : archKey === 'csel' ? renderCSelSVG(n, hi, lo)
+    : archKey === 'cla' ? renderCLASVG(n, hi, lo)
+    : renderRCASVG(n, hi, lo);
+  if (n <= 16) return draw(n - 1, 0);
+  const half = n / 2;
+  return `<div class="adder-rows">${draw(n - 1, half)}${draw(half - 1, 0)}</div>`;
 }
 
-function renderRCASVG(n, sim) {
-  const totalW = n * (FA_W + FA_GAP) + 44;
-  const svgH = 110;
-  let svg = `<svg class="adder-svg" viewBox="-24 0 ${totalW} ${svgH}" preserveAspectRatio="xMidYMid meet" style="width:100%;min-width:${totalW}px">`;
-
-  for (let i = n - 1; i >= 0; i--) {
-    const xi = (n - 1 - i) * (FA_W + FA_GAP) + 10;
-    const yi = 30;
-    svg += `<text class="input-bit" x="${xi + FA_W / 2}" y="${yi - 8}">A${i} B${i}</text>`;
-    svg += `<rect class="fa-body" data-fa="${i}" x="${xi}" y="${yi}" width="${FA_W}" height="${FA_H}" rx="4"/>`;
-    svg += `<text class="fa-text" x="${xi + FA_W / 2}" y="${yi + FA_H / 2}">FA${i}</text>`;
-    // carry line to next
-    if (i > 0) {
-      svg += `<line class="carry-line" data-carry="${i - 1}" x1="${xi + FA_W}" y1="${yi + FA_H / 2}" x2="${xi + FA_W + FA_GAP}" y2="${yi + FA_H / 2}"/>`;
-    }
-    // carry-in arrow for bit 0
-    if (i === 0) {
-      svg += `<text class="fa-bit-label" x="${xi + FA_W + 8}" y="${yi + FA_H / 2 + 3}" text-anchor="start" font-size="9">C₀</text>`;
-    }
-    // sum output
-    svg += `<text class="sum-bit" data-sum="${i}" x="${xi + FA_W / 2}" y="${yi + FA_H + 16}">?</text>`;
-    svg += `<text class="fa-bit-label" x="${xi + FA_W / 2}" y="${yi + FA_H + 26}">S${i}</text>`;
+const bitX = (hi, i) => (hi - i) * (FA_W + FA_GAP) + 10;
+function svgOpen(hi, lo, h) {
+  // Room on both ends for the carry names (C32 on the left, C0 or C16 on the right)
+  const totalW = (hi - lo + 1) * (FA_W + FA_GAP) + 68;
+  return `<svg class="adder-svg" viewBox="-36 0 ${totalW} ${h}" preserveAspectRatio="xMidYMid meet" style="width:100%;min-width:${totalW}px;max-width:${Math.round(totalW * 1.25)}px;margin:0 auto">`;
+}
+// Carry ends of a row. Where the chain continues in the other row, a stub and its
+// carry name (C16) mark the hand-off. The outer ends name the carry out C{n} and the
+// carry in C0 only where the drawing always did (opts.cout, opts.cin).
+function carryEnds(n, hi, lo, y, opts) {
+  let svg = '';
+  const xl = bitX(hi, hi), xr = bitX(hi, lo) + FA_W;
+  if (hi < n - 1) {
+    svg += `<line class="carry-line" data-carry="${hi}" x1="${xl - 12}" y1="${y}" x2="${xl}" y2="${y}"/>`;
+    svg += `<text class="fa-bit-label" x="${xl - 18}" y="${y + 3}" text-anchor="end" font-size="9">C${hi + 1}</text>`;
+  } else if (opts.cout) {
+    svg += `<text class="fa-bit-label" x="${xl - 6}" y="${y + 3}" text-anchor="end" font-size="9">C${n}</text>`;
   }
-  // Cout label
-  const x0 = 10;
-  svg += `<text class="fa-bit-label" x="${x0 - 6}" y="${30 + FA_H / 2 + 3}" text-anchor="end" font-size="9">C${n}</text>`;
-
-  svg += '</svg>';
+  if (lo > 0) {
+    svg += `<line class="carry-line" data-carry="${lo - 1}" x1="${xr}" y1="${y}" x2="${xr + 12}" y2="${y}"/>`;
+    svg += `<text class="fa-bit-label" x="${xr + 18}" y="${y + 3}" text-anchor="start" font-size="9">C${lo}</text>`;
+  } else if (opts.cin) {
+    svg += `<text class="fa-bit-label" x="${xr + 8}" y="${y + 3}" text-anchor="start" font-size="9">C₀</text>`;
+  }
   return svg;
 }
 
-function renderCLASVG(n, sim) {
-  const groupSize = 4;
-  const numGroups = Math.ceil(n / groupSize);
-  const totalW = n * (FA_W + FA_GAP) + 44;
-  const svgH = 140;
-  let svg = `<svg class="adder-svg" viewBox="-24 0 ${totalW} ${svgH}" preserveAspectRatio="xMidYMid meet" style="width:100%;min-width:${totalW}px">`;
-
-  // CLU blocks at top
-  for (let g = 0; g < numGroups; g++) {
-    const start = g * groupSize;
-    const end = Math.min(start + groupSize, n);
-    const gLen = end - start;
-    const xStart = (n - 1 - (start + gLen - 1)) * (FA_W + FA_GAP) + 10;
-    const cluW = gLen * (FA_W + FA_GAP) - FA_GAP;
-    svg += `<rect class="clu-body" data-clu="${g}" x="${xStart}" y="4" width="${cluW}" height="${CLU_H}"/>`;
-    svg += `<text class="clu-text" x="${xStart + cluW / 2}" y="${4 + CLU_H / 2}">CLU${g}</text>`;
+function faRow(hi, lo, y, label, faText, sumLabels) {
+  let svg = '';
+  for (let i = hi; i >= lo; i--) {
+    const xi = bitX(hi, i);
+    // Three operands do not fit across one cell, so the carry-save label takes two lines
+    svg += faText === 'CSA'
+      ? `<text class="input-bit" x="${xi + FA_W / 2}" y="${y - label - 10}">A${i} B${i}</text><text class="input-bit" x="${xi + FA_W / 2}" y="${y - label}">C${i}</text>`
+      : `<text class="input-bit" x="${xi + FA_W / 2}" y="${y - label}">A${i} B${i}</text>`;
+    svg += `<rect class="fa-body" data-fa="${i}" x="${xi}" y="${y}" width="${FA_W}" height="${FA_H}" rx="4"/>`;
+    svg += `<text class="fa-text" x="${xi + FA_W / 2}" y="${y + FA_H / 2}">${faText}${i}</text>`;
+    if (faText !== 'CSA' && i > lo) {
+      svg += `<line class="carry-line" data-carry="${i - 1}" x1="${xi + FA_W}" y1="${y + FA_H / 2}" x2="${xi + FA_W + FA_GAP}" y2="${y + FA_H / 2}"/>`;
+    }
+    svg += `<text class="sum-bit" data-sum="${i}" x="${xi + FA_W / 2}" y="${y + FA_H + (faText === 'CSA' ? 14 : 16)}">?</text>`;
+    if (sumLabels) svg += `<text class="fa-bit-label" x="${xi + FA_W / 2}" y="${y + FA_H + 26}">S${i}</text>`;
   }
+  return svg;
+}
 
-  // FA blocks: the A/B labels sit in their own band between the CLUs and the FAs
+// Blocks of 4 bits (CLUs, muxes) that fall inside bits hi..lo
+function blocksIn(hi, lo, size, fn) {
+  let svg = '';
+  for (let start = lo - (lo % size); start <= hi; start += size) {
+    const end = Math.min(start + size, hi + 1);
+    const gLen = end - start;
+    const xStart = bitX(hi, start + gLen - 1);
+    svg += fn(start / size, xStart, gLen * (FA_W + FA_GAP) - FA_GAP);
+  }
+  return svg;
+}
+
+function renderRCASVG(n, hi, lo) {
+  const y = 30;
+  return svgOpen(hi, lo, 110) + faRow(hi, lo, y, 8, 'FA', true) + carryEnds(n, hi, lo, y + FA_H / 2, { cout: true, cin: true }) + '</svg>';
+}
+
+function renderCLASVG(n, hi, lo) {
+  let svg = svgOpen(hi, lo, 140);
+  svg += blocksIn(hi, lo, 4, (g, x, w) =>
+    `<rect class="clu-body" data-clu="${g}" x="${x}" y="4" width="${w}" height="${CLU_H}"/>` +
+    `<text class="clu-text" x="${x + w / 2}" y="${4 + CLU_H / 2}">CLU${g}</text>`);
+  // The A/B labels sit in their own band between the CLUs and the FAs
   const faY = 4 + CLU_H + 22;
-  for (let i = n - 1; i >= 0; i--) {
-    const xi = (n - 1 - i) * (FA_W + FA_GAP) + 10;
-    svg += `<text class="input-bit" x="${xi + FA_W / 2}" y="${faY - 7}">A${i} B${i}</text>`;
-    svg += `<rect class="fa-body" data-fa="${i}" x="${xi}" y="${faY}" width="${FA_W}" height="${FA_H}" rx="4"/>`;
-    svg += `<text class="fa-text" x="${xi + FA_W / 2}" y="${faY + FA_H / 2}">FA${i}</text>`;
-    if (i > 0) {
-      svg += `<line class="carry-line" data-carry="${i - 1}" x1="${xi + FA_W}" y1="${faY + FA_H / 2}" x2="${xi + FA_W + FA_GAP}" y2="${faY + FA_H / 2}"/>`;
-    }
-    if (i === 0) {
-      svg += `<text class="fa-bit-label" x="${xi + FA_W + 8}" y="${faY + FA_H / 2 + 3}" text-anchor="start" font-size="9">C₀</text>`;
-    }
-    svg += `<text class="sum-bit" data-sum="${i}" x="${xi + FA_W / 2}" y="${faY + FA_H + 16}">?</text>`;
-    svg += `<text class="fa-bit-label" x="${xi + FA_W / 2}" y="${faY + FA_H + 26}">S${i}</text>`;
-  }
-
-  svg += '</svg>';
-  return svg;
+  svg += faRow(hi, lo, faY, 7, 'FA', true);
+  svg += carryEnds(n, hi, lo, faY + FA_H / 2, { cout: false, cin: true });
+  return svg + '</svg>';
 }
 
-function renderCSelSVG(n, sim) {
-  const blockSize = 4;
-  const numBlocks = Math.ceil(n / blockSize);
-  const totalW = n * (FA_W + FA_GAP) + 44;
-  const svgH = 150;
-  let svg = `<svg class="adder-svg" viewBox="-24 0 ${totalW} ${svgH}" preserveAspectRatio="xMidYMid meet" style="width:100%;min-width:${totalW}px">`;
-
-  // FA blocks
+function renderCSelSVG(n, hi, lo) {
   const faY = 30;
-  for (let i = n - 1; i >= 0; i--) {
-    const xi = (n - 1 - i) * (FA_W + FA_GAP) + 10;
-    svg += `<text class="input-bit" x="${xi + FA_W / 2}" y="${faY - 8}">A${i} B${i}</text>`;
-    svg += `<rect class="fa-body" data-fa="${i}" x="${xi}" y="${faY}" width="${FA_W}" height="${FA_H}" rx="4"/>`;
-    svg += `<text class="fa-text" x="${xi + FA_W / 2}" y="${faY + FA_H / 2}">FA${i}</text>`;
-    if (i > 0) {
-      svg += `<line class="carry-line" data-carry="${i - 1}" x1="${xi + FA_W}" y1="${faY + FA_H / 2}" x2="${xi + FA_W + FA_GAP}" y2="${faY + FA_H / 2}"/>`;
-    }
-    svg += `<text class="sum-bit" data-sum="${i}" x="${xi + FA_W / 2}" y="${faY + FA_H + 16}">?</text>`;
-  }
-
-  // MUX blocks per group
+  let svg = svgOpen(hi, lo, 150) + faRow(hi, lo, faY, 8, 'FA', false);
+  svg += carryEnds(n, hi, lo, faY + FA_H / 2, { cout: false, cin: false });
   const muxY = faY + FA_H + 28;
-  for (let blk = 0; blk < numBlocks; blk++) {
-    const start = blk * blockSize;
-    const end = Math.min(start + blockSize, n);
-    const gLen = end - start;
-    const xStart = (n - 1 - (start + gLen - 1)) * (FA_W + FA_GAP) + 10;
-    const muxW = gLen * (FA_W + FA_GAP) - FA_GAP;
-    svg += `<rect class="mux-body" data-mux="${blk}" x="${xStart}" y="${muxY}" width="${muxW}" height="${MUX_H}" rx="3"/>`;
-    svg += `<text class="mux-text" x="${xStart + muxW / 2}" y="${muxY + MUX_H / 2}">MUX${blk}</text>`;
-  }
-
-  svg += '</svg>';
-  return svg;
+  svg += blocksIn(hi, lo, 4, (blk, x, w) =>
+    `<rect class="mux-body" data-mux="${blk}" x="${x}" y="${muxY}" width="${w}" height="${MUX_H}" rx="3"/>` +
+    `<text class="mux-text" x="${x + w / 2}" y="${muxY + MUX_H / 2}">MUX${blk}</text>`);
+  return svg + '</svg>';
 }
 
-function renderCSvASVG(n, sim) {
-  const totalW = n * (FA_W + FA_GAP) + 44;
-  const svgH = 90;
-  let svg = `<svg class="adder-svg" viewBox="-24 0 ${totalW} ${svgH}" preserveAspectRatio="xMidYMid meet" style="width:100%;min-width:${totalW}px">`;
-
-  for (let i = n - 1; i >= 0; i--) {
-    const xi = (n - 1 - i) * (FA_W + FA_GAP) + 10;
-    const yi = 24;
-    svg += `<text class="input-bit" x="${xi + FA_W / 2}" y="${yi - 8}">A${i}B${i}C${i}</text>`;
-    svg += `<rect class="fa-body" data-fa="${i}" x="${xi}" y="${yi}" width="${FA_W}" height="${FA_H}" rx="4"/>`;
-    svg += `<text class="fa-text" x="${xi + FA_W / 2}" y="${yi + FA_H / 2}">CSA${i}</text>`;
-    svg += `<text class="sum-bit" data-sum="${i}" x="${xi + FA_W / 2}" y="${yi + FA_H + 14}">?</text>`;
-  }
-
-  svg += '</svg>';
-  return svg;
+function renderCSvASVG(n, hi, lo) {
+  return svgOpen(hi, lo, 100) + faRow(hi, lo, 34, 6, 'CSA', false) + '</svg>';
 }
 
 /* ═══════════════════════ SVG State Update ═══════════════════════ */
