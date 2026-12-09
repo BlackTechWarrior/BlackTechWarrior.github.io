@@ -2851,7 +2851,7 @@ if (typeof document !== 'undefined') {
     pin();
   }
 
-  /* Reading mode: one Newsreader column, rails hidden, remembered per browser.
+  /* Reading mode: one Source Serif 4 column, rails hidden, remembered per browser.
      The class is applied before first paint by an inline snippet on topic pages. */
   const READ_KEY = 'learn-reading';
   function initReading() {

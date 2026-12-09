@@ -1,26 +1,25 @@
 /* ─────────────────────────────────────────────────────────────
    p14m.com — shared.css
    Design system v3 (2026-12). See DESIGN.md for the doctrine.
-   Notebook ground, amber action. Newsreader for page and section
-   names, Mona Sans for UI and body, Monaspace Neon for data.
+   Notebook ground, amber action. Source Serif 4 for page and section
+   names, Figtree for UI and body, Monaspace Neon for data.
    Sentence case. Two rooms: personal pages and the tool workbench.
    ───────────────────────────────────────────────────────────── */
 
 /* ── Fonts (self-hosted, latin subsets) ──────────────────────── */
 @font-face {
-  font-family: 'Newsreader';
+  font-family: 'Source Serif 4';
   font-style: normal;
-  font-weight: 400 600;
+  font-weight: 400 700;
   font-display: swap;
-  src: url('/fonts/newsreader-latin.woff2') format('woff2');
+  src: url('/fonts/source-serif-4-latin.woff2') format('woff2');
 }
 @font-face {
-  font-family: 'Mona Sans';
+  font-family: 'Figtree';
   font-style: normal;
-  font-weight: 200 900;
-  font-stretch: 75% 125%;
+  font-weight: 300 900;
   font-display: swap;
-  src: url('/fonts/mona-sans-latin.woff2') format('woff2');
+  src: url('/fonts/figtree-latin.woff2') format('woff2');
 }
 @font-face {
   font-family: 'Monaspace Neon';
@@ -85,8 +84,8 @@
   --d6-wash: rgba(142, 82, 40, 0.12);
 
   /* Type */
-  --font-serif: 'Newsreader', 'Iowan Old Style', Georgia, serif;
-  --font-sans: 'Mona Sans', system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif;
+  --font-serif: 'Source Serif 4', 'Iowan Old Style', Georgia, serif;
+  --font-sans: 'Figtree', system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif;
   --font-mono: 'Monaspace Neon', ui-monospace, 'SF Mono', Menlo, Consolas, monospace;
 
   /* Type scale: every interface size comes from here (rem, so it follows the reader's text setting).
@@ -382,7 +381,6 @@ strong, b { font-weight: 600; }
   align-items: baseline;
   gap: 5px;
   font-weight: 700;
-  font-stretch: 105%;
   font-size: var(--fs-xl);
   letter-spacing: -0.02em;
   text-decoration: none;
@@ -1615,7 +1613,7 @@ body.dark .theme-switch::before { transform: translateX(34px); }
 }
 .dock.is-moving { transition: none; user-select: none; }
 /* Drawer wordmark in the reading face, like the masthead's */
-.wordmark { font-family: var(--font-serif); font-weight: 600; font-stretch: normal; letter-spacing: -0.01em; }
+.wordmark { font-family: var(--font-serif); font-weight: 600; letter-spacing: -0.01em; }
 .app-nav .wordmark { font-size: var(--fs-3xl); }
 
 /* ── Menu (v3.2): PM left, hamburger right; the menu drops like a blind ── */

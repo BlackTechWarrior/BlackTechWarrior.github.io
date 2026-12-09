@@ -8,7 +8,7 @@ readable in two seconds, with nothing between them and it.
 
 This doctrine is the sibling of Breadmaxxer's (`DESIGN.md` there). It
 borrows the grammar (one loud thing per screen, flat surfaces, roles not
-values, sentence case, accent = action) and the serif.
+values, sentence case, accent = action).
 
 ## The four laws
 
@@ -62,38 +62,38 @@ role names.
 
 Three faces, all self-hosted latin subsets in `/fonts`:
 
-- **Newsreader** (variable, 400–600, optical size): page and section names,
+- **Source Serif 4** (variable, 400–700, optical size): page and section names,
   and long reading text. Set at 500. It never sets a control, a label, a
   number or a button.
-- **Mona Sans** (variable, 200–900): UI and body: controls, labels, rows,
+- **Figtree** (variable, 300–900): UI and body: controls, labels, rows,
   card titles, navigation. Text tops out at 600.
 - **Monaspace Neon** (variable, 300–700): data and code. Tabular figures on.
   Never a label, never a heading, never a button.
 
-Preload only what the first screen needs (Newsreader and Mona Sans on
+Preload only what the first screen needs (Source Serif 4 and Figtree on
 personal pages; add Monaspace where code or data is above the fold).
 
 | role | class | spec |
 |---|---|---|
-| display | `h1`, `.t-display` | Newsreader 500, clamp(2.125rem → 3rem), lh 1.05, ls −0.02em |
-| headline | `h2`, `.t-headline` | Newsreader 500, 1.625rem, lh 1.15, ls −0.01em |
-| title | `h3`, `.t-title`, `.result-label`, `.ob-card-title` | Mona Sans 600, 1rem, lh 1.3 |
-| body | `body`, `.t-body` | Mona Sans 400, 1rem, lh 1.55 |
-| lede | `.lede`, `.subtitle` | Mona Sans 400, 1.125rem, ink-2 |
-| label | `.lbl`, `.t-label` | Mona Sans 500, 0.875rem, ink-2, sentence case |
-| meta | `.t-meta` | Mona Sans 400, 0.75rem, muted |
+| display | `h1`, `.t-display` | Source Serif 4 500, clamp(2.125rem → 3rem), lh 1.05, ls −0.02em |
+| headline | `h2`, `.t-headline` | Source Serif 4 500, 1.625rem, lh 1.15, ls −0.01em |
+| title | `h3`, `.t-title`, `.result-label`, `.ob-card-title` | Figtree 600, 1rem, lh 1.3 |
+| body | `body`, `.t-body` | Figtree 400, 1rem, lh 1.55 |
+| lede | `.lede`, `.subtitle` | Figtree 400, 1.125rem, ink-2 |
+| label | `.lbl`, `.t-label` | Figtree 500, 0.875rem, ink-2, sentence case |
+| meta | `.t-meta` | Figtree 400, 0.75rem, muted |
 | data | `.t-data`, `.inp`, `pre.code`, tables of values | Monaspace 400/500, tabular |
 
 An `h2` that works as a card title or a rail label (`.result-label`,
-`.ob-card-title`, `.learn-rail h2`) stays in Mona Sans.
+`.ob-card-title`, `.learn-rail h2`) stays in Figtree.
 
 ## Two rooms
 
 **Personal pages** (`/`, `/tools/`, `/vokun/`, `/resume/`): `body.room`. A
-slim sticky masthead: the name "Peter Moses" in Newsreader with the amber
+slim sticky masthead: the name "Peter Moses" in Source Serif 4 with the amber
 bit on the left, folding to "PM" once the page scrolls, and a hamburger on
 the right at every width. The menu drops from the top like a blind (Projects,
-Tools, Learn, Resume, Contact in Newsreader; then the sun/moon switch; then
+Tools, Learn, Resume, Contact in Source Serif 4; then the sun/moon switch; then
 GitHub, LinkedIn, Resume, Email).
 Swipe it up, tap outside, press Esc or the X to tuck it away. One editorial column, 720px (`--col`), on the ground. Lists
 are hairline rows (`.rows`, `.row-name`, `.row-text`), never a card per
@@ -112,7 +112,7 @@ button and slides over the page. Page order on a tool: h1 + one-sentence
 lede → "How it works" disclosure → the tool layout (controls card left,
 results right, one column below 960px) → footer.
 
-**Front page**: the bio is the hero, one Newsreader paragraph with a
+**Front page**: the bio is the hero, one Source Serif 4 paragraph with a
 smooth slider from "Keep it short" to "Sell me more" (five versions of the
 same pitch in `lib/home.js`: the short end adds sentences, the long end
 rewrites). A `</>` "Change view" icon in the header, beside the hamburger
