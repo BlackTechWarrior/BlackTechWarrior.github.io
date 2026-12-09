@@ -364,17 +364,12 @@
     .fp-omit .fp-omit-w { color: var(--ink-2); font-weight: 500; margin-right: 8px; }
 
     /* ── empty state ───────────────────────────────────── */
-    .fp-empty {
-      text-align: center;
-      padding: 40px 20px;
-      color: var(--muted);
-      background: var(--well);
-      border-radius: var(--radius-control);
-      font-size: var(--fs-ui);
-    }
+    /* Same as every tool's empty state: a card with the next move, then the examples */
+    .fp-empty { color: var(--muted); font-size: var(--fs-ui); }
+    .fp-examples[hidden] { display: none; }
     .fp-empty strong { color: var(--ink-2); font-weight: 500; }
     .fp-empty p { margin: 0 0 var(--s-3); }
-    .fp-empty .fp-preset-row { justify-content: center; margin-top: 0; }
+    .fp-empty .fp-preset-row { margin-top: 0; }
 
     /* ── other widths: hairline rows under the one shown card ── */
     .fp-cmp .lbl { display: block; margin: 0 0 var(--s-1); }
@@ -1061,6 +1056,8 @@ function doDecode() {
 function renderResults() {
   const host = document.getElementById('fp-results');
   const widths = Object.keys(state.cards).map(n => parseInt(n, 10)).sort((a, b) => a - b);
+  // While empty the examples live in the empty state only; once a value shows they move back beside the input
+  document.querySelectorAll('.fp-examples').forEach(el => { el.hidden = widths.length === 0; });
 
   if (widths.length === 0) {
     syncMagic();
@@ -1088,11 +1085,11 @@ function renderResults() {
   syncMagic();
 }
 
-// Empty state: the next move plus the same examples as the controls card
+// Empty state: the next move plus the examples (hidden from the controls card while empty)
 function makeEmpty() {
   const enc = state.mode === 'encode';
   const div = document.createElement('div');
-  div.className = 'fp-empty';
+  div.className = 'section fp-empty';
   div.innerHTML = '<p>' + (enc ? 'Enter a value, or pick an example.' : 'Paste a hex bit pattern, or pick an example.') + '</p>';
   const row = document.getElementById(enc ? 'fp-ex-encode' : 'fp-ex-decode').cloneNode(true);
   row.removeAttribute('id');

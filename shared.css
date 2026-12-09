@@ -2018,19 +2018,6 @@ body[data-quiz="build"] .tool-layout:has(> .tool-controls[data-quiz-hide~="build
 }
 h1[tabindex="-1"]:focus { outline: none; }
 
-/* Moving between pages: the menu and top bars hold still while the page content cross-fades, and the
-   amber marker beside the current tool slides to the new one. Browsers without view transitions just load. */
-@view-transition { navigation: auto; }
-.app-nav { view-transition-name: app-nav; }
-.top-bar { view-transition-name: top-bar; }
-.masthead { view-transition-name: masthead; }
-.nav-mark { view-transition-name: nav-mark; }
-::view-transition-old(root), ::view-transition-new(root) { animation-duration: 180ms; }
-::view-transition-group(nav-mark) { animation-duration: 320ms; animation-timing-function: var(--ease-out); }
-@media (prefers-reduced-motion: reduce) {
-  @view-transition { navigation: none; }
-  ::view-transition-group(*), ::view-transition-old(*), ::view-transition-new(*) { animation: none !important; }
-}
 .nav-item:has(.nav-mark) { justify-content: flex-start; }
 .nav-mark { display: inline-block; flex: none; width: 6px; height: 6px; margin-left: calc(5px - var(--s-2)); border-radius: 1.5px; background: var(--accent); transform: translateY(-1px); }   /* 5px from the name, as PM is from its dot */
 

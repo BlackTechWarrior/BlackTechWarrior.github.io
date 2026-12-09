@@ -95,6 +95,7 @@
     .tt-sim .tt-table tbody tr:hover td { background: var(--hover); }
     .cg-egg { margin: var(--s-3) 0 0; font-size: var(--fs-md); color: var(--ink-2); }
 
+    .export-row[hidden] { display: none; }
     .export-row { display: flex; gap: var(--s-2); margin-top: var(--s-4); flex-wrap: wrap; }
 
     .tt-panel { max-height: 320px; overflow: auto; margin-top: var(--s-4); border-radius: var(--radius-control); }
@@ -234,7 +235,7 @@
         </div>
         <div id="overlayInfo" class="overlay-info" aria-live="polite" hidden></div>
         <p id="cgEgg" class="cg-egg" hidden></p>
-        <div class="export-row">
+        <div class="export-row" id="exportRow" hidden>
           <button class="btn-t" id="btnSvg">Export SVG</button>
           <button class="btn-t" id="btnPng">Export PNG</button>
           <button class="btn-t" id="btnTT" aria-pressed="false">Truth table</button>
@@ -471,6 +472,7 @@ function generate() {
   var ttBtn = document.getElementById('btnTT'); ttBtn.setAttribute('aria-pressed', 'false');
   if (!expr) {
     wrap.innerHTML = '<div class="diagram-empty">Type an expression to draw its circuit</div>';
+    document.getElementById('exportRow').hidden = true;
     showError(''); currentCircuit = null; currentAst = null; currentVars = [];
     updateKmapLink(); applyOverlay(); checkFullAdder(); return;
   }
@@ -491,6 +493,7 @@ function generate() {
     wrap.innerHTML = '';
     wrap.appendChild(svg);
     fitDiagram(svg);
+    document.getElementById('exportRow').hidden = false;
     Circuit.interact(svg, currentCircuit, wrap);
     svg.addEventListener('click', function (e) {
       var t = e.target.closest('.cg-input-label');
@@ -502,6 +505,7 @@ function generate() {
   } catch (e) {
     showError(e.message);
     wrap.innerHTML = '<div class="diagram-empty">Fix the expression to see the circuit</div>';
+    document.getElementById('exportRow').hidden = true;
     currentCircuit = null; currentAst = null; currentVars = [];
     updateKmapLink(); applyOverlay(); checkFullAdder();
   }

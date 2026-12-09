@@ -1543,7 +1543,7 @@ renderQueue();
   });
 })();
 document.addEventListener('DOMContentLoaded', function () {
-  dock = p14mDock({ source: document.querySelector('.ca-cache-panel'), within: document.querySelector('.ca-history-panel'), label: 'Cache', render: renderDock });
+  dock = p14mDock({ source: document.querySelector('.ca-cache-panel'), within: document.querySelector('.ca-history-panel'), label: 'Cache', render: renderDock, when: function () { return accessHistory.length > 0; } });
 });
 </script>
 </body>
