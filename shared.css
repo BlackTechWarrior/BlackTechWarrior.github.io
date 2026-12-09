@@ -37,13 +37,13 @@
   color-scheme: light;
 
   /* Grounds */
-  --bg:           #F5F0E6;
-  --surface:      #FBF8F2;
-  --well:         #ECE5D8;
-  --well-2:       #E3DACB;
-  --select:       #EFE3C8;   /* selected chip, segment, nav item */
-  --border:       #DDD4C4;
-  --border-soft:  #E8E1D4;
+  --bg:           #F8F5EF;
+  --surface:      #FDFBF7;
+  --well:         #F0EBE1;
+  --well-2:       #E6E0D4;
+  --select:       #F2E7CE;   /* selected chip, segment, nav item */
+  --border:       #E2DBD0;
+  --border-soft:  #ECE6DC;
   --border-strong:#8A8070;
 
   /* Ink */
@@ -1542,7 +1542,7 @@ body.is-scrolled .masthead::after { opacity: 1; }
 .mark .wordmark-bit { margin-left: 5px; }
 .mark-rest {
   display: inline-block;
-  max-width: 3.2em;
+  max-width: var(--mark-w, 3.2em);
   overflow: hidden;
   vertical-align: bottom;
   white-space: pre;
@@ -1550,7 +1550,7 @@ body.is-scrolled .masthead::after { opacity: 1; }
 body.is-scrolled .mark-rest { max-width: 0; opacity: 0; }
 /* The resume opens with the name as its heading, so the bar shows only PM */
 body.mark-short .mark-rest { max-width: 0; opacity: 0; }
-body.mark-ready .mark-rest { transition: max-width var(--dur-smooth, 280ms) var(--ease-out), opacity var(--dur-quick) var(--ease-out); }
+body.mark-ready .mark-rest { transition: max-width var(--dur-smooth, 280ms) var(--ease-out), opacity var(--dur-smooth, 280ms) var(--ease-out); }
 @media (prefers-reduced-motion: reduce) { body.mark-ready .mark-rest { transition: none; } }
 
 .theme-switch {

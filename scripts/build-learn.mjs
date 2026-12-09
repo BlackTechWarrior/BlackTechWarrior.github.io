@@ -74,7 +74,7 @@ function page(topic) {
   <meta name="description" content="${esc(desc)}">
   <meta name="author" content="Peter Moses">
   <link rel="canonical" href="${url}">
-  <meta name="theme-color" media="(prefers-color-scheme: light)" content="#F5F0E6">
+  <meta name="theme-color" media="(prefers-color-scheme: light)" content="#F8F5EF">
   <meta name="theme-color" media="(prefers-color-scheme: dark)" content="#15130F">
   <meta property="og:type" content="article">
   <meta property="og:site_name" content="p14m">

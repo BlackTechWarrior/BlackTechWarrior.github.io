@@ -31,14 +31,14 @@ dark are both first-class; the page follows the system and the toggle
 
 | role | light | dark | job |
 |---|---|---|---|
-| `--bg` | #F5F0E6 | #15130F | page ground |
-| `--surface` | #FBF8F2 | #1E1B17 | cards, inputs |
-| `--well` | #ECE5D8 | #29251F | inner wells, code, table heads |
-| `--well-2` | #E3DACB | #332E27 | slider tracks, deeper wells |
-| `--select` | #EFE3C8 | #3A3328 | selected chip, segment, nav item |
+| `--bg` | #F8F5EF | #15130F | page ground |
+| `--surface` | #FDFBF7 | #1E1B17 | cards, inputs |
+| `--well` | #F0EBE1 | #29251F | inner wells, code, table heads |
+| `--well-2` | #E6E0D4 | #332E27 | slider tracks, deeper wells |
+| `--select` | #F2E7CE | #3A3328 | selected chip, segment, nav item |
 | `--hover` | ink at 6% | ink at 7% | state layer |
-| `--border` | #DDD4C4 | #36312A | row hairlines |
-| `--border-soft` | #E8E1D4 | #2A2620 | quieter hairlines |
+| `--border` | #E2DBD0 | #36312A | row hairlines |
+| `--border-soft` | #ECE6DC | #2A2620 | quieter hairlines |
 | `--border-strong` | #8A8070 | #6E6457 | control outlines (3:1 on bg) |
 | `--ink` | #1E1B17 | #F1EBDF | headings, values, body |
 | `--ink-2` | #474037 | #CFC6B6 | secondary body, labels |
@@ -179,7 +179,7 @@ queue").
 `<title>` under 60 characters, name first; `meta description` 120–155
 characters that says what the tool does; `link rel=canonical`; Open Graph
 and Twitter card with `/og/<page>.png`; `theme-color` for both schemes
-(#F5F0E6 / #15130F);
+(#F8F5EF / #15130F);
 JSON-LD (`WebApplication` for tools, `Person` + `WebSite` on the front page,
 `CollectionPage` on `/tools/`, `SoftwareApplication` on project pages,
 `ProfilePage` on the resume, `LearningResource` on learn topics); one `h1`; landmarks (`header`, `nav`,
