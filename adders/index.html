@@ -969,11 +969,11 @@ function renderCLASVG(n, sim) {
     svg += `<text class="clu-text" x="${xStart + cluW / 2}" y="${4 + CLU_H / 2}">CLU${g}</text>`;
   }
 
-  // FA blocks
-  const faY = 36;
+  // FA blocks: the A/B labels sit in their own band between the CLUs and the FAs
+  const faY = 4 + CLU_H + 22;
   for (let i = n - 1; i >= 0; i--) {
     const xi = (n - 1 - i) * (FA_W + FA_GAP) + 10;
-    svg += `<text class="input-bit" x="${xi + FA_W / 2}" y="${faY - 6}">A${i} B${i}</text>`;
+    svg += `<text class="input-bit" x="${xi + FA_W / 2}" y="${faY - 7}">A${i} B${i}</text>`;
     svg += `<rect class="fa-body" data-fa="${i}" x="${xi}" y="${faY}" width="${FA_W}" height="${FA_H}" rx="4"/>`;
     svg += `<text class="fa-text" x="${xi + FA_W / 2}" y="${faY + FA_H / 2}">FA${i}</text>`;
     if (i > 0) {
