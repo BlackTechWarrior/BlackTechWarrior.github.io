@@ -2,7 +2,7 @@
    p14m.com — shared.css
    Design system v3 (2026-12). See DESIGN.md for the doctrine.
    Notebook ground, amber action. Source Serif 4 for page and section
-   names, Figtree for UI and body, Monaspace Neon for data.
+   names, DM Sans for UI and body, JetBrains Mono for data.
    Sentence case. Two rooms: personal pages and the tool workbench.
    ───────────────────────────────────────────────────────────── */
 
@@ -15,18 +15,18 @@
   src: url('/fonts/source-serif-4-latin.woff2') format('woff2');
 }
 @font-face {
-  font-family: 'Figtree';
+  font-family: 'DM Sans';
   font-style: normal;
-  font-weight: 300 900;
+  font-weight: 300 800;
   font-display: swap;
-  src: url('/fonts/figtree-latin.woff2') format('woff2');
+  src: url('/fonts/dm-sans-latin.woff2') format('woff2');
 }
 @font-face {
-  font-family: 'Monaspace Neon';
+  font-family: 'JetBrains Mono';
   font-style: normal;
   font-weight: 300 700;
   font-display: swap;
-  src: url('/fonts/monaspace-neon-latin.woff2') format('woff2');
+  src: url('/fonts/jetbrains-mono-latin.woff2') format('woff2');
 }
 
 /* ── Tokens ──────────────────────────────────────────────────────
@@ -85,8 +85,8 @@
 
   /* Type */
   --font-serif: 'Source Serif 4', 'Iowan Old Style', Georgia, serif;
-  --font-sans: 'Figtree', system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif;
-  --font-mono: 'Monaspace Neon', ui-monospace, 'SF Mono', Menlo, Consolas, monospace;
+  --font-sans: 'DM Sans', system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif;
+  --font-mono: 'JetBrains Mono', ui-monospace, 'SF Mono', Menlo, Consolas, monospace;
 
   /* Type scale: every interface size comes from here (rem, so it follows the reader's text setting).
      Text drawn inside fixed-size boxes (diagrams, bit cells, K-map cells) stays in px with its box. */
@@ -1423,7 +1423,7 @@ a.row-name:hover { color: var(--accent-ink); text-decoration: underline; text-de
 .row-text { margin: 2px 0 0; color: var(--ink-2); max-width: 64ch; }
 .row-meta { color: var(--muted); font-size: var(--fs-md); }
 
-/* Code on personal pages: a well, Monaspace, scrolls inside itself */
+/* Code on personal pages: a well, JetBrains Mono, scrolls inside itself */
 pre.code {
   margin: 0 0 var(--s-4);
   padding: var(--s-4) var(--s-5);

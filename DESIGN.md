@@ -65,27 +65,27 @@ Three faces, all self-hosted latin subsets in `/fonts`:
 - **Source Serif 4** (variable, 400–700, optical size): page and section names,
   and long reading text. Set at 500. It never sets a control, a label, a
   number or a button.
-- **Figtree** (variable, 300–900): UI and body: controls, labels, rows,
+- **DM Sans** (variable, 300–800, optical size): UI and body: controls, labels, rows,
   card titles, navigation. Text tops out at 600.
-- **Monaspace Neon** (variable, 300–700): data and code. Tabular figures on.
+- **JetBrains Mono** (variable, 300–700): data and code. Tabular figures on.
   Never a label, never a heading, never a button.
 
-Preload only what the first screen needs (Source Serif 4 and Figtree on
-personal pages; add Monaspace where code or data is above the fold).
+Preload only what the first screen needs (Source Serif 4 and DM Sans on
+personal pages; add JetBrains Mono where code or data is above the fold).
 
 | role | class | spec |
 |---|---|---|
 | display | `h1`, `.t-display` | Source Serif 4 500, clamp(2.125rem → 3rem), lh 1.05, ls −0.02em |
 | headline | `h2`, `.t-headline` | Source Serif 4 500, 1.625rem, lh 1.15, ls −0.01em |
-| title | `h3`, `.t-title`, `.result-label`, `.ob-card-title` | Figtree 600, 1rem, lh 1.3 |
-| body | `body`, `.t-body` | Figtree 400, 1rem, lh 1.55 |
-| lede | `.lede`, `.subtitle` | Figtree 400, 1.125rem, ink-2 |
-| label | `.lbl`, `.t-label` | Figtree 500, 0.875rem, ink-2, sentence case |
-| meta | `.t-meta` | Figtree 400, 0.75rem, muted |
-| data | `.t-data`, `.inp`, `pre.code`, tables of values | Monaspace 400/500, tabular |
+| title | `h3`, `.t-title`, `.result-label`, `.ob-card-title` | DM Sans 600, 1rem, lh 1.3 |
+| body | `body`, `.t-body` | DM Sans 400, 1rem, lh 1.55 |
+| lede | `.lede`, `.subtitle` | DM Sans 400, 1.125rem, ink-2 |
+| label | `.lbl`, `.t-label` | DM Sans 500, 0.875rem, ink-2, sentence case |
+| meta | `.t-meta` | DM Sans 400, 0.75rem, muted |
+| data | `.t-data`, `.inp`, `pre.code`, tables of values | JetBrains Mono 400/500, tabular |
 
 An `h2` that works as a card title or a rail label (`.result-label`,
-`.ob-card-title`, `.learn-rail h2`) stays in Figtree.
+`.ob-card-title`, `.learn-rail h2`) stays in DM Sans.
 
 ## Two rooms
 
