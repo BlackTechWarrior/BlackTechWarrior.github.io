@@ -943,7 +943,7 @@ function carryEnds(n, hi, lo, y, opts) {
     svg += `<line class="carry-line" data-carry="${hi}" x1="${xl - 12}" y1="${y}" x2="${xl}" y2="${y}"/>`;
     svg += `<text class="fa-bit-label" x="${xl - 18}" y="${y + 3}" text-anchor="end" font-size="9">C${hi + 1}</text>`;
   } else if (opts.cout) {
-    svg += `<text class="fa-bit-label" x="${xl - 6}" y="${y + 3}" text-anchor="end" font-size="9">C${n}</text>`;
+    svg += `<text class="fa-bit-label" x="${xl - 10}" y="${y + 3}" text-anchor="end" font-size="9">C${n}</text>`;
   }
   if (lo > 0) {
     svg += `<line class="carry-line" data-carry="${lo - 1}" x1="${xr}" y1="${y}" x2="${xr + 12}" y2="${y}"/>`;

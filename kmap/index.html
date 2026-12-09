@@ -288,6 +288,9 @@
     }
     @media (max-width: 600px) {
       .km-cell { width: 38px; height: 38px; font-size: 14px; }
+      /* 8-column maps (5 and 6 variables) shrink their cells to fit a phone; below 30px they scroll */
+      .km-wide .km-cell { width: clamp(30px, calc((100vw - 150px) / 8), 38px); height: clamp(30px, calc((100vw - 150px) / 8), 38px); font-size: 13px; }
+      .km-wide .km-hdr { padding: 4px 4px !important; font-size: 12px; }
       .alg-form { display: block; margin-left: 20px; }
     }
   </style>
@@ -2303,7 +2306,7 @@ function render() {
   const groupKey = showGroups ? JSON.stringify(cellGroupMap) : '';
   const drawGroups = groupKey && groupKey !== lastGroupKey;
   lastGroupKey = groupKey;
-  html += `<div style="overflow-x: auto; padding: 2px 0;"><table class="km-tbl${drawGroups ? ' km-draw' : ''}" data-rove="kmap" data-rove-grid><thead><tr>`;
+  html += `<div style="overflow-x: auto; padding: 2px 0;"><table class="km-tbl${drawGroups ? ' km-draw' : ''}${kmap.colCodes.length >= 8 ? ' km-wide' : ''}" data-rove="kmap" data-rove-grid><thead><tr>`;
   html += `<th class="km-hdr" style="border-bottom: 2px solid; border-right: 2px solid;">${kmap.rowVars.join('')} \\ ${kmap.colVars.join('')}</th>`;
   kmap.colCodes.forEach(cc => {
     html += `<th class="km-hdr" style="border-bottom: 2px solid;">${cc}</th>`;
