@@ -187,6 +187,30 @@
     .fsm-sim-table td { white-space: nowrap; }
     .empty-state { color: var(--muted); font-size: var(--fs-ui); padding: var(--s-6) 0; }
 
+    /* Opening with no machine: the examples as a row list, the editor waits */
+    .fsm-empty-note { margin: 0; color: var(--ink-2); }
+    .fsm-starts { display: flex; flex-direction: column; }
+    .fsm-start-btn {
+      display: block; width: 100%; padding: var(--s-3) 0;
+      border: 0; border-top: 1px solid var(--border-soft); border-radius: 0;
+      background: transparent; text-align: left; cursor: pointer;
+      font-family: var(--font-sans); font-size: var(--fs-sm); line-height: 1.45; color: var(--muted);
+      transition: color var(--dur-quick) var(--ease-out);
+    }
+    .fsm-start-btn:first-child { border-top: 0; padding-top: 0; }
+    .fsm-start-btn strong { display: block; font-size: var(--fs-md); font-weight: 600; color: var(--ink); margin-bottom: 1px; }
+    .fsm-start-btn:hover { color: var(--ink-2); }
+    .fsm-start-btn:hover strong { text-decoration: underline; text-decoration-color: var(--accent); text-underline-offset: 3px; }
+    #fsm-empty .result-label { margin-bottom: var(--s-4); }
+    .fsm-stages[hidden], .fsm-page .section[hidden] { display: none; }
+    /* One column: the list alone is the first screen; the editor card returns with a machine */
+    @media (max-width: 960px) { .fsm-page.fsm-is-empty .tool-controls { display: none; } }
+
+    /* Stage chips under the diagram: each shows or hides one later stage */
+    .tool-results > .toggle-btns.fsm-stages { margin: calc(-1 * var(--s-2)) 0 var(--s-5); width: auto; }
+    .fsm-stages-card .fsm-group + .fsm-group { margin-top: 0; padding-top: 0; border-top: 0; }
+    .fsm-stages-card .fsm-group:not([hidden]) ~ .fsm-group:not([hidden]) { margin-top: var(--s-5); padding-top: var(--s-5); border-top: 1px solid var(--border); }
+
     @media (max-width: 640px) {
       .fsm-sim-row > :first-child { flex-basis: 100%; }
       .fsm-sim-row .btn-go { width: 100%; }
@@ -262,6 +286,7 @@
     <div class="how-to-body">
       <p>The page follows the sequential circuit design procedure: state table, state diagram, state assignment, transition table, flip-flop input and output equations, then a check.</p>
       <ul>
+        <li><strong>Stages.</strong> The chips under the diagram show or hide each later stage: state assignment, transition table, equations and the simulation check. Turn them all on to see the whole procedure. The page remembers your choice.</li>
         <li><strong>Moore or Mealy.</strong> A Moore output depends only on the present state, so it is written once per state and shown inside the circle. A Mealy output also depends on the input, so it is written per transition as <code>input/output</code>.</li>
         <li><strong>State table.</strong> For each present state and input value, pick the next state. Click an output to cycle it through 0, 1 and x. An x is a don't-care, and so is a next state of x.</li>
         <li><strong>State assignment.</strong> Binary and Gray codes use &lceil;log<sub>2</sub> n&rceil; flip-flops, and any unused code becomes a don't-care. Custom lets you type each state's code and pick from &lceil;log<sub>2</sub> n&rceil; up to n flip-flops; its unused codes are don't-cares too. One-hot uses one flip-flop per state, and each next-state equation ORs the transitions into that state: Q<sub>i</sub> times the input condition for each incoming edge.</li>
@@ -280,13 +305,15 @@
     <div class="tool-controls">
       <div class="section workbench">
         <div id="fsm-link-err" class="err fsm-link-err" role="alert" hidden></div>
+        <p class="fsm-empty-note" id="fsm-empty-note">Pick an example or start blank, and its state table opens here to edit.</p>
+        <div id="fsm-editor" hidden>
         <div class="fsm-field">
           <span class="lbl" id="fsm-ex-lbl">Examples</span>
           <div class="fsm-examples" role="group" aria-labelledby="fsm-ex-lbl">
             <button class="btn-t" type="button" data-preset="detector">101 detector</button>
             <button class="btn-t" type="button" data-preset="counter">Up/down counter</button>
             <button class="btn-t" type="button" data-preset="traffic">Traffic light</button>
-            <button class="btn-t btn-reset" type="button" id="resetBtn" title="Back to the 101 detector with default settings">Reset</button>
+            <button class="btn-t btn-reset" type="button" id="resetBtn" title="Back to how the tool opens">Reset</button>
           </div>
         </div>
 
@@ -356,11 +383,34 @@
             </div>
           </div>
         </div>
+        </div>
       </div>
     </div>
 
     <div class="tool-results" id="fsm-results">
-      <section class="section" aria-labelledby="fsm-diagram-h">
+      <section class="section" id="fsm-empty" aria-labelledby="fsm-empty-h">
+        <h2 class="result-label" id="fsm-empty-h">Start with a machine</h2>
+        <div class="fsm-starts">
+          <button class="fsm-start-btn" type="button" data-preset="detector">
+            <strong>101 detector</strong>
+            Mealy machine that outputs 1 on the input that completes 101, overlaps allowed.
+          </button>
+          <button class="fsm-start-btn" type="button" data-preset="counter">
+            <strong>Up/down counter</strong>
+            Moore counter through four states: E enables it, U picks up or down.
+          </button>
+          <button class="fsm-start-btn" type="button" data-preset="traffic">
+            <strong>Traffic light</strong>
+            Moore controller that gives the side road a green when a car waits there.
+          </button>
+          <button class="fsm-start-btn" type="button" data-preset="blank">
+            <strong>Start blank</strong>
+            Two states with no transitions yet. Draw them on the diagram or set them in the table.
+          </button>
+        </div>
+      </section>
+
+      <section class="section" id="fsm-diagram-card" aria-labelledby="fsm-diagram-h" hidden>
         <div class="fsm-head">
           <h2 class="result-label" id="fsm-diagram-h">State diagram</h2>
           <div class="fsm-tools">
@@ -389,8 +439,15 @@
         </div>
       </section>
 
-      <section class="section">
-        <div class="fsm-group">
+      <div class="toggle-btns fsm-stages" id="fsm-stages" role="group" aria-label="Stages shown below the diagram" hidden>
+        <button class="btn-t" type="button" data-stage="assign" aria-pressed="false">State assignment</button>
+        <button class="btn-t" type="button" data-stage="trans" aria-pressed="false">Transition table</button>
+        <button class="btn-t" type="button" data-stage="eqs" aria-pressed="true">Equations</button>
+        <button class="btn-t" type="button" data-stage="sim" aria-pressed="false">Check by simulation</button>
+      </div>
+
+      <section class="section fsm-stages-card" id="fsm-stages-card" hidden>
+        <div class="fsm-group" id="fsm-stage-assign" hidden>
           <h2 class="result-label">State assignment</h2>
           <p class="fsm-note" id="fsm-assign-note"></p>
           <div class="fsm-tables">
@@ -398,15 +455,12 @@
             <div class="data-table-wrap" id="fsm-excite"></div>
           </div>
         </div>
-        <div class="fsm-group">
+        <div class="fsm-group" id="fsm-stage-trans" hidden>
           <h2 class="result-label">Transition table</h2>
           <p class="fsm-note" id="fsm-trans-note"></p>
           <div class="data-table-wrap" id="fsm-trans"></div>
         </div>
-      </section>
-
-      <section class="section">
-        <div class="fsm-group">
+        <div class="fsm-group" id="fsm-stage-eqs">
           <div class="fsm-head">
             <h2 class="result-label">Equations</h2>
             <button class="btn-t" type="button" id="fsm-copy">Copy equations</button>
@@ -414,9 +468,9 @@
           <p class="fsm-note" id="fsm-eq-note"></p>
           <div id="fsm-eqs"></div>
         </div>
-        <div class="fsm-group" id="fsm-sim-group">
+        <div class="fsm-group" id="fsm-sim-group" hidden>
           <h2 class="result-label">Check by simulation</h2>
-          <p class="fsm-note">Each step is computed from the equations above and compared with the state table.</p>
+          <p class="fsm-note">Each step is computed from the flip-flop equations and compared with the state table.</p>
           <div class="fsm-sim-row">
             <div>
               <label class="lbl" for="fsm-seq" id="fsm-seq-lbl">Input sequence</label>
@@ -1268,6 +1322,11 @@
                next: [[0, 1], [2, 2], [3, 2], [0, 0]],
                out: [[1, 0], [0, 0], [0, 1], [0, 0]], seq: '0011100' };
     }
+    if (name === 'blank') {
+      // A starting point to build on: two states, every next state x, outputs 0
+      return { type: 'moore', inputs: ['X'], outputs: ['Z'], states: ['S0', 'S1'],
+               next: [[-1, -1], [-1, -1]], out: [[0], [0]], seq: '0110' };
+    }
     // Overlapping 101 detector, Mealy: Z = 1 on the input that completes 101
     return { type: 'mealy', inputs: ['X'], outputs: ['Z'], states: ['S0', 'S1', 'S2'],
              next: [[0, 1], [2, 1], [0, 1]],
@@ -1326,10 +1385,70 @@
     selected = -1;
     closePop();
     resetCustom();
+    setEmpty(false);
     syncControls();
     renderTable();
     update();
   }
+
+  // ── No machine yet: the page opens on a list of examples ──
+  function setEmpty(on) {
+    $('fsm-empty').hidden = !on;
+    $('fsm-empty-note').hidden = !on;
+    $('fsm-editor').hidden = on;
+    $('fsm-diagram-card').hidden = on;
+    $('fsm-stages').hidden = on;
+    document.querySelector('.fsm-page').classList.toggle('fsm-is-empty', on);
+    applyStages();
+  }
+
+  function showEmpty() {
+    if (reach) endReach();
+    stopPlay(); at = -1; simRows = []; lit = null;
+    closePop();
+    M = null; lastDesign = null; designOk = false;
+    layout = null; selected = -1; resetState = 0; enc = 'binary'; ff = 'D';
+    custom = { k: 1, strs: [] };
+    $('fsm-results').style.opacity = '';
+    $('fsm-err').hidden = true;
+    $('fsm-diagram').innerHTML = '';
+    $('fsm-sim').innerHTML = '';
+    $('fsm-verdict').textContent = '';
+    $('fsm-egg').hidden = true;
+    syncPlayer();
+    if (dock) dock.hide();
+    setEmpty(true);
+  }
+
+  // ── Stage chips: which later stages show under the diagram (remembered) ──
+  var STAGES = { assign: 'fsm-stage-assign', trans: 'fsm-stage-trans', eqs: 'fsm-stage-eqs', sim: 'fsm-sim-group' };
+  var stagesOn = (function () {
+    var on = ['eqs'];
+    try {
+      var saved = localStorage.getItem('fsmStages');
+      if (saved !== null) on = saved.split(',').filter(function (k) { return STAGES.hasOwnProperty(k); });
+    } catch (e) {}
+    return on;
+  })();
+
+  function applyStages() {
+    var chips = document.querySelectorAll('#fsm-stages [data-stage]');
+    for (var i = 0; i < chips.length; i++) {
+      chips[i].setAttribute('aria-pressed', stagesOn.indexOf(chips[i].getAttribute('data-stage')) >= 0 ? 'true' : 'false');
+    }
+    for (var key in STAGES) $(STAGES[key]).hidden = stagesOn.indexOf(key) < 0;
+    $('fsm-stages-card').hidden = !M || !stagesOn.length;
+  }
+
+  $('fsm-stages').addEventListener('click', function (e) {
+    var b = e.target.closest('[data-stage]');
+    if (!b) return;
+    var key = b.getAttribute('data-stage'), i = stagesOn.indexOf(key);
+    if (i >= 0) stagesOn.splice(i, 1); else stagesOn.push(key);
+    if (key === 'sim' && i >= 0) stopPlay();
+    try { localStorage.setItem('fsmStages', stagesOn.join(',')); } catch (err) {}
+    applyStages();
+  });
 
   // Binary codes at width k (clamped to what the number of states allows)
   function resetCustom(k) { custom = F.resetCodes(M.states.length, k); }
@@ -1366,6 +1485,7 @@
   function defaultNames(prefix, count) { return count === 1 ? [prefix] : [prefix + '1', prefix + '0']; }
 
   function syncControls() {
+    if (!M) return;
     setSeg('fsm-type', M.type);
     setSeg('fsm-ni', String(M.inputs.length));
     setSeg('fsm-no', String(M.outputs.length));
@@ -1428,6 +1548,7 @@
   }
 
   function renderTable() {
+    if (!M) return;
     var ni = M.inputs.length, nc = 1 << ni, mealy = M.type === 'mealy';
     var table = $('fsm-table');
     table.classList.toggle('fsm-stack', mealy && ni === 2);
@@ -1468,20 +1589,20 @@
 
   $('fsm-table').addEventListener('change', function (e) {
     var t = e.target;
-    if (!t.classList.contains('fsm-sel')) return;
+    if (!t.classList.contains('fsm-sel') || !M) return;
     M.next[+t.getAttribute('data-s')][+t.getAttribute('data-c')] = +t.value;
     update();
   });
   $('fsm-table').addEventListener('input', function (e) {
     var t = e.target;
-    if (!t.classList.contains('fsm-name')) return;
+    if (!t.classList.contains('fsm-name') || !M) return;
     M.states[+t.getAttribute('data-s')] = t.value.trim();
     refreshStateNames();
     update();
   });
   $('fsm-table').addEventListener('click', function (e) {
     var t = e.target.closest('.fsm-bit');
-    if (!t) return;
+    if (!t || !M) return;
     var s = +t.getAttribute('data-s'), o = +t.getAttribute('data-o'), cAttr = t.getAttribute('data-c');
     var arr = cAttr === '' ? M.out[s] : M.out[s][+cAttr];
     var v = arr[o];
@@ -1496,7 +1617,7 @@
   function segHandler(id, fn) {
     $(id).addEventListener('click', function (e) {
       var b = e.target.closest('.mode-btn');
-      if (!b) return;
+      if (!b || !M) return;
       fn(b.getAttribute('data-v'));
       syncControls();
       update();
@@ -1560,7 +1681,7 @@
 
   $('fsm-codes').addEventListener('input', function (e) {
     var t = e.target;
-    if (!t.classList.contains('fsm-code-inp')) return;
+    if (!t.classList.contains('fsm-code-inp') || !M) return;
     custom.strs[+t.getAttribute('data-s')] = t.value.trim();
     update();
   });
@@ -1568,6 +1689,7 @@
   function parseNames(str) { return str.split(/[\s,]+/).filter(Boolean); }
 
   $('fsm-in-names').addEventListener('input', function () {
+    if (!M) return;
     var names = parseNames(this.value);
     if (names.length === M.inputs.length) {
       M.inputs = names;
@@ -1580,6 +1702,7 @@
     update();
   });
   $('fsm-out-names').addEventListener('input', function () {
+    if (!M) return;
     var names = parseNames(this.value);
     if (names.length === M.outputs.length) {
       M.outputs = names;
@@ -1592,11 +1715,11 @@
   });
 
   $('fsm-add').addEventListener('click', function () {
-    if (M.states.length < 8) addStateAt(null);
+    if (M && M.states.length < 8) addStateAt(null);
   });
 
   $('fsm-remove').addEventListener('click', function () {
-    if (M.states.length <= 2) return;
+    if (!M || M.states.length <= 2) return;
     var st = editState(), r = F.removeState(st, M.states.length - 1);
     if (selected === M.states.length) selected = -1;
     closePop();
@@ -1606,12 +1729,16 @@
 
   if (window.P14M && P14M.watchReset) P14M.watchReset(null); else document.addEventListener('DOMContentLoaded', function () { P14M.watchReset(null); });   // any edit makes Reset available; Reset or a fresh load mutes it
   document.querySelector('.fsm-examples').addEventListener('click', function (e) {
-    if (e.target.closest('#resetBtn')) {   // the machine the page opens with, default encoding and flip-flops
-      enc = 'binary'; ff = 'D';
+    if (e.target.closest('#resetBtn')) {   // back to how the page opens: no machine, the list of examples
       if (location.search) window.history.replaceState(null, '', location.pathname);
-      loadPreset('detector');
+      $('fsm-link-err').hidden = true;
+      showEmpty();
       return;
     }
+    var b = e.target.closest('[data-preset]');
+    if (b) loadPreset(b.getAttribute('data-preset'));
+  });
+  document.querySelector('.fsm-starts').addEventListener('click', function (e) {
     var b = e.target.closest('[data-preset]');
     if (b) loadPreset(b.getAttribute('data-preset'));
   });
@@ -1654,6 +1781,7 @@
 
   function update() {
     closePop();
+    if (!M) return;
     var names = document.querySelectorAll('#fsm-table .fsm-name');
     for (var i = 0; i < names.length; i++) {
       setInvalid(names[i], !F.NAME_RE.test(M.states[i]) || M.states.indexOf(M.states[i]) !== i);
@@ -1710,7 +1838,7 @@
     var fallback = F.preset('detector');
     delete fallback.seq;
     var res = F.parseShare(location.search, fallback);
-    if (!res.found) { loadPreset('detector'); return; }
+    if (!res.found) { showEmpty(); return; }
     M = res.machine;
     enc = res.enc || 'binary';
     ff = res.ff || 'D';
@@ -1721,6 +1849,7 @@
     $('fsm-seq').value = F.formatSeq(seq, ni);
     if (res.codes) custom = { k: res.codes[0].length, strs: res.codes.slice() };
     else resetCustom();
+    setEmpty(false);
     syncControls();
     renderTable();
     update();
@@ -1789,6 +1918,7 @@
 
   // `view` keeps the viewBox fixed while a state is dragged
   function renderDiagram(d, view) {
+    if (!M) return;
     var n = M.states.length, mealy = M.type === 'mealy';
     var r = NODE_R;
     if (selected >= n) selected = -1;
@@ -2421,6 +2551,7 @@
     }).join('');
   }
   $('fsm-reset').addEventListener('change', function () {
+    if (!M) return;
     resetState = +this.value;
     renderDiagram(lastDesign);
     runSimulation(true);
@@ -2663,6 +2794,7 @@
   var baseUpdate = update;
   update = function () {
     baseUpdate();
+    if (!M) return;
     if (reach && (reach.goal >= M.states.length || reach.cur >= M.states.length || reach.goal < 0)) newTarget();
     else if (reach) renderReach();
   };
