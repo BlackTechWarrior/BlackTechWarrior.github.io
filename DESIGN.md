@@ -31,7 +31,7 @@ dark are both first-class; the page follows the system and the toggle
 
 | role | light | dark | job |
 |---|---|---|---|
-| `--bg` | #F8F5EF | #15130F | page ground |
+| `--bg` | #F5F1E9 | #15130F | page ground |
 | `--surface` | #FDFBF7 | #1E1B17 | cards, inputs |
 | `--well` | #F0EBE1 | #29251F | inner wells, code, table heads |
 | `--well-2` | #E6E0D4 | #332E27 | slider tracks, deeper wells |
@@ -62,13 +62,15 @@ role names.
 
 Three faces, all self-hosted latin subsets in `/fonts`:
 
-- **Source Serif 4** (variable, 400–700, optical size): page and section names,
-  and long reading text. Set at 500. It never sets a control, a label, a
-  number or a button.
+- **Source Serif 4** (variable, 400–700, optical size): names and places:
+  page and section names, the destinations in the tool drawer and the
+  personal menu, and long reading text. Set at 500. It never sets a button,
+  a label or a number.
 - **DM Sans** (variable, 300–800, optical size): UI and body: controls, labels, rows,
-  card titles, navigation. Text tops out at 600.
+  card titles, group labels and links in the navigation. Text tops out at 600.
 - **JetBrains Mono** (variable, 300–700): data and code. Tabular figures on.
-  Never a label, never a heading, never a button.
+  Never a label, never a heading, never a button. A value standing alone
+  is mono; a sentence is sans even when it carries numbers.
 
 Preload only what the first screen needs (Source Serif 4 and DM Sans on
 personal pages; add JetBrains Mono where code or data is above the fold).
@@ -179,7 +181,7 @@ queue").
 `<title>` under 60 characters, name first; `meta description` 120–155
 characters that says what the tool does; `link rel=canonical`; Open Graph
 and Twitter card with `/og/<page>.png`; `theme-color` for both schemes
-(#F8F5EF / #15130F);
+(#F5F1E9 / #15130F);
 JSON-LD (`WebApplication` for tools, `Person` + `WebSite` on the front page,
 `CollectionPage` on `/tools/`, `SoftwareApplication` on project pages,
 `ProfilePage` on the resume, `LearningResource` on learn topics); one `h1`; landmarks (`header`, `nav`,
