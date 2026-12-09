@@ -268,6 +268,10 @@
     .ob-bottom { display: grid; grid-template-columns: minmax(0, 1fr); gap: var(--s-4); margin: 0; }
     .ob-log-head { display: flex; align-items: center; justify-content: space-between; gap: var(--s-2) var(--s-3); flex-wrap: wrap; margin-bottom: var(--s-3); }
     .ob-log-head .ob-card-title { margin: 0; }
+    /* While matching steps play, the order form folds to its title so the player sits higher */
+    .ob-entry-head { display: flex; align-items: center; justify-content: space-between; gap: var(--s-3); flex-wrap: wrap; }
+    .ob-entry-head:has(#ob-entry-open:not([hidden])) .ob-card-title { margin: 0; }
+    #ob-entry-body[hidden] { display: none; }
     .ob-log-head .mode-btn { min-height: 34px; }
     /* Narrow cards scroll the log sideways instead of clipping columns */
     .ob-bottom > * { min-width: 0; overflow-x: auto; }
@@ -454,7 +458,11 @@
     <div class="ob-panel">
       <!-- Order entry -->
       <section class="ob-card workbench" aria-labelledby="ob-place-h">
-        <h2 class="ob-card-title" id="ob-place-h">Place an order</h2>
+        <div class="ob-entry-head">
+          <h2 class="ob-card-title" id="ob-place-h">Place an order</h2>
+          <button class="btn-t" type="button" id="ob-entry-open" hidden aria-controls="ob-entry-body" aria-expanded="false" onclick="foldEntry(false, true)">Show order form</button>
+        </div>
+        <div id="ob-entry-body">
         <div class="ob-side-toggle">
           <button class="ob-side-btn ob-buy-active" id="ob-side-buy" onclick="setSide('buy')" aria-label="Buy side">Buy</button>
           <button class="ob-side-btn" id="ob-side-sell" onclick="setSide('sell')" aria-label="Sell side">Sell</button>
@@ -473,6 +481,7 @@
         </div>
         <button class="ob-submit-btn" id="ob-submit" onclick="submitOrder()">Submit buy order</button>
         <button class="ob-reset-btn" onclick="resetBook()">Reset book</button>
+        </div>
         <div class="ob-pnl" id="ob-pnl" aria-live="polite" data-new-until="2027-01-31"></div>
       </section>
 
@@ -939,6 +948,7 @@ function resetBook() {
    ════════════════════════════════════════════════════════════ */
 
 function loadScenario(name) {
+  entryHeldOpen = false;   // a scenario is a fresh run, so the form folds again
   dropTimeline();
   // Enable step mode
   stepMode = true;
@@ -1191,6 +1201,18 @@ function highlightFor(steps, i) {
   return pick(steps[i]) || pick(steps[i + 1]);
 }
 
+// The order form folds while a timeline plays. Opening it by hand keeps it open (orders placed
+// from it play without folding it) until the next scenario.
+let entryHeldOpen = false;
+function foldEntry(fold, byHand) {
+  if (byHand) entryHeldOpen = !fold;
+  document.getElementById('ob-entry-body').hidden = fold;
+  const open = document.getElementById('ob-entry-open');
+  open.hidden = !fold;
+  open.setAttribute('aria-expanded', String(!fold));
+  if (!fold && byHand) document.getElementById('ob-side-buy').focus();
+}
+
 function startTimeline(info, specs) {
   const frames = [], segs = [];
   for (const st of info) frames.push({ snap: fullSnap(), text: st.text, seg: -1 });
@@ -1220,6 +1242,7 @@ function startTimeline(info, specs) {
   tl = { frames, segs, reg: Object.assign({}, allOrders), maxShown: 0, guesses: {}, scored: {}, egged: {}, lastShown: -1 };
   const wrap = document.getElementById('ob-player');
   wrap.hidden = false;
+  if (!entryHeldOpen) foldEntry(true);
   document.getElementById('ob-narration').classList.add('visible');
   if (!player) {
     player = p14mPlayer({
@@ -1271,6 +1294,7 @@ function frameLabel(p) {
 // Leave step mode's timeline: the book keeps whatever the player shows now
 function dropTimeline() {
   tl = null;
+  foldEntry(false);
   fifoHighlight = null;
   if (player) player.pause();
   document.getElementById('ob-player').hidden = true;
