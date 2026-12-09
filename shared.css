@@ -1568,14 +1568,27 @@ body.is-scrolled .masthead::after { opacity: 1; }
   overflow: hidden;
   vertical-align: bottom;
   white-space: pre;
+  /* The clipped edge is a short fade, not a hard cut, so letters dissolve into the M as the gap moves.
+     Sharp (0px) when the name is open. */
+  -webkit-mask-image: linear-gradient(to left, transparent 0, #000 var(--mark-feather));
+          mask-image: linear-gradient(to left, transparent 0, #000 var(--mark-feather));
 }
-body.is-scrolled .mark-rest { max-width: 0; opacity: 0; }
+@property --mark-feather { syntax: '<length>'; inherits: false; initial-value: 0px; }
+body.is-scrolled .mark-rest { max-width: 0; opacity: 0; --mark-feather: 0.9em; }
 /* The resume opens with the name as its heading, so the bar shows only PM */
-body.mark-short .mark-rest { max-width: 0; opacity: 0; }
-/* Unfolding: the gap opens first, then the letters fade in, so no half-faded letter is ever squeezed between P and M */
-body.mark-ready .mark-rest { transition: max-width var(--dur-smooth, 280ms) var(--ease-out), opacity 160ms var(--ease-out) 160ms; }
-/* Folding: the letters go first, then the gap closes */
-body.mark-ready.is-scrolled .mark-rest { transition: max-width var(--dur-smooth, 280ms) var(--ease-out), opacity 100ms var(--ease-out); }
+body.mark-short .mark-rest { max-width: 0; opacity: 0; --mark-feather: 0.9em; }
+/* One motion both ways: the gap, the fade and the soft edge share one curve and one length, so the name
+   folds and unfolds as a single fluid shift with no step in between */
+body.mark-ready .mark-rest {
+  /* Unfolding: the letters' fade starts slow and catches up, so they are near invisible while the gap is narrow */
+  transition: max-width 360ms cubic-bezier(0.4, 0, 0.2, 1), opacity 360ms cubic-bezier(0.7, 0, 0.6, 1),
+              --mark-feather 360ms cubic-bezier(0.4, 0, 0.2, 1);
+}
+body.mark-ready.is-scrolled .mark-rest {
+  /* Folding: the fade runs ahead of the gap, so the letters are near gone before the gap is narrow */
+  transition: max-width 360ms cubic-bezier(0.4, 0, 0.2, 1), opacity 360ms cubic-bezier(0.2, 0, 0.1, 1),
+              --mark-feather 360ms cubic-bezier(0.4, 0, 0.2, 1);
+}
 @media (prefers-reduced-motion: reduce) { body.mark-ready .mark-rest, body.mark-ready.is-scrolled .mark-rest { transition: none; } }
 
 .theme-switch {
