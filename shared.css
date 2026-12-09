@@ -1572,7 +1572,8 @@ body.is-scrolled .masthead::after { opacity: 1; }
 body.is-scrolled .mark-rest { max-width: 0; opacity: 0; }
 /* The resume opens with the name as its heading, so the bar shows only PM */
 body.mark-short .mark-rest { max-width: 0; opacity: 0; }
-body.mark-ready .mark-rest { transition: max-width var(--dur-smooth, 280ms) var(--ease-out), opacity var(--dur-smooth, 280ms) var(--ease-out); }
+/* 420ms: long enough to watch the name fold, short enough not to lag the scroll. The fade runs a bit shorter so letters are gone before the gap closes. */
+body.mark-ready .mark-rest { transition: max-width 420ms var(--ease-out), opacity 320ms var(--ease-out); }
 @media (prefers-reduced-motion: reduce) { body.mark-ready .mark-rest { transition: none; } }
 
 .theme-switch {
