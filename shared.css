@@ -1569,22 +1569,21 @@ body.is-scrolled .masthead::after { opacity: 1; }
   vertical-align: bottom;
   white-space: pre;
 }
-body.is-scrolled .mark-rest { max-width: 0; opacity: 0; }
+body.is-scrolled .mark-rest { max-width: 0; }
+body.is-scrolled .mark-rest:not(.mark-split) { opacity: 0; }   /* before the script splits the letters */
 /* The resume opens with the name as its heading, so the bar shows only PM */
 body.mark-short .mark-rest { max-width: 0; opacity: 0; }
-/* Two moves that overlap, ~600ms in all. P and M never fade; only the letters between them do.
-   Folding: "eter" and "oses" dissolve where they stand, then M and the bit glide in to meet P
-   (the glide starts while the last of the letters is still fading, so it reads as one motion). */
-body.mark-ready.is-scrolled .mark-rest {
-  transition: opacity 240ms cubic-bezier(0.4, 0, 1, 1),
-              max-width 460ms cubic-bezier(0.2, 0, 0, 1) 150ms;
-}
-/* Unfolding is the same played backwards: M glides out to make room, then the letters dissolve in. */
-body.mark-ready .mark-rest {
-  transition: max-width 460ms cubic-bezier(0.6, 0, 0.3, 1),
-              opacity 240ms cubic-bezier(0, 0, 0.6, 1) 360ms;
-}
-@media (prefers-reduced-motion: reduce) { body.mark-ready .mark-rest, body.mark-ready.is-scrolled .mark-rest { transition: none; } }
+/* Each word winds into its capital, both words at once: "eter" into P, "oses" into M.
+   Folding: letters fade from the word's end inward, and the closing edge follows just behind the
+   fade, so it only ever passes letters already gone. Unfolding: the edge leads out from the
+   capital and each letter fades in once the edge has passed it. 70ms a letter; the delays are
+   solved so no half-faded letter is ever clipped (fold ~600ms, unfold ~530ms). */
+body.is-scrolled .mark-ch { opacity: 0; }
+body.mark-ready.is-scrolled .mark-rest { transition: max-width 420ms cubic-bezier(0.4, 0, 0.2, 1) 180ms; }
+body.mark-ready.is-scrolled .mark-ch { transition: opacity 90ms linear calc(var(--i) * 70ms); }
+body.mark-ready .mark-rest { transition: max-width 420ms cubic-bezier(0.4, 0, 0.2, 1); }
+body.mark-ready .mark-ch { transition: opacity 140ms ease-out calc(110ms + var(--j) * 70ms); }
+@media (prefers-reduced-motion: reduce) { body.mark-ready .mark-rest, body.mark-ready.is-scrolled .mark-rest, body.mark-ready .mark-ch, body.mark-ready.is-scrolled .mark-ch { transition: none; } }
 
 .theme-switch {
   display: inline-flex;
