@@ -1568,26 +1568,21 @@ body.is-scrolled .masthead::after { opacity: 1; }
   overflow: hidden;
   vertical-align: bottom;
   white-space: pre;
-  /* The clipped edge is a short fade, not a hard cut, so letters dissolve into the M as the gap moves.
-     Sharp (0px) when the name is open. */
-  -webkit-mask-image: linear-gradient(to left, transparent 0, #000 var(--mark-feather));
-          mask-image: linear-gradient(to left, transparent 0, #000 var(--mark-feather));
 }
-@property --mark-feather { syntax: '<length>'; inherits: false; initial-value: 0px; }
-body.is-scrolled .mark-rest { max-width: 0; opacity: 0; --mark-feather: 0.9em; }
+body.is-scrolled .mark-rest { max-width: 0; opacity: 0; }
 /* The resume opens with the name as its heading, so the bar shows only PM */
-body.mark-short .mark-rest { max-width: 0; opacity: 0; --mark-feather: 0.9em; }
-/* One motion both ways: the gap, the fade and the soft edge share one curve and one length, so the name
-   folds and unfolds as a single fluid shift with no step in between */
-body.mark-ready .mark-rest {
-  /* Unfolding: the letters' fade starts slow and catches up, so they are near invisible while the gap is narrow */
-  transition: max-width 360ms cubic-bezier(0.4, 0, 0.2, 1), opacity 360ms cubic-bezier(0.7, 0, 0.6, 1),
-              --mark-feather 360ms cubic-bezier(0.4, 0, 0.2, 1);
-}
+body.mark-short .mark-rest { max-width: 0; opacity: 0; }
+/* Two moves that overlap, ~600ms in all. P and M never fade; only the letters between them do.
+   Folding: "eter" and "oses" dissolve where they stand, then M and the bit glide in to meet P
+   (the glide starts while the last of the letters is still fading, so it reads as one motion). */
 body.mark-ready.is-scrolled .mark-rest {
-  /* Folding: the fade runs ahead of the gap, so the letters are near gone before the gap is narrow */
-  transition: max-width 360ms cubic-bezier(0.4, 0, 0.2, 1), opacity 360ms cubic-bezier(0.2, 0, 0.1, 1),
-              --mark-feather 360ms cubic-bezier(0.4, 0, 0.2, 1);
+  transition: opacity 240ms cubic-bezier(0.4, 0, 1, 1),
+              max-width 460ms cubic-bezier(0.2, 0, 0, 1) 150ms;
+}
+/* Unfolding is the same played backwards: M glides out to make room, then the letters dissolve in. */
+body.mark-ready .mark-rest {
+  transition: max-width 460ms cubic-bezier(0.6, 0, 0.3, 1),
+              opacity 240ms cubic-bezier(0, 0, 0.6, 1) 360ms;
 }
 @media (prefers-reduced-motion: reduce) { body.mark-ready .mark-rest, body.mark-ready.is-scrolled .mark-rest { transition: none; } }
 
