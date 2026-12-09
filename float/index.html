@@ -114,6 +114,7 @@
       transition: border-color var(--dur-quick) var(--ease-out), color var(--dur-quick) var(--ease-out), background var(--dur-quick) var(--ease-out);
     }
     .fp-preset:hover { border-color: var(--border-strong); color: var(--ink); background: var(--well); }
+    .fp-preset.fp-preset-word { font-family: var(--font-sans); }
     .fp-preset .fp-preset-sym { font-family: var(--font-sans); font-weight: 600; padding-right: 4px; }
 
     /* ── mode selector ─────────────────────────────────── */
@@ -517,7 +518,7 @@
           <button class="fp-preset" onclick="loadPreset('phi')"><span class="fp-preset-sym">φ</span>1.61803&hellip;</button>
           <button class="fp-preset" onclick="loadPreset('third')">1 / 3</button>
           <button class="fp-preset" onclick="loadPreset('pointone')">0.1</button>
-          <button class="fp-preset" onclick="loadPreset('maxhalf')">half max</button>
+          <button class="fp-preset fp-preset-word" onclick="loadPreset('maxhalf')">half max</button>
           <button class="fp-preset" onclick="loadPreset('inf')">+&infin;</button>
           <button class="fp-preset" onclick="loadPreset('negzero')">&minus;0</button>
           <button class="fp-preset" onclick="loadPreset('nan')">NaN</button>

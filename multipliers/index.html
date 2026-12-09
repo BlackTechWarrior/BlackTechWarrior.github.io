@@ -135,7 +135,7 @@
     .pp-legend .l-active i { background: var(--d1-wash); border-color: var(--d1); }
     .pp-legend .l-done i { background: var(--d5-wash); border-color: var(--d5); }
     .pp-legend .l-neg i { background: var(--error-wash); border-color: var(--error); }
-    .pp-legend .l-inv b { font-family: var(--font-mono); font-weight: 600; color: var(--ink-2); }
+    .pp-legend .l-inv b { font-family: var(--font-mono); font-weight: 600; color: var(--ink-2); text-decoration: overline; }
 
     /* Progress */
     .progress-bar { height: 3px; background: var(--well-2); border-radius: 2px; margin-top: var(--s-2); overflow: hidden; }
@@ -320,7 +320,7 @@
             <span class="l-active"><i></i>being added</span>
             <span class="l-done"><i></i>resolved</span>
             <span class="l-neg"><i></i>subtracted (Booth)</span>
-            <span class="l-inv" id="legendInv" hidden><b>1&#773;</b> inverted bit (Baugh-Wooley)</span>
+            <span class="l-inv" id="legendInv" hidden><b>1</b> inverted bit (Baugh-Wooley)</span>
           </div>
           <div class="race-container" id="raceContainer"></div>
         </div>

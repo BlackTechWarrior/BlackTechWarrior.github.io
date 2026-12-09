@@ -99,12 +99,13 @@
 
     .ca-breakdown {
       text-align: center; padding: 14px 16px; border-radius: var(--radius-control);
-      font-family: var(--font-mono); font-variant-numeric: tabular-nums;
       font-size: var(--fs-md); min-height: 48px; display: flex; flex-direction: column;
       align-items: center; justify-content: center; gap: 6px;
       background: var(--well); color: var(--ink-2);
     }
     .ca-breakdown strong { color: var(--ink); font-weight: 600; }
+    /* prose in sans; the address and its bit fields are data */
+    .ca-breakdown .ca-data, .ca-bit-tag, .ca-bit-index, .ca-bit-offset { font-family: var(--font-mono); font-variant-numeric: tabular-nums; }
     .ca-bit-tag    { background: var(--d1); color: var(--bg); padding: 2px 6px; border-radius: 4px; }
     .ca-bit-index  { background: var(--d5); color: var(--bg); padding: 2px 6px; border-radius: 4px; }
     .ca-bit-offset { background: var(--d6); color: var(--bg); padding: 2px 6px; border-radius: 4px; }
@@ -773,7 +774,7 @@ function renderBreakdown(d) {
   if (offsetBits > 0) labelsHtml += '<span class="ca-bit-offset" style="font-size:var(--fs-2xs)">offset = ' + d.offset + '</span>';
 
   el.innerHTML =
-    '<div style="font-size:var(--fs-ui);margin-bottom:4px">Address <strong>' + d.addr + '</strong> = ' + toBin(d.addr, ADDRESS_BITS) + '</div>' +
+    '<div style="font-size:var(--fs-ui);margin-bottom:4px">Address <strong class="ca-data">' + d.addr + '</strong> = <span class="ca-data">' + toBin(d.addr, ADDRESS_BITS) + '</span></div>' +
     '<div style="font-size:18px;letter-spacing:2px">' + bitsHtml + '</div>' +
     '<div style="display:flex;gap:6px;justify-content:center">' + labelsHtml + '</div>';
 }
