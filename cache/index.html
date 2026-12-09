@@ -39,6 +39,11 @@
   <script>window.dataLayer=window.dataLayer||[];function gtag(){dataLayer.push(arguments);}gtag('js',new Date());gtag('config','G-JTNTDY1XRQ');</script>
   <style>
     /* ── Workbench: configuration + access ── */
+    /* While a pattern runs, the configuration folds into one line */
+    .ca-config-sum { display: flex; align-items: center; justify-content: space-between; gap: 8px 16px; flex-wrap: wrap; padding-bottom: 16px; margin-bottom: 16px; border-bottom: 1px solid var(--border-soft); }
+    .ca-config-sum[hidden] { display: none; }
+    .ca-config-sum p { margin: 0; font-weight: 600; color: var(--ink); }
+    .ca-config-bar[hidden] { display: none !important; }
     .ca-config-bar {
       display: flex; gap: 16px 24px; flex-wrap: wrap; align-items: flex-end;
       padding-bottom: 16px; margin-bottom: 16px;
@@ -448,6 +453,10 @@
           <span class="ca-fixed" id="ca-bit-split">3t / 3i / 2o</span>
         </div>
       </div>
+      <div class="ca-config-sum" id="ca-config-sum" hidden>
+        <p id="ca-config-sum-text"></p>
+        <button class="btn-t" type="button" onclick="foldConfig(false, true)">Edit setup</button>
+      </div>
 
       <div class="ca-access-row" id="ca-access-row">
         <div class="ca-addr-field">
@@ -686,7 +695,8 @@ function updateConfig() {
   renderPresetHints();
   if (activePreset) {
     // Regenerate the active pattern so addresses stay faithful to the new config.
-    loadPreset(activePreset);
+    reloadForConfig = true;
+    try { loadPreset(activePreset); } finally { reloadForConfig = false; }
   } else {
     resetCache();
   }
@@ -995,7 +1005,26 @@ function patternLabel(p) {
   return text;
 }
 
+// The setup folds while a pattern runs. Opening it by hand keeps it open until the
+// next pattern is picked; a config change that reloads the same pattern does not refold.
+var configHeldOpen = false, reloadForConfig = false;
+function foldConfig(fold, byHand) {
+  if (byHand) configHeldOpen = !fold;
+  var bar = document.querySelector('.ca-config-bar');
+  var sum = document.getElementById('ca-config-sum');
+  if (fold) {
+    var assoc = associativity === 1 ? 'direct mapped' : associativity === totalLines ? 'fully associative' : associativity + '-way';
+    document.getElementById('ca-config-sum-text').textContent =
+      blockSize + '-byte blocks, ' + totalLines + ' lines, ' + assoc + ', ' + replacePolicy.toUpperCase();
+  }
+  bar.hidden = fold;
+  sum.hidden = !fold;
+  if (!fold && byHand) document.getElementById('ca-block-size').focus();
+}
+
 function startPattern() {
+  if (!reloadForConfig) configHeldOpen = false;
+  foldConfig(!configHeldOpen);
   pattern = { seed: (Math.random() * 4294967296) >>> 0, revealed: 0, done: false, rateGuess: null, calls: {}, right: 0, called: 0, streak: 0, last: null };
   var wrap = document.getElementById('ca-player');
   wrap.hidden = false;
@@ -1014,6 +1043,7 @@ function startPattern() {
 // A manual access or a reset ends the pattern: its timeline no longer describes the cache
 function endPattern() {
   pattern = null;
+  foldConfig(false);
   if (player) player.pause();
   document.getElementById('ca-player').hidden = true;
   renderCallPanel();
@@ -1203,6 +1233,7 @@ function applyPresetFix(name) {
   var n = presetNeed(name);
   closePresetFixes();
   if (n) n.fix();
+  configHeldOpen = false;
   lastPresetKey = name;   // updateConfig reloads the active pattern under the new setup
   updateConfig();
 }
