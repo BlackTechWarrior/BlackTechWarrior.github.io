@@ -118,6 +118,8 @@
     .ca-key-index  { color: var(--d5); font-weight: 600; }
     .ca-key-offset { color: var(--d6); font-weight: 600; }
 
+    .ca-breakdown .ca-hint { font-size: var(--fs-sm); color: var(--muted); }
+    .ca-call-pct { font-family: var(--font-mono); font-size: var(--fs-ui); color: var(--ink-2); margin-left: -6px; }
     .ca-narration {
       text-align: center; padding: 8px 12px; margin-top: 12px;
       font-size: var(--fs-md); border-radius: var(--radius-control); min-height: 20px; line-height: 1.5;
@@ -599,6 +601,7 @@ let queuePos = 0;
 let queueResults = [];
 let briefing = [];
 let briefingIndex = 0;
+let afterword = [];   // the pattern's explanation, held until it ends while calls are on
 let flashTimeout = null;
 let completionTimeout = null;
 let comparisonRows = [];
@@ -665,6 +668,7 @@ function resetCache() {
   queueResults = [];
   briefing = [];
   briefingIndex = 0;
+  afterword = [];
   lastPresetKey = '';
   lastPresetName = '';
   document.getElementById('ca-narration').textContent = '';
@@ -970,9 +974,16 @@ function showPatternPos(p) {
   var el = document.getElementById('ca-narration');
   if (flashTimeout) { clearTimeout(flashTimeout); flashTimeout = null; }
   if (!last) {
-    el.className = 'ca-narration ca-info';
-    el.textContent = briefing[p];
-    document.getElementById('ca-breakdown').innerHTML = 'Step forward to run the pattern';
+    el.className = 'ca-narration';
+    el.textContent = '';
+    var bd = document.getElementById('ca-breakdown');
+    bd.textContent = '';
+    var txt = document.createElement('span');
+    txt.textContent = briefing[p];
+    var hint = document.createElement('span');
+    hint.className = 'ca-hint';
+    hint.textContent = p < B - 1 ? 'Step forward (space) to read on' : 'Step forward (space) for the first access';
+    bd.appendChild(txt); bd.appendChild(hint);
     renderCache();
   } else {
     renderBreakdown(decompose(last.addr));
@@ -993,11 +1004,17 @@ function showPatternPos(p) {
   if (dock) dock.refresh();
 }
 
+function patternCounter(p) {
+  var B = briefing.length, N = accessQueue.length;
+  if (p < B) return B === 1 ? 'Intro' : 'Intro ' + (p + 1) + ' of ' + B;
+  return 'Access ' + (p - B + 1) + ' of ' + N;
+}
+
 function patternLabel(p) {
   var B = briefing.length, N = accessQueue.length;
-  if (p < B) return 'Briefing ' + (p + 1) + ' of ' + B;
+  if (p < B) return '';
   var k = p - B + 1, r = queueResults[k - 1];
-  var text = 'Access ' + k + ' of ' + N + ': address ' + r.addr + ', ' + (r.hit ? 'hit' : 'miss');
+  var text = 'Address ' + r.addr + ', ' + (r.hit ? 'hit' : 'miss');
   if (k === N) {
     var total = stats.hits + stats.misses;
     text += '. Pattern complete: ' + stats.hits + ' hits, ' + stats.misses + ' misses (' + (stats.hits / total * 100).toFixed(1) + '% hit rate)';
@@ -1031,7 +1048,7 @@ function startPattern() {
   if (!player) {
     player = p14mPlayer({
       mount: wrap, name: 'Access pattern', count: patternCount(), index: 0,
-      render: showPatternPos, label: patternLabel, baseMs: 900,
+      render: showPatternPos, label: patternLabel, counter: patternCounter, baseMs: 900,
       wait: function (p) { return p < briefing.length ? 4 : 1; }
     });
   } else {
@@ -1065,13 +1082,14 @@ function callableAccess() {
 
 function renderCallPanel() {
   var panel = document.getElementById('ca-call');
-  if (!pattern || !callsOn()) { panel.hidden = true; return; }
-  var html = '';
   var N = accessQueue.length;
+  var why = pattern && pattern.done && afterword.length ? '<p class="ca-call-note">' + afterword.join(' ') + '</p>' : '';
+  if (!pattern || !callsOn()) { panel.innerHTML = why; panel.hidden = why === ''; return; }
+  var html = '';
   // Hit-rate guess: offered before the first access
   if (pattern.rateGuess === null && pattern.revealed === 0) {
-    html += '<div class="ca-call-guess"><label class="lbl" for="ca-rate-guess" style="margin:0">Your hit-rate guess for this pattern, %</label>' +
-      '<input id="ca-rate-guess" inputmode="numeric" autocomplete="off" spellcheck="false">' +
+    html += '<div class="ca-call-guess"><label class="lbl" for="ca-rate-guess" style="margin:0">Guess the hit rate</label>' +
+      '<input id="ca-rate-guess" inputmode="numeric" autocomplete="off" spellcheck="false"><span class="ca-call-pct" aria-hidden="true">%</span>' +
       '<button class="btn-t" type="button" id="ca-rate-lock">Lock in</button></div>';
   } else if (pattern.rateGuess !== null && !pattern.done) {
     html += '<p class="ca-call-note">Your hit-rate guess: ' + pattern.rateGuess + '%</p>';
@@ -1101,6 +1119,7 @@ function renderCallPanel() {
     if (pattern.called === N && pattern.right === N && N >= 8) {
       html += '<p class="ca-call-note">You called all ' + N + ' accesses. The cache has no secrets from you.</p>';
     }
+    html += why;
   }
   if (pattern.called > 0) {
     html += '<p class="ca-call-score"><span>Calls right <b>' + pattern.right + '</b> of <b>' + pattern.called + '</b></span>' +
@@ -1295,7 +1314,8 @@ function generatePreset(name) {
         name: 'Temporal loop',
         addresses: addrs,
         briefing: [
-          n + ' block-aligned addresses accessed twice each: ' + addrs.slice(0, n).join(', ') + ', then the same again.',
+          (n === 1 ? '1 address: ' + addrs[0] + '. Then the same address again.' :
+            n + ' addresses, one per block: ' + addrs.slice(0, n).join(', ') + '. Then the same ' + n + ' again.'),
           'Watch: the first pass misses on every access (compulsory misses). The second pass hits every time because the data is still in the cache. This is temporal locality.'
         ]
       };
@@ -1423,7 +1443,11 @@ function loadPreset(name) {
   accessQueue = preset.addresses.slice();
   queuePos = 0;
   queueResults = [];
-  briefing = preset.briefing.slice();
+  briefing = callsOn() ? preset.briefing.slice(0, 1) : preset.briefing.slice();
+  // Read after the run, "Watch:" no longer fits
+  afterword = callsOn() ? preset.briefing.slice(1).map(function (t) {
+    return t.replace(/^Watch: (.)/, function (m, c) { return c.toUpperCase(); });
+  }) : [];
   briefingIndex = 0;
 
   lastPresetName = preset.name;
@@ -1539,7 +1563,8 @@ renderQueue();
   try { t.checked = localStorage.getItem('p14m.cache.callOff') !== '1'; } catch (e) {}
   t.addEventListener('change', function () {
     try { localStorage.setItem('p14m.cache.callOff', t.checked ? '0' : '1'); } catch (e) {}
-    renderCallPanel();
+    if (pattern && pattern.revealed === 0 && lastPresetKey) loadPreset(lastPresetKey);
+    else renderCallPanel();
   });
 })();
 document.addEventListener('DOMContentLoaded', function () {
