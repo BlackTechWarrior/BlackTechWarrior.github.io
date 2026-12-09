@@ -227,6 +227,13 @@
     .km-term.on, .km-term:hover { background: var(--select); }
     .group-item { border-radius: 999px; padding: 2px 8px 2px 4px; cursor: default; }
     .group-item.on { background: var(--select); }
+    /* Steps linked to the map: a group step lights its cells; a pinned or pointed step mutes the rest */
+    .steps-box .step { transition: opacity var(--dur-quick) var(--ease-out); }
+    .steps-box .step[data-g] { cursor: pointer; border-radius: var(--radius-control-sm, 8px); margin-left: -8px; margin-right: -8px; padding: 4px 8px; }
+    .steps-box .step[data-g]:hover { background: var(--hover); }
+    .steps-box .step.on { background: var(--select); }
+    .steps-box.steps-focus .step:not(.on) { opacity: .45; }
+    @media (prefers-reduced-motion: reduce) { .steps-box .step { transition: none; } }
 
     /* Docked copy of the map (lib/dock.js) */
     .km-tbl-dock .km-cell { width: 32px; height: 32px; font-size: 13px; }
@@ -1851,7 +1858,7 @@ function generateSteps(truthTable, varNames, kmap, oneGroups, sopExpr, xorDetect
     b += '<li><strong>Kept literals:</strong> ' + (kept.length > 0 ? kept.map(k => k.literal + ' (' + k.var + '=' + k.val + ')').join(', ') : 'none (tautology)') + '</li>';
     b += '<li><strong>Product term:</strong> <code>' + term + '</code></li>';
     b += '</ul>';
-    steps.push({ title: 'Group ' + (gi + 1) + ': ' + size + '-cell group gives <code>' + term + '</code>', body: b });
+    steps.push({ title: 'Group ' + (gi + 1) + ': ' + size + '-cell group gives <code>' + term + '</code>', body: b, g: gi });
   });
 
   // Combine step
@@ -2549,11 +2556,16 @@ function render() {
     } else {
       const steps = generateSteps(truthTable, varNames, kmap, oneGroups, sopExpr, xorDetected);
       steps.forEach((s, i) => {
-        sHtml += `<div class="step"><span class="step-num">Step ${i + 1}.</span> <span class="step-title">${s.title}</span><div class="step-body">${s.body}</div></div>`;
+        // Group steps point at their cells; only the SOP groups match the steps, so POS leaves them unlinked
+        const link = s.g != null && !state.showPOS;
+        sHtml += `<div class="step"${link ? ` data-g="${s.g}" tabindex="0" aria-pressed="false"` : ''}><span class="step-num">Step ${i + 1}.</span> <span class="step-title">${s.title}</span><div class="step-body">${s.body}</div></div>`;
       });
     }
     sHtml += '</div>';
     stepsPanel.innerHTML = sHtml;
+    // A pinned step survives a redraw only while its group still exists
+    if (pinnedGroup !== null && (state.showPOS || !shownGroups[pinnedGroup])) pinnedGroup = null;
+    if (typeof restoreHighlight === 'function') restoreHighlight();
     if (window.p14mMarkNew) p14mMarkNew(stepsPanel);
     document.getElementById('stepsHelpBtn').addEventListener('click', () => openStepsHelp(state.stepsView));
     stepsPanel.querySelectorAll('[data-steps-view]').forEach(btn => {
@@ -2602,32 +2614,72 @@ let lastGroupKey = '';
 
 /* ────────── Group highlight: point at a term or a legend swatch to light its cells ────────── */
 let shownGroups = [];
-function highlightGroup(gi) {
+// gis: indices of shownGroups to light, or null. A pinned step (clicked) holds until clicked again.
+var pinnedGroup = null;
+function stepsLinked() {
+  return state.showSteps && state.stepsView === 'kmap' && !state.showPOS && stepsPanel.style.display !== 'none';
+}
+function highlightGroups(gis) {
   const tbl = kmapPanel.querySelector('#kmGrid .km-tbl');
   if (!tbl) return;
-  tbl.classList.toggle('km-focus', gi !== null);
+  gis = (gis || []).filter(g => shownGroups[g]);
+  const on = gis.length > 0;
+  tbl.classList.toggle('km-focus', on);
   tbl.querySelectorAll('.km-in').forEach(c => c.classList.remove('km-in'));
-  kmapPanel.querySelectorAll('[data-g].on').forEach(el => el.classList.remove('on'));
-  if (gi === null || !shownGroups[gi]) return;
-  shownGroups[gi].cells.forEach(([r, c]) => {
-    const cell = tbl.querySelector(`.km-cell[data-r="${r}"][data-c="${c}"]`);
-    if (cell) cell.classList.add('km-in');
+  document.querySelectorAll('[data-g].on').forEach(el => el.classList.remove('on'));
+  const box = stepsPanel.querySelector('.steps-box');
+  if (box) box.classList.toggle('steps-focus', on && !!box.querySelector('.step[data-g]'));
+  gis.forEach(gi => {
+    shownGroups[gi].cells.forEach(([r, c]) => {
+      const cell = tbl.querySelector(`.km-cell[data-r="${r}"][data-c="${c}"]`);
+      if (cell) cell.classList.add('km-in');
+    });
+    document.querySelectorAll(`#kmapPanel [data-g="${gi}"], #stepsPanel [data-g="${gi}"]`).forEach(el => el.classList.add('on'));
   });
-  kmapPanel.querySelectorAll(`[data-g="${gi}"]`).forEach(el => el.classList.add('on'));
+  stepsPanel.querySelectorAll('.step[data-g]').forEach(el => el.setAttribute('aria-pressed', String(pinnedGroup !== null && +el.dataset.g === pinnedGroup)));
+  if (dock) dock.refresh();
 }
-kmapPanel.addEventListener('mouseover', (e) => {
+function highlightGroup(gi) { highlightGroups(gi === null ? null : [gi]); }
+function restoreHighlight() { highlightGroups(pinnedGroup === null ? null : [pinnedGroup]); }
+function groupsOfCell(cell) {
+  const r = +cell.dataset.r, c = +cell.dataset.c, out = [];
+  shownGroups.forEach((g, gi) => { if (g.cells.some(([gr, gc]) => gr === r && gc === c)) out.push(gi); });
+  return out;
+}
+
+// Terms, legend swatches and steps light their group; a cell lights the steps that cover it
+function onPoint(e) {
   const t = e.target.closest('[data-g]');
-  if (t) highlightGroup(+t.dataset.g);
+  if (t) { highlightGroup(+t.dataset.g); return; }
+  const cell = e.target.closest('.km-cell[data-r]');
+  if (cell && kmapPanel.contains(cell) && stepsLinked()) {
+    const gis = groupsOfCell(cell);
+    if (gis.length) highlightGroups(gis); else restoreHighlight();
+  }
+}
+function onLeave(e) {
+  const t = e.target.closest('[data-g], .km-cell[data-r]');
+  if (t && !t.contains(e.relatedTarget)) restoreHighlight();
+}
+[kmapPanel, stepsPanel].forEach(p => {
+  p.addEventListener('mouseover', onPoint);
+  p.addEventListener('mouseout', onLeave);
+  p.addEventListener('focusin', onPoint);
+  p.addEventListener('focusout', () => restoreHighlight());
 });
-kmapPanel.addEventListener('mouseout', (e) => {
-  const t = e.target.closest('[data-g]');
-  if (t && !t.contains(e.relatedTarget)) highlightGroup(null);
+function togglePin(step) {
+  const gi = +step.dataset.g;
+  pinnedGroup = pinnedGroup === gi ? null : gi;
+  highlightGroups(pinnedGroup === null ? [gi] : [pinnedGroup]);
+}
+stepsPanel.addEventListener('click', e => {
+  const step = e.target.closest('.step[data-g]');
+  if (step && !e.target.closest('a, button')) togglePin(step);
 });
-kmapPanel.addEventListener('focusin', (e) => {
-  const t = e.target.closest('[data-g]');
-  if (t) highlightGroup(+t.dataset.g);
+stepsPanel.addEventListener('keydown', e => {
+  const step = e.target.closest('.step[data-g]');
+  if (step && e.target === step && (e.key === 'Enter' || e.key === ' ')) { e.preventDefault(); togglePin(step); }
 });
-kmapPanel.addEventListener('focusout', () => highlightGroup(null));
 
 /* ────────── Docked map: a small copy of the grid while reading the Steps ────────── */
 let dock = null;
@@ -2641,9 +2693,8 @@ if (window.p14mDock) {
       const tbl = kmapPanel.querySelector('#kmGrid .km-tbl');
       if (!tbl || stepsPanel.style.display === 'none') return;
       const copy = tbl.cloneNode(true);
-      copy.classList.remove('km-focus');
       copy.querySelectorAll('.km-cell').forEach(c => {
-        c.classList.remove('click', 'km-in', 'km-torus');
+        c.classList.remove('click', 'km-torus');
         ['data-rove-item', 'tabindex', 'role', 'aria-label'].forEach(a => c.removeAttribute(a));   // a picture of the map, not a second keyboard target
       });
       copy.removeAttribute('data-rove');
