@@ -49,7 +49,7 @@
       margin-bottom: var(--s-4);
     }
     .controls-grid > :first-child { grid-column: 1 / -1; }
-    .tool-results:empty { display: none; }
+    .results-empty { margin: 0; color: var(--muted); font-size: var(--fs-ui); }
 
     .arch-checks {
       display: flex;
@@ -338,6 +338,8 @@
     </div>
 
     <div class="tool-results">
+    <div id="resultsEmpty" class="section"><p class="results-empty">Set the operands and click Compute sum to run the adders.</p></div>
+
     <!-- Result -->
     <div id="resultSection" class="section" style="display:none;">
       <div class="result-label">Result</div>
@@ -1510,6 +1512,7 @@ function compute(fromUser) {
   }
   document.getElementById('resultDisplay').innerHTML = resultHTML;
   document.getElementById('resultSection').style.display = '';
+  document.getElementById('resultsEmpty').style.display = 'none';
 
   // A new round of the call: delays stay hidden until the race is called or skipped
   game.on = document.getElementById('callToggle').checked;
@@ -1539,9 +1542,11 @@ function compute(fromUser) {
 function clearResults() {
   if (player) player.pause();
   state.simulations = {};
+  document.getElementById('callPanel').hidden = true;
   ['resultSection', 'raceSection', 'summarySection'].forEach(id => {
     document.getElementById(id).style.display = 'none';
   });
+  document.getElementById('resultsEmpty').style.display = '';
 }
 
 // After a setting changes, recompute if results are showing
