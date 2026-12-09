@@ -1327,6 +1327,8 @@ main p, main li, main dd, .lede, .how-to-body, .page-head, .app-nav, .site-foote
 }
 
 /* ── Sheet: a modal explanation (native <dialog>, opened by p14mSheet in lib/site.js) ── */
+/* A wide sheet for a diagram too big for its frame (CircuitGen Expand) */
+dialog.sheet.sheet-wide { width: calc(100vw - 32px); max-width: none; max-height: calc(100vh - 32px); }
 dialog.sheet {
   width: min(680px, calc(100vw - 32px));
   max-height: min(84vh, 900px);

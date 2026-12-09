@@ -52,7 +52,8 @@
       border-radius: var(--radius-control); background: var(--well);
       min-height: 240px; position: relative; touch-action: pan-x pan-y pinch-zoom;
     }
-    .diagram-wrap svg { display: block; min-width: 100%; min-height: 240px; }
+    .diagram-wrap svg { display: block; margin: 0 auto; }
+    .diagram-full { overflow: auto; }
     .diagram-empty {
       display: flex; align-items: center; justify-content: center;
       min-height: 240px; padding: var(--s-4); text-align: center;
@@ -237,6 +238,7 @@
           <button class="btn-t" id="btnSvg">Export SVG</button>
           <button class="btn-t" id="btnPng">Export PNG</button>
           <button class="btn-t" id="btnTT" aria-pressed="false">Truth table</button>
+          <button class="btn-t" id="btnExpand" hidden>Expand diagram</button>
         </div>
         <div id="ttPanel" class="tt-panel" style="display:none;"></div>
       </div>
@@ -428,6 +430,34 @@ function computeTruthTable(ast, varNames) {
   return table;
 }
 
+/* ── Fit: the diagram scales to the frame, from 75% of its drawn size (labels stay readable)
+   up to 125%. Past the 75% floor it scrolls, and Expand opens it full screen. ── */
+function fitDiagram(svg) {
+  var w = +svg.getAttribute('width');
+  if (!w) return;
+  svg.style.width = '100%';
+  svg.style.height = 'auto';
+  svg.style.maxWidth = Math.round(w * 1.25) + 'px';
+  svg.style.minWidth = Math.round(w * 0.75) + 'px';
+  syncExpand();
+}
+function syncExpand() {
+  var wrap = document.getElementById('diagramWrap');
+  var svg = wrap.querySelector('svg');
+  document.getElementById('btnExpand').hidden = !svg || wrap.scrollWidth <= wrap.clientWidth + 1;
+}
+if ('ResizeObserver' in window) new ResizeObserver(syncExpand).observe(document.getElementById('diagramWrap'));
+document.getElementById('btnExpand').addEventListener('click', function () {
+  var svg = document.querySelector('#diagramWrap svg');
+  if (!svg || !window.p14mSheet) return;
+  var copy = svg.cloneNode(true);
+  copy.removeAttribute('style');
+  copy.style.display = 'block';
+  copy.style.margin = '0 auto';
+  p14mSheet({ title: 'Circuit', html: '<div class="diagram-wrap diagram-full"></div>', wide: true });
+  document.querySelector('dialog.sheet .diagram-full').appendChild(copy);
+});
+
 /* ── State ── */
 var currentAst = null, currentVars = [], currentCircuit = null, currentMode = 'natural';
 
@@ -460,6 +490,7 @@ function generate() {
     var svg = Circuit.render(currentCircuit);
     wrap.innerHTML = '';
     wrap.appendChild(svg);
+    fitDiagram(svg);
     Circuit.interact(svg, currentCircuit, wrap);
     svg.addEventListener('click', function (e) {
       var t = e.target.closest('.cg-input-label');
