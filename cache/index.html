@@ -197,7 +197,9 @@
     .ca-preset-need:empty { display: none; }
     .ca-preset-line { display: block; margin-top: 1px; }
     /* Setup a pattern needs: a well under its row, opened by clicking the row */
-    .ca-preset-fix { margin: 0 20px 12px; padding: 12px 16px; border-radius: var(--radius-well, 16px); background: var(--well); font-size: var(--fs-sm); color: var(--ink-2); line-height: 1.45; }
+    /* The row and its setup choice read as one block: same well tone, edge to edge, no inner box */
+    .ca-preset-btn[aria-expanded="true"] { background: var(--well); }
+    .ca-preset-fix { margin: 0; padding: 0 20px 16px; background: var(--well); font-size: var(--fs-sm); color: var(--ink-2); line-height: 1.45; }
     .ca-preset-fix p { margin: 0 0 10px; }
     .ca-preset-fix .ca-fix-row { display: flex; flex-wrap: wrap; gap: 8px; }
     .ca-group .btn-t.ca-prompt-btn { margin-top: 12px; }
@@ -267,6 +269,7 @@
       .ca-group { padding: 14px 16px; }
       .ca-preset-grid { margin: 0 -16px; }
       .ca-preset-btn { padding: 10px 16px; }
+      .ca-preset-fix { padding: 0 16px 14px; }
     }
 
     /* ── Two-column page: controls left, results right ── */
