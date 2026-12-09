@@ -182,10 +182,15 @@
     }
     .ca-preset-btn:hover { background: var(--well); }
     .ca-preset-btn:focus-visible { outline-offset: -2px; border-radius: 0; }
-    .ca-preset-btn strong { display: block; font-size: var(--fs-md); margin-bottom: 1px; color: var(--ink); font-weight: 600; }
-    .ca-preset-btn em { font-style: normal; color: var(--muted); font-size: var(--fs-xs); display: block; margin-top: 3px; }
-    .ca-preset-btn[data-applicable="false"] strong, .ca-preset-btn[data-applicable="false"] { color: var(--muted); }
-    .ca-preset-btn[data-applicable="false"] em { color: var(--error); }
+    .ca-preset-top { display: flex; align-items: baseline; justify-content: space-between; gap: 8px; }
+    .ca-preset-name { font-size: var(--fs-md); font-weight: 600; color: var(--ink); }
+    .ca-preset-need { font-size: var(--fs-xs); color: var(--muted); white-space: nowrap; }
+    .ca-preset-need:empty { display: none; }
+    .ca-preset-line { display: block; margin-top: 1px; }
+    /* Setup a pattern needs: a well under its row, opened by clicking the row */
+    .ca-preset-fix { margin: 0 20px 12px; padding: 12px 16px; border-radius: var(--radius-well, 16px); background: var(--well); font-size: var(--fs-sm); color: var(--ink-2); line-height: 1.45; }
+    .ca-preset-fix p { margin: 0 0 10px; }
+    .ca-preset-fix .ca-fix-row { display: flex; flex-wrap: wrap; gap: 8px; }
     .ca-group .btn-t.ca-prompt-btn { margin-top: 12px; }
 
     /* ── History and comparison ── */
@@ -473,33 +478,33 @@
       <div class="ca-group">
         <h3>Patterns</h3>
         <div class="ca-preset-grid">
-          <button class="ca-preset-btn" data-param="preset" data-param-value="sequential" data-preset="sequential" onclick="loadPreset('sequential')">
-            <strong>Sequential</strong>
-            Consecutive addresses. Spatial locality means most accesses hit after the first block fetch. <em data-hint></em>
+          <button class="ca-preset-btn" data-param="preset" data-param-value="sequential" data-preset="sequential" onclick="pickPreset('sequential')">
+            <span class="ca-preset-top"><span class="ca-preset-name">Sequential</span><span class="ca-preset-need" data-need></span></span>
+            <span class="ca-preset-line">Consecutive addresses: one miss per block, then hits.</span>
           </button>
-          <button class="ca-preset-btn" data-param="preset" data-param-value="temporal" data-preset="temporal" onclick="loadPreset('temporal')">
-            <strong>Temporal loop</strong>
-            The same blocks accessed twice, like a loop body re-reading its variables. The second pass hits. <em data-hint></em>
+          <button class="ca-preset-btn" data-param="preset" data-param-value="temporal" data-preset="temporal" onclick="pickPreset('temporal')">
+            <span class="ca-preset-top"><span class="ca-preset-name">Temporal loop</span><span class="ca-preset-need" data-need></span></span>
+            <span class="ca-preset-line">The same blocks twice. The second pass hits.</span>
           </button>
-          <button class="ca-preset-btn" data-param="preset" data-param-value="thrashing" data-preset="thrashing" onclick="loadPreset('thrashing')">
-            <strong>Thrashing</strong>
-            Two addresses fight for the same set. <em data-hint></em>
+          <button class="ca-preset-btn" data-param="preset" data-param-value="thrashing" data-preset="thrashing" onclick="pickPreset('thrashing')">
+            <span class="ca-preset-top"><span class="ca-preset-name">Thrashing</span><span class="ca-preset-need" data-need></span></span>
+            <span class="ca-preset-line">Two addresses fight for one set.</span>
           </button>
-          <button class="ca-preset-btn" data-param="preset" data-param-value="stride" data-preset="stride" onclick="loadPreset('stride')">
-            <strong>Power-of-2 stride</strong>
-            A power-of-2 stride that leaves half the sets empty and causes conflict misses. <em data-hint></em>
+          <button class="ca-preset-btn" data-param="preset" data-param-value="stride" data-preset="stride" onclick="pickPreset('stride')">
+            <span class="ca-preset-top"><span class="ca-preset-name">Power-of-2 stride</span><span class="ca-preset-need" data-need></span></span>
+            <span class="ca-preset-line">A stride that leaves half the sets empty.</span>
           </button>
-          <button class="ca-preset-btn" data-preset="lru-vs-fifo" onclick="loadPreset('lru-vs-fifo')">
-            <strong>LRU vs FIFO</strong>
-            Overfill a set, then re-access early entries to see the two policies evict differently. <em data-hint></em>
+          <button class="ca-preset-btn" data-preset="lru-vs-fifo" onclick="pickPreset('lru-vs-fifo')">
+            <span class="ca-preset-top"><span class="ca-preset-name">LRU vs FIFO</span><span class="ca-preset-need" data-need></span></span>
+            <span class="ca-preset-line">Overfill a set to see the two policies differ.</span>
           </button>
-          <button class="ca-preset-btn" data-param="preset" data-param-value="column" data-preset="column" onclick="loadPreset('column')">
-            <strong>Column traversal</strong>
-            Column 0 of a row-major matrix. Every row maps to the same set, so each access conflicts. <em data-hint></em>
+          <button class="ca-preset-btn" data-param="preset" data-param-value="column" data-preset="column" onclick="pickPreset('column')">
+            <span class="ca-preset-top"><span class="ca-preset-name">Column traversal</span><span class="ca-preset-need" data-need></span></span>
+            <span class="ca-preset-line">Walk a matrix column: every row maps to one set.</span>
           </button>
-          <button class="ca-preset-btn" data-param="preset" data-param-value="random" data-preset="random" onclick="loadPreset('random')">
-            <strong>Random</strong>
-            20 random addresses with no locality: the baseline for the structured patterns. <em data-hint></em>
+          <button class="ca-preset-btn" data-param="preset" data-param-value="random" data-preset="random" onclick="pickPreset('random')">
+            <span class="ca-preset-top"><span class="ca-preset-name">Random</span><span class="ca-preset-need" data-need></span></span>
+            <span class="ca-preset-line">No locality. The baseline for the others.</span>
           </button>
         </div>
         <button class="btn-t ca-prompt-btn" onclick="copyLearnPrompt()">Copy a prompt for an AI assistant</button>
@@ -1124,61 +1129,106 @@ function renderDock(body) {
   body.innerHTML = html;
 }
 
-// ── Hints (per-preset, reflect current config) ──
-function presetHint(name) {
-  var bs = blockSize;
-  var ns = numSets;
-  var stride = ns * bs;
-  var assocLabel = associativity === 1 ? 'direct-mapped' : associativity + '-way';
-
-  switch (name) {
-    case 'sequential': {
-      var count = Math.min(bs * 4, 256);
-      if (bs === 1) return { applicable: true, text: 'With 1-byte blocks every access misses: there is no spatial locality. Raise the block size to 2 or more to see hits.' };
-      return { applicable: true, text: 'Addresses 0–' + (count - 1) + '. Each ' + bs + '-byte block fetch gives ' + (bs - 1) + ' hit' + (bs > 2 ? 's' : '') + ' after the first miss.' };
-    }
-    case 'temporal': {
-      var n = Math.min(Math.floor(totalLines / 2), 4);
-      return { applicable: true, text: n + ' blocks accessed twice. Works with any config; second pass is all hits.' };
-    }
-    case 'thrashing': {
-      var a = 0, b = stride;
-      if (b > 255) b = stride % 256 || bs;
-      if (associativity >= 2) {
-        return { applicable: true, text: 'Addresses ' + a + ' and ' + b + ' both map to set 0. With ' + assocLabel + ' both fit, so nothing thrashes. Switch to direct mapped to see it.' };
-      }
-      return { applicable: true, text: 'Addresses ' + a + ' and ' + b + ' both map to set 0 and evict each other on every access.' };
-    }
-    case 'stride': {
-      var s = 2 * bs;
-      if (ns === 1) return { applicable: true, text: 'Stride-' + s + ' pattern, fully associative. Every block fits, so the second pass hits.' };
-      return { applicable: true, text: 'Stride-' + s + ' pattern, ' + assocLabel + '. Only half the sets are used, so the second pass misses. More ways do not fix it.' };
-    }
-    case 'lru-vs-fifo': {
-      if (associativity < 2) {
-        return { applicable: false, text: 'Needs 2-way associativity or more. Change Associativity first, then load again.' };
-      }
-      return { applicable: true, text: 'Currently ' + associativity + '-way, ' + replacePolicy.toUpperCase() + '. Run it, switch the replacement policy, and load again to compare.' };
-    }
-    case 'column': {
-      var rowWidth = ns * bs;
-      return { applicable: true, text: 'Row width ' + rowWidth + ' bytes. ' + (associativity === 1 ? 'Every row conflicts at set 0: the worst case.' : 'Up to ' + associativity + ' rows fit per set before eviction.') };
-    }
-    case 'random': {
-      return { applicable: true, text: 'No locality, so it is the baseline for comparison. Works with any configuration.' };
-    }
+// ── Pattern setup: what each pattern needs from the configuration ──
+// null means the current config shows the pattern's point. A hard need blocks the run.
+function setSel(id, v) { document.getElementById(id).value = v; }
+var PRESET_NEEDS = {
+  sequential: function () {
+    if (blockSize > 1) return null;
+    return { tag: 'Needs 2-byte blocks', why: 'With 1-byte blocks there is no spatial locality to use, so every access misses.',
+      fixLabel: 'Switch to 4-byte blocks and run', fix: function () { setSel('ca-block-size', '4'); } };
+  },
+  thrashing: function () {
+    if (associativity === 1) return null;
+    var ways = associativity === totalLines ? 'a fully associative cache' : associativity + ' ways per set';
+    return { tag: 'Needs direct mapped', why: 'With ' + ways + ', both addresses fit in set 0, so nothing thrashes.',
+      fixLabel: 'Switch to direct mapped and run', fix: function () { setSel('ca-assoc', '1'); } };
+  },
+  stride: function () {
+    if (numSets > 1) return null;
+    return { tag: 'Needs 2 or more sets', why: 'A fully associative cache has no sets for the stride to crowd, so the second pass hits.',
+      fixLabel: 'Switch to direct mapped and run', fix: function () { setSel('ca-assoc', '1'); } };
+  },
+  'lru-vs-fifo': function () {
+    if (associativity < 2) return { hard: true, tag: 'Needs 2-way or more', why: 'Direct mapped has one way per set, so there is never a choice of what to evict.',
+      fixLabel: 'Switch to 2-way and run', fix: function () { setSel('ca-assoc', '2'); } };
+    if (replacePolicy === 'random') return { tag: 'Needs LRU or FIFO', why: 'Random replacement is neither policy, so the comparison has nothing to show.',
+      fixLabel: 'Switch to LRU and run', fix: function () { setSel('ca-replace', 'lru'); } };
+    return null;
   }
-  return { applicable: true, text: '' };
+};
+function presetNeed(name) { return PRESET_NEEDS[name] ? PRESET_NEEDS[name]() : null; }
+
+function presetFixPanel(btn) {
+  var key = btn.getAttribute('data-preset');
+  var panel = document.getElementById('ca-fix-' + key);
+  if (!panel) {
+    panel = document.createElement('div');
+    panel.className = 'ca-preset-fix';
+    panel.id = 'ca-fix-' + key;
+    panel.hidden = true;
+    btn.insertAdjacentElement('afterend', panel);
+  }
+  return panel;
+}
+
+function fillFixPanel(panel, key, n) {
+  panel.innerHTML = '<p>' + n.why + '</p><div class="ca-fix-row">' +
+    '<button class="btn-go" type="button" onclick="applyPresetFix(\'' + key + '\')">' + n.fixLabel + '</button>' +
+    (n.hard ? '' : '<button class="btn-t" type="button" onclick="runPresetAsIs(\'' + key + '\')">Run as is</button>') +
+    '</div>';
+}
+
+function closePresetFixes() {
+  document.querySelectorAll('.ca-preset-fix').forEach(function (p) { p.hidden = true; });
+  document.querySelectorAll('.ca-preset-btn[aria-expanded="true"]').forEach(function (b) { b.setAttribute('aria-expanded', 'false'); });
+}
+
+// A row whose setup fits runs at once; otherwise it opens the setup choice under it
+function pickPreset(name) {
+  var n = presetNeed(name);
+  if (!n) { closePresetFixes(); loadPreset(name); return; }
+  var btn = document.querySelector('.ca-preset-btn[data-preset="' + name + '"]');
+  var panel = presetFixPanel(btn);
+  var open = !panel.hidden;
+  closePresetFixes();
+  if (open) return;
+  fillFixPanel(panel, name, n);
+  panel.hidden = false;
+  btn.setAttribute('aria-expanded', 'true');
+  panel.querySelector('button').focus();
+}
+
+function applyPresetFix(name) {
+  var n = presetNeed(name);
+  closePresetFixes();
+  if (n) n.fix();
+  lastPresetKey = name;   // updateConfig reloads the active pattern under the new setup
+  updateConfig();
+}
+
+function runPresetAsIs(name) {
+  closePresetFixes();
+  loadPreset(name);
 }
 
 function renderPresetHints() {
   var btns = document.querySelectorAll('.ca-preset-btn[data-preset]');
   for (var i = 0; i < btns.length; i++) {
     var key = btns[i].getAttribute('data-preset');
-    var h = presetHint(key);
-    var em = btns[i].querySelector('[data-hint]');
-    if (em) em.textContent = h.text;
-    btns[i].setAttribute('data-applicable', h.applicable ? 'true' : 'false');
+    var n = presetNeed(key);
+    btns[i].querySelector('[data-need]').textContent = n ? n.tag : '';
+    var panel = document.getElementById('ca-fix-' + key);
+    if (!n) {
+      btns[i].removeAttribute('aria-expanded');
+      btns[i].removeAttribute('aria-controls');
+      if (panel) panel.hidden = true;
+    } else {
+      presetFixPanel(btns[i]);
+      btns[i].setAttribute('aria-controls', 'ca-fix-' + key);
+      if (!btns[i].hasAttribute('aria-expanded')) btns[i].setAttribute('aria-expanded', 'false');
+      if (panel && !panel.hidden) fillFixPanel(panel, key, n);
+    }
   }
 }
 
