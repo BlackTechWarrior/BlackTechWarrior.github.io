@@ -1340,7 +1340,7 @@ dialog.sheet {
   box-shadow: 0 24px 64px rgba(0, 0, 0, 0.24);
   overflow: hidden;
 }
-dialog.sheet[open] { display: flex; flex-direction: column; animation: sheet-in var(--dur-smooth) var(--ease-emph-decel); }
+dialog.sheet[open] { display: flex; flex-direction: column; animation: sheet-in 360ms var(--ease-emph-decel); }   /* full-height sheets travel further than a control */
 dialog.sheet::backdrop { background: rgba(0, 0, 0, 0.4); }
 @keyframes sheet-in { from { opacity: 0; transform: translateY(8px) scale(0.98); } to { opacity: 1; transform: none; } }
 @media (prefers-reduced-motion: reduce) { dialog.sheet[open] { animation: none; } }
@@ -1677,7 +1677,8 @@ body.nav-open .masthead { z-index: calc(var(--z-menu) + 1); }
   transition: transform var(--dur-smooth) var(--ease-out), visibility 0s linear var(--dur-smooth);
 }
 body.dark .blind { box-shadow: 0 16px 40px rgba(0, 0, 0, 0.5); }
-body.nav-open .blind { transform: none; visibility: visible; transition: transform var(--dur-smooth) var(--ease-out), visibility 0s; }
+/* The menu travels most of the screen: it opens over 380ms and closes at the usual 280ms */
+body.nav-open .blind { transform: none; visibility: visible; transition: transform 380ms var(--ease-out), visibility 0s; }
 .blind.is-dragging, .app-nav.is-dragging { transition: none !important; }
 .blind-inner { max-width: var(--col); margin: 0 auto; padding: var(--s-4) 0 var(--s-5); }
 .blind-links { list-style: none; margin: 0; padding: 0; }
@@ -1732,7 +1733,7 @@ body.room.nav-open .nav-scrim {
     transition: transform var(--dur-smooth) var(--ease-out), visibility 0s linear var(--dur-smooth);
     overscroll-behavior: contain;
   }
-  body.nav-open .app-nav { transform: none; visibility: visible; transition: transform var(--dur-smooth) var(--ease-out), visibility 0s; }
+  body.nav-open .app-nav { transform: none; visibility: visible; transition: transform 380ms var(--ease-out), visibility 0s; }   /* opens slower than it closes, like .blind */
   .app-nav > .wordmark, .app-nav > .nav-head { display: none; }   /* the top bar already shows PM beside the close button */
   .app-nav > nav { display: grid; grid-template-columns: repeat(auto-fill, minmax(200px, 1fr)); column-gap: var(--s-4); }
   .top-bar { position: sticky; top: 0; z-index: calc(var(--z-menu) + 1); background: var(--bg); justify-content: space-between; margin: 0 calc(-1 * var(--s-4)) var(--s-3); padding: 0 var(--s-2) 0 var(--s-4); height: 56px; }
@@ -1950,7 +1951,7 @@ body[data-quiz="build"] .tool-layout:has(> .tool-controls[data-quiz-hide~="build
 .nav-dock:focus-visible { outline: 2px solid var(--accent-ink); outline-offset: 2px; }
 @media (max-width: 1023px) { .nav-dock { display: none; } }
 @media (min-width: 1024px) {
-  .app-nav, .app-main { transition: width var(--dur-smooth) var(--ease-out), margin-left var(--dur-smooth) var(--ease-out); }
+  .app-nav, .app-main { transition: width 320ms var(--ease-out), margin-left 320ms var(--ease-out); }   /* the page reflows as it moves, so no longer than this */
   body.nav-docked { --nav-w: 72px; }
   body.nav-docked .app-nav { overflow: hidden; padding-left: var(--s-2); padding-right: var(--s-2); }
   body.nav-docked .app-nav > nav, body.nav-docked .app-nav > .nav-foot { display: none; }
