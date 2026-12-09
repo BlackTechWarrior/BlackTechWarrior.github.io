@@ -303,8 +303,8 @@ body.reading .topic-section h2 { font-size: var(--fs-3xl); }
 .cmp-eq { color: var(--success); font-weight: 600; }
 .cmp-step { font-size: var(--fs-xs); line-height: 1.5; color: var(--muted); margin-top: 6px; }
 
-.fifo-btn { padding: 5px 12px; border: 1px solid var(--border); border-radius: var(--radius-control-sm); background: transparent; font-family: var(--font-sans); font-size: var(--fs-sm); color: var(--ink-2); transition: border-color var(--dur-quick) var(--ease-out), color var(--dur-quick) var(--ease-out); }
-.fifo-btn:hover { border-color: var(--border-strong); color: var(--ink); }
+.fifo-btn { padding: 5px 14px; border: 1px solid var(--border); border-radius: 999px; background: transparent; font-family: var(--font-sans); font-size: var(--fs-sm); color: var(--ink-2); transition: border-color var(--dur-quick) var(--ease-out), color var(--dur-quick) var(--ease-out), background var(--dur-quick) var(--ease-out); }
+.fifo-btn:hover { background: var(--hover); color: var(--ink); }
 .fifo-btn:disabled { opacity: 0.35; cursor: not-allowed; }
 .fifo-ring { display: flex; gap: 2px; font-family: var(--font-mono); font-size: 13px; margin-bottom: 6px; }
 .fifo-slot { width: 36px; height: 32px; position: relative; transition: background var(--dur-quick) var(--ease-out); }

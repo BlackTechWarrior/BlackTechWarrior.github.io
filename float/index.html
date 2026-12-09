@@ -55,26 +55,31 @@
     /* segmented control, same vocabulary as .mode-selector */
     .fp-chip-group {
       display: inline-flex;
-      padding: 3px;
-      gap: 2px;
+      flex-wrap: wrap;
+      padding: 0;
+      gap: 0;
+      overflow: hidden;
       border: 1px solid var(--border);
-      border-radius: var(--radius-control);
-      background: var(--well);
+      border-radius: 999px;
+      background: transparent;
     }
     .fp-chip {
       background: transparent;
       border: 0;
       color: var(--ink-2);
-      padding: 5px 13px;
+      min-height: 40px;
+      padding: 0 var(--s-4);
       font-family: var(--font-sans);
-      font-size: var(--fs-sm);
+      font-size: var(--fs-md);
       font-weight: 500;
       line-height: 1.4;
-      border-radius: var(--radius-control-sm);
-      transition: background var(--dur-quick) var(--ease-out), color var(--dur-quick) var(--ease-out);
+      border-radius: 0;
+      transition: background var(--dur-quick) var(--ease-out), color var(--dur-quick) var(--ease-out), transform 100ms var(--ease-out);
     }
-    .fp-chip:hover { color: var(--ink); }
-    .fp-chip.on { background: var(--ink); color: var(--bg); }
+    .fp-chip + .fp-chip { border-left: 1px solid var(--border); }
+    .fp-chip:hover { background: var(--hover); color: var(--ink); }
+    .fp-chip:active { transform: scale(0.97); }
+    .fp-chip.on { background: var(--select); color: var(--ink); font-weight: 600; }
 
     .fp-value-input {
       flex: 1;
