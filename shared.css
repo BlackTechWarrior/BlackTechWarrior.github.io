@@ -1572,8 +1572,11 @@ body.is-scrolled .masthead::after { opacity: 1; }
 body.is-scrolled .mark-rest { max-width: 0; opacity: 0; }
 /* The resume opens with the name as its heading, so the bar shows only PM */
 body.mark-short .mark-rest { max-width: 0; opacity: 0; }
-body.mark-ready .mark-rest { transition: max-width var(--dur-smooth, 280ms) var(--ease-out), opacity var(--dur-smooth, 280ms) var(--ease-out); }
-@media (prefers-reduced-motion: reduce) { body.mark-ready .mark-rest { transition: none; } }
+/* Unfolding: the gap opens first, then the letters fade in, so no half-faded letter is ever squeezed between P and M */
+body.mark-ready .mark-rest { transition: max-width var(--dur-smooth, 280ms) var(--ease-out), opacity 160ms var(--ease-out) 160ms; }
+/* Folding: the letters go first, then the gap closes */
+body.mark-ready.is-scrolled .mark-rest { transition: max-width var(--dur-smooth, 280ms) var(--ease-out), opacity 100ms var(--ease-out); }
+@media (prefers-reduced-motion: reduce) { body.mark-ready .mark-rest, body.mark-ready.is-scrolled .mark-rest { transition: none; } }
 
 .theme-switch {
   display: inline-flex;
