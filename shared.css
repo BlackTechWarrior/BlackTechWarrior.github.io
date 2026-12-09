@@ -1306,6 +1306,26 @@ main p, main li, main dd, .lede, .how-to-body, .page-head, .app-nav, .site-foote
 .tool-controls, .tool-results { min-width: 0; }
 @media (max-width: 960px) { .tool-layout { grid-template-columns: minmax(0, 1fr); } }
 
+/* ── Run bar: during a run the setup card folds into one line (lib/player.js p14mRunBar) ── */
+.run-bar { display: none; }
+.tool-layout.is-running { grid-template-columns: minmax(0, 1fr); }
+.tool-layout.is-running > .tool-controls { display: none; }
+.tool-layout.is-running > .run-bar {
+  display: flex; flex-wrap: wrap; align-items: flex-end; justify-content: space-between;
+  gap: var(--s-3) var(--s-5); padding: var(--s-4) var(--s-5); margin: 0;
+}
+.run-sum { margin: 0 0 10px; flex: 1 1 240px; font-weight: 600; color: var(--ink); min-width: 0; }
+.run-row { display: flex; flex-wrap: wrap; align-items: flex-end; gap: var(--s-3); }
+.run-field { display: flex; flex-direction: column; }
+.run-field .lbl { margin-bottom: 4px; }
+.run-field .inp { width: 9.5em; padding-top: 10px; padding-bottom: 10px; }
+.run-btns { display: flex; flex-wrap: wrap; gap: var(--s-2); }
+@media (max-width: 640px) {
+  .tool-layout.is-running > .run-bar { padding: var(--s-4); }
+  .run-field { flex: 1 1 8em; }
+  .run-field .inp { width: 100%; }
+}
+
 /* ── Sheet: a modal explanation (native <dialog>, opened by p14mSheet in lib/site.js) ── */
 dialog.sheet {
   width: min(680px, calc(100vw - 32px));

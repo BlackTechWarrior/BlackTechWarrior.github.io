@@ -1536,10 +1536,15 @@ function compute(fromUser) {
   setupPlayer();
   if (game.pending) renderCallPanel();
   else if (fromUser === true && !p14mPlayer.reducedMotion) player.play();
+  if (runBar && (fromUser === true || runBar.active)) runBar.enter();
 }
+
+// The setup folds into one line while a run is on screen (p14mRunBar in lib/player.js)
+let runBar = null;
 
 // Hide results so nothing stale stays on screen after a failed compute
 function clearResults() {
+  if (runBar) runBar.exit();
   if (player) player.pause();
   state.simulations = {};
   document.getElementById('callPanel').hidden = true;
@@ -1616,6 +1621,12 @@ document.addEventListener('DOMContentLoaded', function() {
 
   // Compute button
   document.getElementById('computeBtn').addEventListener('click', () => compute(true));
+  if (window.p14mRunBar) runBar = p14mRunBar({
+    layout: document.querySelector('.tool-layout'),
+    summary: () => state.bitWidth + '-bit ' + (state.signed ? 'signed' : 'unsigned') + ': ' + state.selected.map(k => { const n = laneName(k); return n[0].toLowerCase() + n.slice(1); }).join(', '),
+    fields: () => [{ label: 'Operand A', source: document.getElementById('inputA') }, { label: 'Operand B', source: document.getElementById('inputB') }].concat(state.selected.includes('csva') ? [{ label: 'Operand C', source: document.getElementById('inputC') }] : []),
+    go: { label: 'Compute sum', run: () => compute(true) }
+  });
   P14M.watchReset(() => [...document.querySelectorAll('.workbench input.inp')].every(f => f.value === f.defaultValue) &&
     (document.querySelector('[data-bits].on') || {}).dataset?.bits === '8');
   // Reset: the operands and width the page opens with; Ctrl/Cmd+Z brings the last ones back
@@ -1629,6 +1640,7 @@ document.addEventListener('DOMContentLoaded', function() {
     if (first) first.click();
     if (location.search) window.history.replaceState(null, '', location.pathname);
     compute(true);
+    if (runBar) runBar.exit(true);
   });
 
   // Enter key on inputs
