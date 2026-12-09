@@ -94,6 +94,9 @@
 }
 .learn-article { max-width: 68ch; min-width: 0; }
 .learn-article .page-head { margin-bottom: var(--s-3); }
+/* Serif titles a step heavier than the site default, so they stand apart from the text */
+.learn-article h1,
+.learn-article h2 { font-weight: 600; }
 .topic-meta {
   display: flex;
   flex-wrap: wrap;
