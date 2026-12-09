@@ -277,6 +277,8 @@
     .ca-access-btns { display: flex; gap: 8px; flex-wrap: wrap; }
     .ca-access-btns .btn-go { flex: 1 1 auto; justify-content: center; }
     .ca-access-row .ca-addr-field { flex: none; }
+    /* A picked pattern scrolls the workbench up under the phone bar (56px) */
+    .ca-page .workbench { scroll-margin-top: 72px; }
     .ca-queue { margin-top: 16px; padding-top: 16px; border-top: 1px solid var(--border-soft); }
     .ca-queue .lbl { margin-bottom: 8px; }
     .ca-stats-strip {
@@ -1236,7 +1238,7 @@ function closePresetFixes() {
 // A row whose setup fits runs at once; otherwise it opens the setup choice under it
 function pickPreset(name) {
   var n = presetNeed(name);
-  if (!n) { closePresetFixes(); loadPreset(name); return; }
+  if (!n) { closePresetFixes(); loadPreset(name); revealPlayer(); return; }
   var btn = document.querySelector('.ca-preset-btn[data-preset="' + name + '"]');
   var panel = presetFixPanel(btn);
   var open = !panel.hidden;
@@ -1255,11 +1257,13 @@ function applyPresetFix(name) {
   configHeldOpen = false;
   lastPresetKey = name;   // updateConfig reloads the active pattern under the new setup
   updateConfig();
+  revealPlayer();
 }
 
 function runPresetAsIs(name) {
   closePresetFixes();
   loadPreset(name);
+  revealPlayer();
 }
 
 function renderPresetHints() {
@@ -1455,7 +1459,17 @@ function loadPreset(name) {
 
   // The player shows the first briefing and draws the cache
   startPattern();
-  showToast('Pattern: ' + preset.name);
+}
+
+// On one column the list sits below the cache, so a picked pattern would load out of
+// sight: bring the workbench (setup line, briefing, queue, player) up. Where the player
+// is already on screen nothing moves, and a toast says what loaded.
+function revealPlayer() {
+  if (!pattern) return;
+  var r = document.getElementById('ca-player').getBoundingClientRect();
+  if (r.top >= 0 && r.bottom <= window.innerHeight) { showToast('Pattern: ' + lastPresetName); return; }
+  var smooth = !matchMedia('(prefers-reduced-motion: reduce)').matches;
+  document.querySelector('.ca-page .workbench').scrollIntoView({ block: 'start', behavior: smooth ? 'smooth' : 'auto' });
 }
 
 // ── Comparison ──
