@@ -179,8 +179,8 @@ const TOPICS = [
       problem: 'How do you add three binary numbers without waiting for carries to ripple?',
       howItWorks: 'A carry save adder is a row of n independent full adders with <em>no carry chain between them</em>. Each FA takes one bit from each of the three input numbers and produces a sum bit and a carry bit independently. The result is two numbers (a sum row and a carry row) instead of one.<br><br>'
         + 'This is the same hardware as a single level of a ripple carry adder, but with the horizontal carry wires removed. Because no FA waits on another, the entire row completes in just <strong>2 gate delays</strong> regardless of width.<br><br>'
-        + 'The tradeoff: you started with 3 numbers and now have 2. To get a final answer, you eventually need a carry-propagate adder (RCA, CLA, etc.) to combine the last two rows.',
-      keyInsight: 'A CSA doesn\'t finish the addition: it just reduces the problem from 3 numbers to 2, instantly. Stack multiple CSA layers and you get a Wallace Tree.',
+        + 'The tradeoff: you started with 3 numbers and now have 2. To get a final answer, you eventually need a carry-propagate adder (RCA, CLA, etc.) to combine the last two rows. Bit 0 of the carry row is always 0, so the lowest sum bit passes straight through and the final adder is n\u22121 bits wide: total delay 2 + final(n\u22121).',
+      keyInsight: 'A CSA doesn\'t finish the addition: it just reduces the problem from 3 numbers to 2 in one full-adder delay, whatever the width. Stack multiple CSA layers and you get a Wallace Tree.',
     },
     relatedTopics: ['wallace-tree', 'array-multiplier', 'full-adder', 'partial-products'],
     order: 6,
@@ -436,7 +436,7 @@ const TOPICS = [
       problem: 'What determines the maximum clock frequency of a digital circuit?',
       howItWorks: 'The <strong>critical path</strong> is the longest combinational delay between any register output and any register input (or between primary inputs and outputs in purely combinational circuits). The clock period must be at least as long as this worst-case delay, or the circuit produces incorrect results.<br><br>'
         + 'To find the critical path: trace every possible signal path through the combinational logic, sum the gate delays along each path, and identify the maximum. That path is the bottleneck.<br><br>'
-        + '<strong>Example: RCA vs CLA:</strong> In a 16-bit RCA, the critical path is the carry chain from bit 0 to bit 15: 32 gate delays. In a 16-bit CLA, the lookahead logic computes all carries in parallel, so the critical path is only ~8 gate delays. Same function, vastly different critical paths.<br><br>'
+        + '<strong>Example: RCA vs CLA:</strong> In a 16-bit RCA, the worst-case critical path is the carry chain from bit 0 to the carry out: 32 gate delays. In a 16-bit two-level CLA, the lookahead logic computes the carries in parallel, so the critical path is 8 gate delays. Same function, vastly different critical paths.<br><br>'
         + 'Reducing the critical path is the central goal of most hardware optimization. Techniques include pipelining (insert registers to break long paths), parallelism (CLA instead of RCA), and speculation (Carry Select).',
       keyInsight: 'The critical path is the single bottleneck that limits your clock speed. Every optimization technique in digital design is ultimately about shortening it.',
     },
@@ -515,8 +515,8 @@ const TOPICS = [
     content: {
       problem: 'Can you make any circuit arbitrarily fast? What are the limits?',
       howItWorks: 'Nearly every technique for reducing critical path delay adds hardware:<br><br>'
-        + '\u2022 <strong>RCA \u2192 CLA:</strong> eliminates ripple delay by adding lookahead logic. Area goes from n FA to ~2.25n FA-eq, but delay drops from O(n) to O(log n).<br>'
-        + '\u2022 <strong>Carry Select:</strong> duplicates every block (one for carry=0, one for carry=1) and adds MUXes for ~2.5\u00D7 the area of RCA. With fixed k-bit blocks (the adders tool uses k = 4) the delay 2k + 2(\u2308n/k\u2309\u22121) is still linear in n, but with a quarter of the RCA slope: one MUX per block instead of one full adder per bit. Delay grows as \u221An only when the block size grows with \u221An.<br>'
+        + '\u2022 <strong>RCA \u2192 CLA:</strong> eliminates ripple delay by adding lookahead logic. Area goes from n FA to about 2.4n FA-eq, but delay drops from O(n) to O(log n).<br>'
+        + '\u2022 <strong>Carry Select:</strong> duplicates every block (one for carry=0, one for carry=1) and adds MUXes for about 2.3\u20132.5\u00D7 the area of RCA. With fixed k-bit blocks (the adders tool uses k = 4) the delay 2k + 2(\u2308n/k\u2309\u22121) is still linear in n, but with a quarter of the RCA slope: one MUX per block instead of one full adder per bit. Delay grows as \u221An only when the block size grows with \u221An.<br>'
         + '\u2022 <strong>Pipelining:</strong> adds N flip-flops per stage. More stages = higher throughput but more registers.<br>'
         + '\u2022 <strong>Tree vs Array multiplier:</strong> same FA count, but tree wiring is irregular and harder to lay out, consuming more routing area.<br><br>'
         + 'The fundamental reason: reducing delay means computing things in <em>parallel</em> instead of <em>sequentially</em>. Parallel computation requires duplicated or additional hardware.<br><br>'
@@ -563,11 +563,11 @@ const TOPICS = [
     tool: 'multipliers',
     content: {
       problem: 'How do you multiply two n-bit numbers with minimal hardware?',
-      howItWorks: 'Processes one multiplier bit per clock cycle. If the bit is 1, the shifted multiplicand is added to a running accumulator; if 0, just shift. After n cycles, the accumulator holds the 2n-bit product.',
+      howItWorks: 'Processes one multiplier bit per clock cycle. The product register holds the running sum in its upper half and the multiplier in its lower half. If the lowest bit is 1, the multiplicand is added into the upper half (keeping the carry-out); then the whole register shifts right one place. After n cycles it holds the 2n-bit product.',
       keyInsight: 'One n-bit adder, reused n times: trades time for silicon area.',
       tradeoffs: {
-        'Area': '2n FA-eq (smallest)',
-        'Delay': '2n\u00B2 gate delays (slowest)',
+        'Area': 'n FA-eq unsigned (one n-bit adder); 1.2(n+1) signed (an (n+1)-bit adder plus n+1 XOR gates)',
+        'Delay': '2n\u00B2 gate delays unsigned, n(2n+3) signed (slowest)',
         bestWhen: 'Area is critical and latency is acceptable.',
       },
     },
@@ -586,10 +586,10 @@ const TOPICS = [
     content: {
       problem: 'How do you reduce additions in sequential multiplication and handle signed operands natively?',
       howItWorks: 'Recodes multiplier B from binary {0,1} to signed digits {-1, 0, +1} using d[i] = b[i-1] - b[i] (where b[-1] = 0). Each d[i] means: add A (+1), subtract A (-1), or skip (0). Runs of consecutive 1s collapse: 0111 becomes +1000 -0001 (two operations instead of three).',
-      keyInsight: 'Signed multiplication for free: two\u2019s complement just works because the recoding naturally handles the sign bit.',
+      keyInsight: 'Signed multiplication for free: the recoding gives the sign bit its weight of \u22122^(n\u22121), and an arithmetic right shift keeps A\u2019s sign.',
       tradeoffs: {
-        'Area': '2n FA-eq (same as S&A)',
-        'Delay': '2n\u00B2 gate delays signed, 2n(n+1) unsigned (one extra digit for the zero-extended multiplier)',
+        'Area': '1.2(n+1) FA-eq: an (n+1)-bit adder plus n+1 XOR gates for the subtract',
+        'Delay': 'n(2n+3) gate delays signed, (n+1)(2n+3) unsigned (one extra cycle for the zero-extended multiplier)',
         bestWhen: 'Signed multiplication, or multipliers with long runs of 1s.',
       },
     },
@@ -608,11 +608,11 @@ const TOPICS = [
     tool: 'multipliers',
     content: {
       problem: 'How do you multiply in parallel without complex tree routing?',
-      howItWorks: 'A regular n\u00D7n grid of AND gates generates all partial products simultaneously. Full adders arranged in rows reduce partial products: carries propagate diagonally through the array, then ripple across the bottom row.',
+      howItWorks: 'AND gates generate all partial products at once. Each row of full adders adds one partial product to a sum vector and a carry vector; carries pass diagonally to the next row (carry-save), so a row costs one adder delay. A ripple-carry adder merges the last two vectors.',
       keyInsight: 'The perfectly regular 2D structure maps directly to silicon layout: easy to design, route, and manufacture.',
       tradeoffs: {
-        'Area': 'n\u00B2 FA-eq',
-        'Delay': '4(n\u22121) gate delays',
+        'Area': '0.2n\u00B2 (AND gates) + (n\u22121)(n\u22122) FA + n\u22121 HA + an (n\u22121)-bit ripple adder (64.6 at 8 bits)',
+        'Delay': '4n\u22124 gate delays unsigned, 4n\u22122 signed',
         bestWhen: 'Layout regularity matters more than absolute speed.',
       },
     },
@@ -633,8 +633,8 @@ const TOPICS = [
       howItWorks: 'Groups partial product bits in threes and compresses each group with a 3:2 counter (full adder): all groups in parallel. Each level turns every three rows into two, so the row count shrinks by about 1.5\u00D7 per level. The number of levels L follows the Dadda height sequence 2, 3, 4, 6, 9, 13, 19, 28, \u2026 (each term is \u230A1.5\u00D7 the previous\u230B): L is the number of terms below n. 8 rows take 4 levels and 16 rows take 6. A final carry-propagate adder (RCA or CLA) produces the product.',
       keyInsight: 'O(log n) reduction levels instead of O(n): but the irregular wiring makes layout harder than an array.',
       tradeoffs: {
-        'Area': 'n\u00B2 FA-eq (same as array)',
-        'Delay': '1 + 2L + CPA(2n) gate delays',
+        'Area': '0.2n\u00B2 (AND gates) + its counters + the final adder (79.4 at 8 bits with CLA, more than the array)',
+        'Delay': '1 + 2L + CPA(w) gate delays, w = columns still holding two bits (about 1.5n: 11 at 8 bits, 25 at 16)',
         bestWhen: 'Speed is critical: fastest multiplier architecture when paired with CLA.',
       },
     },
@@ -658,7 +658,7 @@ const TOPICS = [
       keyInsight: 'Delay grows linearly with width: doubling n doubles the delay.',
       tradeoffs: {
         'Area': 'n FA (minimum possible)',
-        'Delay': '2n gate delays',
+        'Delay': '2n gate delays worst case (last sum at 2n\u22121, carry out at 2n)',
         bestWhen: 'n is small or area is the primary constraint.',
       },
     },
@@ -679,9 +679,9 @@ const TOPICS = [
       howItWorks: 'Each bit precomputes generate G = A\u00B7B and propagate P = A\u2295B. A carry lookahead unit (CLU) uses G and P to compute all carries simultaneously as Boolean functions of inputs and C\u2080. Groups of 4 bits share one CLU; larger adders stack CLU levels hierarchically.',
       keyInsight: 'Every carry is just a Boolean function of the inputs: C\u2081 = G\u2080 + P\u2080\u00B7C\u2080 can be computed in constant time, no ripple needed.',
       tradeoffs: {
-        'Area': '~2.25n FA-eq',
-        'Delay': '4\u2308log\u2084n\u2309 gate delays: 4 per lookahead level (16-bit: 8, 32-bit: 12)',
-        bestWhen: 'Speed is critical and ~2\u00D7 area overhead is acceptable.',
+        'Area': 'about 2.1\u20132.4n FA-eq (8-bit 17.4, 32-bit 76.6)',
+        'Delay': '4\u2308log\u2084n\u2309 gate delays: 1 + 2L + 2(L\u22121) + 1 for L lookahead levels (16-bit: 8, 32-bit: 12)',
+        bestWhen: 'Speed is critical and about 2\u00D7 area overhead is acceptable.',
       },
     },
     tryItLink: '/adders/',
@@ -698,10 +698,10 @@ const TOPICS = [
     tool: 'adders',
     content: {
       problem: 'How do you speed up addition without full lookahead complexity?',
-      howItWorks: 'Splits the operand into k-bit blocks. Each block computes two sums in parallel: one assuming carry-in = 0, one assuming carry-in = 1. When the actual carry arrives from the previous block, a multiplexer instantly selects the correct result.',
-      keyInsight: 'Speculative computation: do both possibilities, then pick. Doubles the adders but MUX selection is nearly instant.',
+      howItWorks: 'Splits the operand into k-bit blocks. Block 0 is a plain ripple carry adder fed by C\u2080. Every other block computes two sums in parallel, one assuming carry-in = 0 and one assuming carry-in = 1; when the actual carry arrives from the previous block, a multiplexer selects the correct result in 2 gate delays.',
+      keyInsight: 'Speculative computation: do both possibilities, then pick. Doubles the adders, and each block then waits only for one MUX (2 gate delays) instead of its own carry chain.',
       tradeoffs: {
-        'Area': '~2.5n FA-eq',
+        'Area': 'about 2.3\u20132.5n FA-eq (32-bit: 81)',
         'Delay': '2k + 2(\u2308n/k\u2309\u22121) gate delays',
         bestWhen: 'Moderate speedup needed with predictable, regular layout.',
       },
