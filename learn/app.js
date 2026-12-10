@@ -107,12 +107,13 @@ const TOPICS = [
     category: 'foundations',
     content: {
       problem: 'How do we compare hardware architectures fairly? We need standard units for area (size) and delay (speed).',
-      howItWorks: '<strong>Gate delay</strong>: the time for one logic gate (AND, OR, etc.) to switch its output. This is the fundamental unit of speed. A circuit with "10 gate delays" means a signal must pass through 10 gates in sequence on the critical path. Real gate delays are ~10\u2013100 picoseconds depending on technology, but the <em>count</em> lets us compare architectures independent of manufacturing process.<br><br>'
-        + '<strong>FA-eq</strong> (full adder equivalent): a normalized unit of area. One FA-eq equals the silicon area of one full adder (~5 gates). Not every component is a full adder, but we can express any circuit\'s area in terms of "how many FAs worth of silicon." For example, a CLA\'s lookahead logic is AND/OR gates, not FAs, but we convert its gate count to FA-eq for comparison.<br><br>'
-        + '<strong>n</strong>: the bit width of the operands (e.g., n=8 means 8-bit inputs).<br>'
-        + '<strong>MSB / LSB</strong>: Most / Least Significant Bit. MSB is the leftmost (highest-value) bit; LSB is the rightmost (bit 0).<br>'
-        + '<strong>CPA</strong>: Carry-Propagate Adder. A generic term for any adder that produces a final sum (RCA, CLA, etc.). Used in Wallace Tree context: the tree reduces to 2 rows, then a CPA finishes.<br>'
-        + '<strong>MUX</strong> (multiplexer): a selector switch. Given multiple inputs and a select signal, it outputs the chosen input. Used in Carry Select adders to pick between the carry=0 and carry=1 result.',
+      howItWorks: '<strong>Gate delay:</strong> the time for one logic gate (AND, OR, etc.) to switch its output. A circuit with "10 gate delays" has 10 gates in sequence on its critical path. Physical gate delays are ~10\u2013100 picoseconds depending on process, so counting gates lets us compare architectures independent of technology.<br><br>'
+        + '<strong>FA-eq</strong> (full adder equivalent): a normalized unit of silicon area equal to one full adder (~5 gates). Non-adder logic, such as a CLA\u2019s lookahead gates, is converted to FA-eq so architectures can be compared on the same scale.<br><br>'
+        + '<strong>Common shorthand:</strong><br>'
+        + '\u2022 <strong><em>n</em>:</strong> operand bit width (e.g., <em>n</em> = 8 means 8-bit inputs).<br>'
+        + '\u2022 <strong>MSB / LSB:</strong> Most / Least Significant Bit. MSB is leftmost (highest weight); LSB is rightmost (bit 0).<br>'
+        + '\u2022 <strong>CPA:</strong> Carry-Propagate Adder, any adder that produces a final sum (RCA, CLA, etc.), such as the final stage of a Wallace Tree.<br>'
+        + '\u2022 <strong>MUX:</strong> multiplexer, a selector switch that picks one of several inputs (used in Carry Select adders to choose between the carry=0 and carry=1 results).',
       keyInsight: 'FA-eq measures how much silicon you need (area/cost). Gate delays measure how fast the critical path is (speed). The core tradeoff in hardware design: spending more area (FA-eq) to reduce delay (gate delays).',
     },
     relatedTopics: ['full-adder', 'logic-gates'],
@@ -150,17 +151,10 @@ const TOPICS = [
     tryItLink: '/multipliers/',
     content: {
       problem: 'What are partial products and why do they matter?',
-      howItWorks: 'Multiplying A \u00D7 B works the same in binary as long multiplication in decimal. Each bit of B is ANDed with every bit of A, producing a row of partial products shifted by the bit position.<br><br>'
-        + 'For example, 1011 \u00D7 1101:<br>'
-        + '<code>&nbsp;&nbsp;&nbsp;&nbsp;1011</code> (A)<br>'
-        + '<code>&nbsp;&nbsp;\u00D7 1101</code> (B)<br>'
-        + '<code>&nbsp;&nbsp;\u2500\u2500\u2500\u2500\u2500\u2500</code><br>'
-        + '<code>&nbsp;&nbsp;&nbsp;&nbsp;1011</code> (B[0]=1 \u2192 A\u00AB0)<br>'
-        + '<code>&nbsp;&nbsp;&nbsp;0000&nbsp;</code> (B[1]=0 \u2192 skip)<br>'
-        + '<code>&nbsp;&nbsp;1011&nbsp;&nbsp;</code> (B[2]=1 \u2192 A\u00AB2)<br>'
-        + '<code>&nbsp;1011&nbsp;&nbsp;&nbsp;</code> (B[3]=1 \u2192 A\u00AB3)<br><br>'
-        + 'Each row is a <strong>partial product</strong>: the multiplicand ANDed with one multiplier bit, shifted left. An n\u00D7n multiplication produces n partial products that must be summed to get the final 2n-bit product.<br><br>'
-        + 'The <strong>3:2 counter</strong> (used in Wallace Trees) is just a full adder repurposed: it takes 3 partial product bits at the same column position and reduces them to 2 output bits (sum + carry into the next column). This is why FAs appear everywhere in multiplier reduction.',
+      howItWorks: 'Multiplying <em>A</em> \u00D7 <em>B</em> works like long multiplication in decimal. Each bit of <em>B</em> is ANDed with every bit of <em>A</em>, giving one shifted row per multiplier bit:<br>'
+        + '<pre>    1011  (A)\n  \u00D7 1101  (B)\n  \u2500\u2500\u2500\u2500\u2500\u2500\n    1011  B[0]=1 \u2192 A &lt;&lt; 0\n   0000   B[1]=0 \u2192 skip\n  1011    B[2]=1 \u2192 A &lt;&lt; 2\n 1011     B[3]=1 \u2192 A &lt;&lt; 3</pre>'
+        + 'Each row is a <strong>partial product</strong>. An <em>n</em>\u00D7<em>n</em> multiplication produces <em>n</em> partial products that must be summed into the final 2<em>n</em>-bit product.<br><br>'
+        + '<strong>3:2 counters:</strong> a full adder repurposed for reduction. It takes 3 partial product bits in the same column and outputs 2 bits (a sum in that column and a carry into the next), which is why FAs appear throughout Wallace Trees and carry-save arrays.',
       keyInsight: 'All multiplier architectures solve the same problem: how to sum n partial products efficiently. The choice is sequential (one at a time), array (row by row), or tree (all at once).',
     },
     relatedTopics: ['shift-and-add', 'array-multiplier', 'wallace-tree', 'full-adder', 'carry-save'],
@@ -321,7 +315,7 @@ const TOPICS = [
         + '<strong>N-bit magnitude comparator:</strong> compares from the MSB down. At each bit position, if the bits differ, the comparison is decided: the number with a 1 in that position is greater. If the bits are equal, move to the next position. If all bits are equal, the numbers are equal.<br><br>'
         + '<strong>Cascaded comparators:</strong> for wide operands, smaller comparators (e.g., 4-bit) can be cascaded. The high comparator\u2019s result takes priority; the low comparator\u2019s result is only used when the upper bits are equal. This is like carry propagation in adders, and the same acceleration techniques (lookahead, tree structures) apply.<br><br>'
         + '<strong>In practice:</strong> subtraction-based comparison (compute A\u2212B and check the sign/borrow) is often used since the ALU already has a subtractor. But dedicated comparator trees are faster when you only need the comparison result, not the difference.',
-      keyInsight: 'Comparison is a cascaded decision from MSB to LSB: the first bit position where A and B differ determines the result. A ripple comparator has O(n) delay for n-bit numbers; tree-structured comparators reduce this to O(log n), the same speedup that CLA gives over RCA. Trading firms use these tree comparators in FPGA matching engines to check "does this order\u2019s price cross the spread?" in minimal clock cycles.',
+      keyInsight: 'Comparison is decided by the highest bit where <em>A</em> and <em>B</em> differ. A ripple comparator takes O(<em>n</em>) delay while a tree comparator takes O(log <em>n</em>), the same speedup CLA gives over RCA. Trading firms use tree comparators in FPGA matching engines to check price crosses in minimal cycles.',
     },
     interactive: comparatorWidget,
     relatedTopics: ['logic-gates', 'priority-encoder', 'order-matching-engine'],
@@ -518,13 +512,12 @@ const TOPICS = [
     tool: 'adders',
     content: {
       problem: 'Can you make any circuit arbitrarily fast? What are the limits?',
-      howItWorks: 'Nearly every technique for reducing critical path delay adds hardware:<br><br>'
-        + '\u2022 <strong>RCA \u2192 CLA:</strong> eliminates ripple delay by adding lookahead logic. Area goes from n FA to about 2.4n FA-eq, but delay drops from O(n) to O(log n).<br>'
-        + '\u2022 <strong>Carry Select:</strong> duplicates every block (one for carry=0, one for carry=1) and adds MUXes for about 2.3\u20132.5\u00D7 the area of RCA. With fixed k-bit blocks (the adders tool uses k = 4) the delay 2k + 2(\u2308n/k\u2309\u22121) is still linear in n, but with a quarter of the RCA slope: one MUX per block instead of one full adder per bit. Delay grows as \u221An only when the block size grows with \u221An.<br>'
-        + '\u2022 <strong>Pipelining:</strong> adds N flip-flops per stage. More stages = higher throughput but more registers.<br>'
-        + '\u2022 <strong>Tree vs Array multiplier:</strong> same FA count, but tree wiring is irregular and harder to lay out, consuming more routing area.<br><br>'
-        + 'The fundamental reason: reducing delay means computing things in <em>parallel</em> instead of <em>sequentially</em>. Parallel computation requires duplicated or additional hardware.<br><br>'
-        + '<strong>Diminishing returns:</strong> the first optimization (e.g., RCA to CLA) gives a dramatic speedup. Further optimization (e.g., deeper pipelining, speculative logic) gives smaller incremental gains at increasing area and power cost.',
+      howItWorks: 'Nearly every technique for cutting critical path delay trades silicon for parallelism:<br><br>'
+        + '\u2022 <strong>RCA \u2192 CLA:</strong> lookahead logic raises area from <em>n</em> to ~2.4<em>n</em> FA-eq, dropping delay from O(<em>n</em>) to O(log <em>n</em>).<br>'
+        + '\u2022 <strong>Carry Select:</strong> duplicates each block (for carry=0 and carry=1) plus MUXes (~2.3\u20132.5\u00D7 RCA area). With fixed 4-bit blocks, delay is 2<em>k</em> + 2(\u2308<em>n</em>/<em>k</em>\u2309\u22121): still linear, but one quarter the RCA slope (one MUX per block instead of one FA per bit). Delay reaches O(\u221A<em>n</em>) only when block size grows with \u221A<em>n</em>.<br>'
+        + '\u2022 <strong>Pipelining:</strong> adds <em>n</em> flip-flops per stage for higher throughput.<br>'
+        + '\u2022 <strong>Tree vs Array multiplier:</strong> similar FA count, but a tree\u2019s irregular wiring takes more routing area.<br><br>'
+        + '<strong>Diminishing returns:</strong> the first jump (RCA to CLA) delivers a huge speedup; deeper pipelining or speculation buys smaller gains at steeper area and power cost.',
       keyInsight: 'Speed costs silicon. The art of hardware design is finding the sweet spot: the architecture that meets your timing target with minimum area and power.',
     },
     tryItLink: '/adders/',
@@ -567,11 +560,12 @@ const TOPICS = [
     tool: 'multipliers',
     content: {
       problem: 'How do you multiply two n-bit numbers with minimal hardware?',
-      howItWorks: 'Processes one multiplier bit per clock cycle. The product register holds the running sum in its upper half and the multiplier in its lower half. If the lowest bit is 1, the multiplicand is added into the upper half (keeping the carry-out); then the whole register shifts right one place. After n cycles it holds the 2n-bit product.',
-      keyInsight: 'One n-bit adder, reused n times: trades time for silicon area.',
+      howItWorks: '<strong>Register layout:</strong> one 2<em>n</em>-bit product register holds the running sum in its upper half and the multiplier in its lower half, reusing a single adder across <em>n</em> clock cycles.<br><br>'
+        + '<strong>Each cycle:</strong> inspect the lowest bit. If it is 1, add the multiplicand into the upper half (keeping the carry-out); then shift the whole register right by one bit. After <em>n</em> cycles, the register holds the full 2<em>n</em>-bit product.',
+      keyInsight: 'One <em>n</em>-bit adder, reused <em>n</em> times: trades clock cycles for minimal silicon area.',
       tradeoffs: {
-        'Area': 'n FA-eq unsigned (one n-bit adder); 1.2(n+1) signed (an (n+1)-bit adder plus n+1 XOR gates)',
-        'Delay': '2n\u00B2 gate delays unsigned, n(2n+3) signed (slowest)',
+        'Area': '<em>n</em> FA-eq unsigned (one <em>n</em>-bit adder); 1.2(<em>n</em>+1) signed (an (<em>n</em>+1)-bit adder plus <em>n</em>+1 XOR gates)',
+        'Delay': '2<em>n</em><sup>2</sup> gate delays unsigned; <em>n</em>(2<em>n</em>+3) signed (slowest)',
         bestWhen: 'Area is critical and latency is acceptable.',
       },
     },
@@ -588,12 +582,18 @@ const TOPICS = [
     category: 'multipliers',
     tool: 'multipliers',
     content: {
-      problem: 'How do you reduce additions in sequential multiplication and handle signed operands natively?',
-      howItWorks: 'Recodes multiplier B from binary {0,1} to signed digits {-1, 0, +1} using d[i] = b[i-1] - b[i] (where b[-1] = 0). Each d[i] means: add A (+1), subtract A (-1), or skip (0). Runs of consecutive 1s collapse: 0111 becomes +1000 -0001 (two operations instead of three).',
-      keyInsight: 'Signed multiplication for free: the recoding gives the sign bit its weight of \u22122^(n\u22121), and an arithmetic right shift keeps A\u2019s sign.',
+      problem: 'How do you cut down additions in sequential multiplication and handle signed numbers without extra sign logic?',
+      howItWorks: '<strong>The core idea:</strong> a run of consecutive 1s equals one subtraction plus one addition. For example, 7 is <code>0111</code> (three adds), which equals 8 \u2212 1: subtract at bit 0, then add at bit 3 (two operations instead of three). Longer runs save even more work.<br><br>'
+        + '<strong>Scanning bit pairs:</strong> Booth scans the multiplier <em>B</em> from right to left, pairing each bit <code>b[i]</code> with the previous bit <code>b[i\u22121]</code> (starting with an implied <code>0</code> to the right of bit 0). Each pair picks a signed digit <code>d[i] = b[i\u22121] \u2212 b[i]</code>:<br>'
+        + '\u2022 <code>00</code> or <code>11</code> \u2192 <strong>skip</strong> (0): inside a run of 0s or 1s<br>'
+        + '\u2022 <code>10</code> \u2192 <strong>subtract A</strong> (\u22121): entering a run of 1s<br>'
+        + '\u2022 <code>01</code> \u2192 <strong>add A</strong> (+1): leaving a run of 1s<br><br>'
+        + '<strong>In hardware:</strong> each cycle checks the bottom pair (<code>Q<sub>0</sub></code>, <code>Q<sub>\u22121</sub></code>), adds or subtracts the multiplicand into an (<em>n</em>+1)-bit accumulator so it never overflows, and shifts right arithmetically to keep the sign. Unsigned operands add one leading 0 bit and take <em>n</em>+1 cycles.<br><br>'
+        + '<strong>Worst case:</strong> alternating bits like <code>01010101</code> trigger an operation on every bit and do worse than plain shift-and-add.',
+      keyInsight: 'Signed multiplication comes for free: the recoding gives the top bit its weight of \u22122<sup><em>n</em>\u22121</sup>, and the arithmetic right shift preserves the sign.',
       tradeoffs: {
-        'Area': '1.2(n+1) FA-eq: an (n+1)-bit adder plus n+1 XOR gates for the subtract',
-        'Delay': 'n(2n+3) gate delays signed, (n+1)(2n+3) unsigned (one extra cycle for the zero-extended multiplier)',
+        'Area': '1.2(<em>n</em>+1) FA-eq: an (<em>n</em>+1)-bit adder plus <em>n</em>+1 XOR gates for subtraction',
+        'Delay': '<em>n</em>(2<em>n</em>+3) gate delays signed; (<em>n</em>+1)(2<em>n</em>+3) unsigned (one extra cycle for the zero-extended multiplier)',
         bestWhen: 'Signed multiplication, or multipliers with long runs of 1s.',
       },
     },
@@ -612,11 +612,13 @@ const TOPICS = [
     tool: 'multipliers',
     content: {
       problem: 'How do you multiply in parallel without complex tree routing?',
-      howItWorks: 'AND gates generate all partial products at once. Each row of full adders adds one partial product to a sum vector and a carry vector; carries pass diagonally to the next row (carry-save), so a row costs one adder delay. A ripple-carry adder merges the last two vectors.',
-      keyInsight: 'The perfectly regular 2D structure maps directly to silicon layout: easy to design, route, and manufacture.',
+      howItWorks: '<strong>Partial products:</strong> an <em>n</em>\u00D7<em>n</em> grid of AND gates generates all partial product bits at once (with Baugh-Wooley sign inversions for signed mode).<br><br>'
+        + '<strong>Carry-save rows:</strong> each row of full adders folds one partial product into a running sum vector and carry vector. Carries pass diagonally to the next row instead of rippling across, so each row costs just one adder delay.<br><br>'
+        + '<strong>Final merge:</strong> an (<em>n</em>\u22121)-bit ripple-carry adder combines the final sum and carry rows into the 2<em>n</em>-bit product.',
+      keyInsight: 'The perfectly regular 2D grid maps straight to silicon layout: easy to design, route, and manufacture.',
       tradeoffs: {
-        'Area': '0.2n\u00B2 (AND gates) + (n\u22121)(n\u22122) FA + n\u22121 HA + an (n\u22121)-bit ripple adder (64.6 at 8 bits)',
-        'Delay': '4n\u22124 gate delays unsigned, 4n\u22122 signed',
+        'Area': '64.6 FA-eq at 8 bits: 0.2<em>n</em><sup>2</sup> AND gates, (<em>n</em>\u22121)(<em>n</em>\u22122) FA, <em>n</em>\u22121 HA, and a final (<em>n</em>\u22121)-bit ripple adder',
+        'Delay': '4<em>n</em>\u22124 gate delays unsigned; 4<em>n</em>\u22122 signed',
         bestWhen: 'Layout regularity matters more than absolute speed.',
       },
     },
@@ -634,11 +636,13 @@ const TOPICS = [
     tool: 'multipliers',
     content: {
       problem: 'How do you minimize reduction delay from n partial products to a final sum?',
-      howItWorks: 'Groups partial product bits in threes and compresses each group with a 3:2 counter (full adder): all groups in parallel. Each level turns every three rows into two, so the row count shrinks by about 1.5\u00D7 per level. The number of levels L follows the Dadda height sequence 2, 3, 4, 6, 9, 13, 19, 28, \u2026 (each term is \u230A1.5\u00D7 the previous\u230B): L is the number of terms below n. 8 rows take 4 levels and 16 rows take 6. A final carry-propagate adder (RCA or CLA) produces the product.',
-      keyInsight: 'O(log n) reduction levels instead of O(n): but the irregular wiring makes layout harder than an array.',
+      howItWorks: '<strong>3:2 compression:</strong> instead of folding rows one by one like an array, a Wallace tree groups partial product rows in threes and compresses every group in parallel with 3:2 counters (full adders). Each level turns 3 rows into 2, shrinking the height by about 1.5\u00D7.<br><br>'
+        + '<strong>Reduction levels:</strong> the level count <em>L</em> follows the Dadda height sequence 2, 3, 4, 6, 9, 13, 19, 28, \u2026 (each term is \u230A1.5 \u00D7 previous\u230B): <em>L</em> is how many terms fall below <em>n</em>. That gives 4 levels for 8 bits and 6 levels for 16 bits.<br><br>'
+        + '<strong>Final addition:</strong> once only 2 rows remain, a carry-propagate adder (RCA or CLA) produces the final product.',
+      keyInsight: 'O(log <em>n</em>) reduction levels instead of O(<em>n</em>), at the cost of irregular wiring that is harder to lay out than an array.',
       tradeoffs: {
-        'Area': '0.2n\u00B2 (AND gates) + its counters + the final adder (79.4 at 8 bits with CLA, more than the array)',
-        'Delay': '1 + 2L + CPA(w) gate delays, w = columns still holding two bits (about 1.5n: 11 at 8 bits, 25 at 16)',
+        'Area': '79.4 FA-eq at 8 bits with CLA (0.2<em>n</em><sup>2</sup> AND gates + reduction counters + final adder, larger than an array)',
+        'Delay': '1 + 2<em>L</em> + CPA(<em>w</em>) gate delays, where <em>w</em> is the width of the final 2-row overlap (~1.5<em>n</em>: 11 at 8 bits, 25 at 16)',
         bestWhen: 'Speed is critical: fastest multiplier architecture when paired with CLA.',
       },
     },
@@ -680,11 +684,14 @@ const TOPICS = [
     tool: 'adders',
     content: {
       problem: 'How do you eliminate the sequential carry chain in addition?',
-      howItWorks: 'Each bit precomputes generate G = A\u00B7B and propagate P = A\u2295B. A carry lookahead unit (CLU) uses G and P to compute all carries simultaneously as Boolean functions of inputs and C\u2080. Groups of 4 bits share one CLU; larger adders stack CLU levels hierarchically.',
-      keyInsight: 'Every carry is just a Boolean function of the inputs: C\u2081 = G\u2080 + P\u2080\u00B7C\u2080 can be computed in constant time, no ripple needed.',
+      howItWorks: '<strong>Generate and propagate:</strong> each bit precomputes two signals from its inputs alone:<br>'
+        + '\u2022 <strong>Generate</strong> (<code>G = A \u00B7 B</code>): both bits are 1, so this column creates a carry regardless of carry-in.<br>'
+        + '\u2022 <strong>Propagate</strong> (<code>P = A \u2295 B</code>): one bit is 1, so an incoming carry passes straight through.<br><br>'
+        + '<strong>Lookahead units (CLUs):</strong> a CLU combines <em>G</em>, <em>P</em>, and <em>C</em><sub>0</sub> to compute every carry in parallel as a two-level Boolean function. Bits are grouped in 4s per CLU, and wider adders stack CLU levels hierarchically.',
+      keyInsight: 'Every carry is a direct Boolean function of the inputs: <code>C<sub>1</sub> = G<sub>0</sub> + P<sub>0</sub>\u00B7C<sub>0</sub></code> settles in constant time, with no ripple.',
       tradeoffs: {
-        'Area': 'about 2.1\u20132.4n FA-eq (8-bit 17.4, 32-bit 76.6)',
-        'Delay': '4\u2308log\u2084n\u2309 gate delays: 1 + 2L + 2(L\u22121) + 1 for L lookahead levels (16-bit: 8, 32-bit: 12)',
+        'Area': 'about 2.1\u20132.4<em>n</em> FA-eq (17.4 at 8 bits, 76.6 at 32 bits)',
+        'Delay': '4\u2308log<sub>4</sub> <em>n</em>\u2309 gate delays across <em>L</em> lookahead levels (8 at 16 bits, 12 at 32 bits; 1 + 2<em>L</em> + 2(<em>L</em>\u22121) + 1)',
         bestWhen: 'Speed is critical and about 2\u00D7 area overhead is acceptable.',
       },
     },
@@ -702,11 +709,12 @@ const TOPICS = [
     tool: 'adders',
     content: {
       problem: 'How do you speed up addition without full lookahead complexity?',
-      howItWorks: 'Splits the operand into k-bit blocks. Block 0 is a plain ripple carry adder fed by C\u2080. Every other block computes two sums in parallel, one assuming carry-in = 0 and one assuming carry-in = 1; when the actual carry arrives from the previous block, a multiplexer selects the correct result in 2 gate delays.',
-      keyInsight: 'Speculative computation: do both possibilities, then pick. Doubles the adders, and each block then waits only for one MUX (2 gate delays) instead of its own carry chain.',
+      howItWorks: '<strong>Speculative blocks:</strong> splits the operand into <em>k</em>-bit blocks. Block 0 is a plain ripple-carry adder fed by <em>C</em><sub>0</sub>. Every higher block runs two adders in parallel: one assuming carry-in = 0, the other assuming carry-in = 1.<br><br>'
+        + '<strong>Fast selection:</strong> once the real carry arrives from the previous block, a multiplexer picks the right sum and carry-out in 2 gate delays instead of waiting for another ripple chain.',
+      keyInsight: 'Speculate both outcomes, then pick: doubling the adders replaces each block\u2019s ripple chain with a single 2-delay MUX.',
       tradeoffs: {
-        'Area': 'about 2.3\u20132.5n FA-eq (32-bit: 81)',
-        'Delay': '2k + 2(\u2308n/k\u2309\u22121) gate delays',
+        'Area': 'about 2.3\u20132.5<em>n</em> FA-eq (81 at 32 bits)',
+        'Delay': '2<em>k</em> + 2(\u2308<em>n</em>/<em>k</em>\u2309\u22121) gate delays (first block ripples, then one 2-delay MUX per remaining block)',
         bestWhen: 'Moderate speedup needed with predictable, regular layout.',
       },
     },
@@ -725,16 +733,16 @@ const TOPICS = [
     category: 'numbers',
     content: {
       problem: 'Fixed-point has limited range. How does hardware represent very large and very small numbers with the same format?',
-      howItWorks: 'IEEE 754 single precision (32 bits) splits the bits into three fields:<br><br>'
+      howItWorks: 'IEEE 754 single precision (32 bits) splits a number into three fields:<br><br>'
         + '<strong>Sign</strong> (1 bit): 0 = positive, 1 = negative.<br>'
-        + '<strong>Exponent</strong> (8 bits): biased by 127. Stored value E, actual exponent = E \u2212 127. Range: \u2212126 to +127.<br>'
-        + '<strong>Mantissa</strong> (23 bits): the fractional part after an implied leading 1. The actual significand is 1.mantissa (24 bits of precision).<br><br>'
-        + 'Value = (\u22121)<sup>sign</sup> \u00D7 2<sup>(E\u2212127)</sup> \u00D7 1.mantissa<br><br>'
+        + '<strong>Exponent</strong> (8 bits): stored with a bias of 127, so actual exponent = <em>E</em> \u2212 127 (range \u2212126 to +127).<br>'
+        + '<strong>Mantissa</strong> (23 bits): the fractional bits after an implied leading 1, giving 24 bits of precision (<code>1.mantissa</code>).<br>'
+        + '<pre>value = (\u22121)<sup>sign</sup> \u00D7 2<sup>E \u2212 127</sup> \u00D7 1.mantissa</pre>'
         + '<strong>Special values:</strong><br>'
-        + '\u2022 E=0, mantissa=0 \u2192 \u00B10 (positive or negative zero)<br>'
-        + '\u2022 E=0, mantissa\u22600 \u2192 denormalized (subnormal): value = (\u22121)<sup>s</sup> \u00D7 2<sup>\u2212126</sup> \u00D7 0.mantissa<br>'
-        + '\u2022 E=255, mantissa=0 \u2192 \u00B1Infinity<br>'
-        + '\u2022 E=255, mantissa\u22600 \u2192 NaN (Not a Number)<br><br>'
+        + '\u2022 <code>E = 0, mantissa = 0</code> \u2192 \u00B10 (signed zero)<br>'
+        + '\u2022 <code>E = 0, mantissa \u2260 0</code> \u2192 subnormal: (\u22121)<sup><em>s</em></sup> \u00D7 2<sup>\u2212126</sup> \u00D7 <code>0.mantissa</code><br>'
+        + '\u2022 <code>E = 255, mantissa = 0</code> \u2192 \u00B1Infinity<br>'
+        + '\u2022 <code>E = 255, mantissa \u2260 0</code> \u2192 NaN (Not a Number)<br><br>'
         + '<strong>Double precision</strong> (64 bits): 1 sign + 11 exponent (bias 1023) + 52 mantissa.',
       keyInsight: 'The exponent gives huge dynamic range (~10<sup>\u00B138</sup> for single, ~10<sup>\u00B1308</sup> for double) while the mantissa gives ~7 or ~16 decimal digits of precision. The tradeoff vs fixed-point: much more complex hardware (FPU) for much more flexible range.',
     },
@@ -807,8 +815,9 @@ const TOPICS = [
         + '\u2022 New sell at price P where P \u2264 best bid \u2192 match against resting bids, starting at best bid, FIFO within each level.<br><br>'
         + '<strong>Partial fills:</strong> if a buy for 100 hits a resting ask of 60, the ask is fully filled (removed), 40 remaining continues matching at the next level. If no more levels cross, the remainder rests in the book as a new bid.<br><br>'
         + '<strong>The aggressor</strong> is the incoming order that initiates the match. Trade records track which side was the aggressor: this is how exchanges classify trades as "buy-initiated" or "sell-initiated."<br><br>'
-        + '<strong>Why hardware?</strong> Exchange matching engines at firms like Nasdaq, CME, and proprietary trading firms are implemented on <strong>FPGAs</strong> for sub-microsecond latency: published figures from firms like Optiver and Xilinx research cite latencies in the hundreds of nanoseconds. The matching algorithm is simple: sorted insert + FIFO queue operations: but the requirement is <strong>deterministic latency</strong>: every order processed in the same number of clock cycles regardless of book state. Software engines can\'t guarantee this due to OS scheduling, cache misses, and memory allocation overhead. Even optimized C++ engines typically land in the single-digit microsecond range: an order of magnitude slower. FPGA implementations pipeline the comparison, insertion, and matching stages, achieving wire-speed processing with fixed, predictable timing on every order.',
-      keyInsight: 'The matching engine is one of the most direct real-world applications of the data structures and hardware design principles covered elsewhere on this site: priority queues map to comparator trees, FIFO order queues map to RAM-based circular buffers with read/write pointers, and the entire pipeline maps to the same area-vs-speed tradeoffs seen in adder and multiplier architectures.',
+        + '<strong>Why hardware?</strong> Exchanges (Nasdaq, CME) and trading firms implement matching engines on <strong>FPGAs</strong> for sub-microsecond latency (published figures from Optiver and Xilinx cite hundreds of nanoseconds, versus single-digit microseconds for tuned C++).<br><br>'
+        + '<strong>Deterministic latency:</strong> the algorithm is simple (sorted insert + FIFO queue), but every order must finish in the exact same number of clock cycles. Software can\u2019t guarantee that past OS scheduling, cache misses, and memory allocation. An FPGA pipelines comparison, insertion, and matching at wire speed with fixed timing.',
+      keyInsight: 'A matching engine is textbook digital hardware in production: comparator trees for priority queues, RAM circular buffers for per-level FIFOs, and pipelining for deterministic latency.',
     },
     tryItLink: '/orderbook/',
     relatedTopics: ['order-book-mechanics', 'comparator', 'fifo-queue', 'market-data-infrastructure'],
@@ -823,12 +832,12 @@ const TOPICS = [
     category: 'orderbook',
     content: {
       problem: 'The order book you just interacted with gets its data from somewhere. In the real world, how does market data travel from an exchange to the trading firm\'s matching engine: and why does every microsecond on that path matter?',
-      howItWorks: '<strong>The data feed:</strong> Exchanges publish market data (every new order, cancel, and trade) as a stream of messages using protocols like <strong>ITCH</strong> (Nasdaq), <strong>PITCH</strong> (Cboe), or <strong>OPRA</strong> (options). These are compact binary formats: an ITCH message is typically 20\u201350 bytes: designed to be parsed fast, not human-readable.<br><br>'
-        + '<strong>Why UDP, not TCP:</strong> Market data feeds use <strong>multicast UDP</strong> rather than TCP. TCP guarantees delivery by retransmitting lost packets, but retransmission adds latency and stalls the stream for everyone. UDP is fire-and-forget: the exchange blasts packets to all subscribers simultaneously. If a packet is lost, firms detect the gap via sequence numbers and request a retransmit on a separate recovery channel: but the main feed keeps flowing at wire speed. For data where being 1\u00b5s late is worse than occasionally missing a message, UDP wins.<br><br>'
-        + '<strong>Network hops:</strong> Each device a packet passes through: switch, router, NIC: is a hop, and each hop adds latency (typically 100ns\u20131\u00b5s per switch). Fewer hops = faster. This is why firms obsess over network topology.<br><br>'
-        + '<strong>Co-location:</strong> Trading firms rent rack space <strong>inside the exchange\'s data center</strong>, often in the same room as the matching engine. This eliminates wide-area network latency entirely. The physical cable length between the firm\'s server and the exchange\'s switch might be 10\u201350 meters: the speed of light in fiber is ~5ns/meter, so even cable length matters at this scale. Exchanges sell equal-length cables to ensure fairness.<br><br>'
-        + '<strong>FPGA network cards (Smart NICs):</strong> A normal server receives a UDP packet through the OS kernel: interrupt handling, memory copies, context switches: adding microseconds of overhead. <strong>FPGA-based NICs</strong> bypass the CPU entirely: the FPGA parses the incoming Ethernet frame, extracts the market data message, and updates the order book representation <strong>in hardware</strong>, all within the same clock cycles the packet arrives on the wire. The result is single-digit microsecond or sub-microsecond tick-to-trade latency: from seeing a market data update to having a response order on the wire.',
-      keyInsight: 'The data feeding the order book you interacted with arrives through this exact pipeline in the real world: exchange \u2192 multicast UDP \u2192 co-located switch \u2192 FPGA NIC \u2192 hardware order book \u2192 trading decision \u2192 order out. Every component in this chain is optimized to shave microseconds, because in competitive markets, the fastest firm to react to new information captures the opportunity.',
+      howItWorks: '<strong>The data feed:</strong> exchanges stream every order, cancel, and trade in compact binary formats like <strong>ITCH</strong> (Nasdaq), <strong>PITCH</strong> (Cboe), or <strong>OPRA</strong> (options). An ITCH message is 20\u201350 bytes, built for fast hardware parsing.<br><br>'
+        + '<strong>Why UDP, not TCP:</strong> feeds use <strong>multicast UDP</strong>. TCP retransmissions add latency and stall the stream for everyone; UDP blasts packets to all subscribers at wire speed. Subscribers spot gaps via sequence numbers and fetch missed packets on a separate recovery channel.<br><br>'
+        + '<strong>Network hops:</strong> every switch, router, or NIC adds ~100ns\u20131\u00b5s. Fewer hops means lower latency.<br><br>'
+        + '<strong>Co-location:</strong> trading firms rent racks inside the exchange\u2019s data center, cutting wide-area latency completely. At 10\u201350 meters of fiber (~5ns/meter), cable length itself matters, so exchanges sell equal-length cables for fairness.<br><br>'
+        + '<strong>FPGA Smart NICs:</strong> a standard OS network stack adds microseconds in interrupts, copies, and context switches. An FPGA NIC bypasses the CPU, parsing Ethernet frames and updating the hardware order book in the same cycles packets arrive, reaching single-digit or sub-microsecond tick-to-trade latency.',
+      keyInsight: 'The live path is: exchange \u2192 multicast UDP \u2192 co-located switch \u2192 FPGA NIC \u2192 hardware order book \u2192 order out. Every stage is tuned to shave microseconds.',
     },
     tryItLink: '/orderbook/',
     relatedTopics: ['order-matching-engine', 'order-book-mechanics', 'fifo-queue'],
@@ -845,13 +854,14 @@ const TOPICS = [
     category: 'memory',
     content: {
       problem: 'A modern CPU can execute an instruction every ~0.3ns, but reading from main memory (DRAM) takes ~50\u2013100ns: a 200\u00d7 gap. Without a fast intermediary, the processor stalls waiting for data on almost every load. How does hardware bridge this speed gap?',
-      howItWorks: '<strong>The cache</strong> is a small, fast SRAM buffer between the CPU and main memory. When the processor reads address A, it checks the cache first. If the data is there (a <strong>hit</strong>), it returns in 1\u20134 cycles. If not (a <strong>miss</strong>), it fetches a whole <strong>block</strong> of data from memory and stores it in the cache for next time.<br><br>'
-        + '<strong>Address breakdown:</strong> Every memory address is split into three fields: <strong style="color:var(--d1)">tag</strong> | <strong style="color:var(--success)">index</strong> | <strong style="color:var(--mant)">offset</strong>. The <strong>index</strong> bits select which <strong>set</strong> (row) in the cache to check. The <strong>tag</strong> bits identify which memory block is stored there. The <strong>offset</strong> bits select the byte within the block. This is the core of cache lookup: it\'s just bit slicing.<br><br>'
-        + '<strong>Direct-mapped:</strong> Each address maps to exactly one cache line (1 way per set). Simple and fast, but two addresses that map to the same set evict each other: this is a <strong>conflict miss</strong>.<br><br>'
-        + '<strong>Set-associative:</strong> Each set has multiple <strong>ways</strong> (slots). A 2-way cache checks 2 tags per lookup. More ways = fewer conflict misses, but more comparators and slower lookup. <strong>Fully associative</strong> (1 set, N ways) eliminates all conflict misses but requires checking every tag in parallel.<br><br>'
-        + '<strong>Replacement:</strong> When all ways in a set are occupied, the cache must evict one. <strong>LRU (Least Recently Used)</strong> evicts the way that hasn\'t been accessed the longest: betting that recently used data will be used again soon.<br><br>'
-        + '<strong>Locality:</strong> Caches exploit two patterns: <strong>spatial locality</strong> (if you accessed address A, you\'ll likely access A+1 soon: that\'s why blocks are bigger than 1 byte) and <strong>temporal locality</strong> (if you accessed A recently, you\'ll likely access it again: that\'s why eviction picks the least-recently-used entry).',
-      keyInsight: 'A cache is just a hardware hash table. The index bits are the hash, the tag bits are the key, and associativity is the number of slots per bucket. Thrashing: when two addresses keep evicting each other from the same set: is the cache equivalent of a hash collision with no room to resolve it. Understanding this mapping is how you write code that runs 10\u00d7 faster without changing the algorithm.',
+      howItWorks: '<strong>The cache</strong> is a small, fast SRAM buffer between CPU and DRAM. A <strong>hit</strong> returns in 1\u20134 cycles; a <strong>miss</strong> fetches a whole <strong>block</strong> from memory into the cache.<br><br>'
+        + '<strong>Address breakdown:</strong> every address splits into <strong style="color:var(--d1)">tag</strong> | <strong style="color:var(--success)">index</strong> | <strong style="color:var(--mant)">offset</strong>. <strong>Index</strong> selects the cache set, <strong>tag</strong> identifies which memory block is stored there, and <strong>offset</strong> picks the byte inside the block.<br><br>'
+        + '<strong>Associativity:</strong><br>'
+        + '\u2022 <strong>Direct-mapped</strong> (1 way per set): fast and simple, but two addresses mapping to the same set evict each other (a <strong>conflict miss</strong>).<br>'
+        + '\u2022 <strong>Set-associative</strong> (<em>k</em> ways per set): checks <em>k</em> tags in parallel; fewer conflict misses at the cost of extra comparators.<br>'
+        + '\u2022 <strong>Fully associative</strong> (1 set, <em>N</em> ways): zero conflict misses, but must compare every tag at once.<br><br>'
+        + '<strong>Locality and replacement:</strong> caches rely on <strong>spatial locality</strong> (fetching whole blocks because nearby addresses are accessed together) and <strong>temporal locality</strong> (evicting the <strong>LRU</strong>, least recently used, way when a set is full).',
+      keyInsight: 'A cache is a hardware hash table: index is the hash, tag is the key, and associativity is slots per bucket. Thrashing happens when two addresses collide in a bucket with no spare way.',
     },
     tryItLink: '/cache/',
     relatedTopics: ['fifo-queue', 'area-vs-speed'],
@@ -866,13 +876,13 @@ const TOPICS = [
     category: 'memory',
     content: {
       problem: 'When the CPU writes data that\'s in the cache, the cache copy is updated instantly. But main memory still has the old value. When should the cache send the update to memory: immediately, or later?',
-      howItWorks: '<strong>Write-through:</strong> Every write updates both the cache <em>and</em> main memory at the same time. The cache and memory always agree. Simple, but every store instruction generates a memory bus transaction, even if the same address is written repeatedly. A <strong>write buffer</strong> (small FIFO queue) helps: writes are posted to the buffer and drained to memory in the background, so the CPU doesn\'t stall on every store. If the buffer fills, the CPU must wait.<br><br>'
-        + '<strong>Write-back:</strong> Writes update only the cache. The cache line is marked <strong>dirty</strong> (a single bit per line). Memory is not touched until the dirty line is <strong>evicted</strong>: only then is the data written back. If the line is written 100 times before eviction, only 1 memory write occurs. This drastically reduces memory traffic, but adds complexity: on eviction, hardware must check the dirty bit and conditionally write back before loading the new line.<br><br>'
-        + '<strong>Write-allocate vs no-write-allocate:</strong> What happens on a <strong>write miss</strong> (the address isn\'t cached)? <strong>Write-allocate</strong> fetches the block into the cache first, then writes to it: betting on future accesses to the same block (spatial/temporal locality). <strong>No-write-allocate</strong> writes directly to memory without caching the block. Write-back caches almost always use write-allocate. Write-through caches can go either way.<br><br>'
+      howItWorks: '<strong>Write-through:</strong> every write updates both cache and main memory immediately. Simple and always consistent, but every store hits the memory bus. A small FIFO <strong>write buffer</strong> absorbs stores in the background so the CPU only stalls if the buffer fills.<br><br>'
+        + '<strong>Write-back:</strong> writes update only the cache and set a 1-bit <strong>dirty</strong> flag. Memory is updated only when a dirty line is evicted, collapsing 100 repeated writes into 1 memory transfer at the cost of checking the dirty bit on eviction.<br><br>'
+        + '<strong>On a write miss:</strong> <strong>write-allocate</strong> fetches the block into cache first (exploiting locality); <strong>no-write-allocate</strong> writes straight to memory.<br><br>'
         + '<strong>Common pairings:</strong><br>'
-        + '\u2022 <strong>Write-back + write-allocate</strong>: most L1/L2 caches in modern CPUs. Minimizes memory traffic by absorbing repeated writes and caching on miss.<br>'
-        + '\u2022 <strong>Write-through + no-write-allocate</strong>: simpler, used in some embedded or GPU caches. Every write goes to memory; write misses skip the cache entirely.',
-      keyInsight: 'Write-back trades a 1-bit cost per cache line (the dirty bit) for a massive reduction in memory bus traffic. If a loop writes to the same array element 1000 times, write-through generates 1000 memory writes; write-back generates 1. This is why virtually every modern CPU cache uses write-back.',
+        + '\u2022 <strong>Write-back + write-allocate:</strong> standard for modern CPU L1/L2 caches.<br>'
+        + '\u2022 <strong>Write-through + no-write-allocate:</strong> simpler, used in some embedded and GPU caches.',
+      keyInsight: 'One dirty bit per line turns 1000 loop writes to the same element into 1 memory write, which is why modern CPU caches use write-back.',
     },
     interactive: writePolicyWidget,
     tryItLink: '/cache/',
@@ -888,14 +898,10 @@ const TOPICS = [
     category: 'memory',
     content: {
       problem: 'When a cache set is full and a new block must be loaded, one existing line must be evicted. Which one? The choice directly affects hit rate, and the hardware cost varies dramatically between policies.',
-      howItWorks: '<strong>LRU (Least Recently Used):</strong> evicts the line that hasn\'t been accessed the longest. Bets on temporal locality: recently used data is likely to be used again soon. For 2-way caches, LRU is trivial: a single bit per set tracks which way was accessed last. For 4-way, you need to track a full ordering of 4 items (4! = 24 states, 5 bits). For 8-way, exact LRU requires tracking 8! orderings: prohibitively expensive. Real 8+ way caches use <strong>pseudo-LRU</strong> (tree-based approximation with 7 bits for 8 ways).<br><br>'
-        + '<strong>FIFO (First In, First Out):</strong> evicts the line that was <em>loaded</em> earliest, regardless of whether it was accessed recently. Simpler hardware: just a counter per set pointing to the next victim. Downside: FIFO can evict hot data that was loaded long ago but is still being used frequently. This causes <strong>Belady\'s anomaly</strong>: more cache ways can actually <em>increase</em> misses for some access patterns (unlike LRU, which is immune to this).<br><br>'
-        + '<strong>Random:</strong> picks a victim at random. Essentially free hardware (just an LFSR or counter). No tracking state per set at all. Surprisingly competitive: for high-associativity caches (8+ ways), random is within 1\u20132% of LRU\'s hit rate on most workloads. This is why some real designs (ARM Cortex-A series L2) use random replacement.<br><br>'
-        + '<strong>Practical considerations:</strong><br>'
-        + '\u2022 LRU is optimal for caches with 2\u20134 ways where the tracking cost is low.<br>'
-        + '\u2022 Random is preferred when associativity is high and the silicon budget for tracking is better spent elsewhere.<br>'
-        + '\u2022 FIFO is rare in caches but common in TLBs and write buffers where simplicity matters.',
-      keyInsight: 'LRU\'s advantage shrinks as associativity grows. At 2-way, LRU clearly wins because every eviction decision is binary. At 16-way, tracking exact recency of 16 items costs more hardware than it saves in hit rate: random gets within a few percent for essentially zero cost. The right policy depends on the associativity budget.',
+      howItWorks: '<strong>LRU (Least Recently Used):</strong> evicts the line unused for the longest, exploiting temporal locality. Tracking cost grows fast with associativity: 2-way needs 1 bit per set, 4-way needs 5 bits (4! = 24 orders), and 8-way exact LRU (8! orders) is too costly, so real 8+ way caches use tree-based <strong>pseudo-LRU</strong> (7 bits for 8 ways).<br><br>'
+        + '<strong>FIFO (First In, First Out):</strong> evicts the oldest loaded line via one counter per set. Simple, but it can evict hot data and suffers from <strong>Belady\u2019s anomaly</strong> (adding ways can increase misses, unlike LRU). Common in TLBs and write buffers rather than data caches.<br><br>'
+        + '<strong>Random:</strong> picks a victim with an LFSR or counter and zero per-set state. At 8+ ways, random stays within 1\u20132% of LRU\u2019s hit rate, which is why designs like ARM Cortex-A L2 caches use it.',
+      keyInsight: 'LRU wins clearly at 2\u20134 ways where tracking is cheap. At high associativity (8\u201316 ways), exact recency costs more silicon than it saves, and random replacement comes within 1\u20132% for free.',
     },
     interactive: replacementPolicyWidget,
     tryItLink: '/cache/',
@@ -908,7 +914,7 @@ const TOPICS = [
 
 function boothWidget(container) {
   let bits = 8;
-  let val = 11;
+  let val = 14;
 
   function parseNum(s) {
     s = s.trim();
@@ -930,16 +936,17 @@ function boothWidget(container) {
   }
 
   // Build inputs once
+  const field = 'display:inline-flex;align-items:center;gap:8px';
   let html = '<div class="widget-label">Try it: Booth encoding</div>';
   html += '<div class="booth-input-row">';
-  html += '<select class="booth-input" style="width:80px;" id="boothBits">';
+  html += `<label style="${field}">Width <select class="booth-input" style="width:84px;" id="boothBits">`;
   for (const b of [4, 8]) {
     html += `<option value="${b}" ${b === bits ? 'selected' : ''}>${b}-bit</option>`;
   }
-  html += '</select>';
-  html += `<input class="booth-input" id="boothVal" value="${val}" placeholder="e.g. 11, -5, 0xFF, 0b1010" type="text" aria-label="Multiplier B, n-bit two\u2019s complement">`;
+  html += '</select></label>';
+  html += `<label style="${field}">Multiplier B <input class="booth-input" id="boothVal" value="${val}" placeholder="14, -5, 0b01010101" type="text"></label>`;
   html += '</div>';
-  html += '<div style="font-size:var(--fs-xs);color:var(--muted);margin:-2px 0 8px;">B is read as an n-bit two\u2019s complement (signed) number, as in the multipliers tool\u2019s signed mode.</div>';
+  html += '<div style="font-size:var(--fs-xs);color:var(--muted);margin:-2px 0 8px;">Signed two\u2019s complement (accepts decimal, 0b, or 0x).</div>';
   html += '<div id="boothOutput"></div>';
   container.innerHTML = html;
 
@@ -952,57 +959,57 @@ function boothWidget(container) {
     const isPattern = /^\s*-?0[xXbBoO]/.test(container.querySelector('#boothVal').value);
     const wrapped = !isPattern && signedVal !== val;
 
-    let h = `<div style="margin-bottom:6px;font-size:var(--fs-xs);color:var(--muted);">B = ${signedVal} as ${bits}-bit signed${wrapped ? ` (${val} does not fit in ${bits}-bit signed, so it wraps to this pattern)` : ''}. Binary:</div>`;
-    h += '<div class="booth-bits" style="overflow-x:auto;">';
+    let h = `<div style="margin-bottom:4px;font-size:var(--fs-xs);color:var(--muted);">Binary (${bits}-bit signed B = ${signedVal}${wrapped ? `, wrapped from ${val}` : ''}):</div>`;
+    h += '<div class="widget-scroll" style="margin-bottom:8px;">';
+    h += '<div class="booth-bits">';
     for (let i = bits - 1; i >= 0; i--) {
       h += `<div class="booth-bit">${(clamped >>> i) & 1}</div>`;
     }
     h += '</div>';
-    h += '<div class="booth-bits" style="margin-bottom:8px;">';
+    h += '<div class="booth-bits" style="margin-top:2px;">';
     for (let i = bits - 1; i >= 0; i--) {
       h += `<div class="booth-bit-label">b${i}</div>`;
     }
-    h += '</div>';
+    h += '</div></div>';
 
     // Booth encoding
-    h += '<div style="margin-bottom:6px;font-size:var(--fs-xs);color:var(--muted);">Booth encoding (d[i] = b[i\u22121] \u2212 b[i]):</div>';
-    h += '<div class="booth-bits" style="overflow-x:auto;">';
+    h += '<div style="margin-bottom:4px;font-size:var(--fs-xs);color:var(--muted);">Booth digits (01 \u2192 +1, 10 \u2192 \u22121, 00/11 \u2192 0):</div>';
+    h += '<div class="widget-scroll" style="margin-bottom:8px;">';
+    h += '<div class="booth-bits">';
     for (let i = bits - 1; i >= 0; i--) {
       const d = digits[i];
       const cls = d === 1 ? 'booth-pos' : d === -1 ? 'booth-neg' : 'booth-zero';
-      const label = d === 1 ? '+1' : d === -1 ? '\u22121' : ' 0';
+      const label = d === 1 ? '+1' : d === -1 ? '\u22121' : '0';
       h += `<div class="booth-bit ${cls}" style="font-size:11px;">${label}</div>`;
     }
     h += '</div>';
-    h += '<div class="booth-bits" style="margin-bottom:10px;">';
+    h += '<div class="booth-bits" style="margin-top:2px;">';
     for (let i = bits - 1; i >= 0; i--) {
       h += `<div class="booth-bit-label">d${i}</div>`;
     }
-    h += '</div>';
+    h += '</div></div>';
 
     // Operations
     h += '<div class="booth-result-row">';
     const ops = digits.map((d, i) => {
-      if (d === 1) return `<span class="booth-pos">+A\u00AB${i}</span>`;
-      if (d === -1) return `<span class="booth-neg">\u2212A\u00AB${i}</span>`;
+      if (d === 1) return `<span class="booth-op booth-pos">+A &lt;&lt; ${i}</span>`;
+      if (d === -1) return `<span class="booth-op booth-neg">\u2212A &lt;&lt; ${i}</span>`;
       return null;
     }).filter(Boolean);
-    if (ops.length === 0) h += 'All digits zero: result is 0.';
-    else h += 'Operations: ' + ops.join(' ');
+    if (ops.length === 0) h += 'Operations: none (product is 0).';
+    else h += 'Operations: <span class="booth-ops">' + ops.join('') + '</span>';
     h += '</div>';
 
     // Booth efficiency note
     const nonZero = digits.filter(d => d !== 0).length;
-    // Signed shift-and-add does one operation per 1 bit: an add for b0..b(n-2), a subtract for the sign bit
     const onesInBinary = clamped.toString(2).split('').filter(c => c === '1').length;
-    h += '<div class="booth-result-row" style="color:var(--muted);font-size:var(--fs-2xs);margin-top:4px;">';
-    h += `Signed shift-and-add does one operation per 1 bit (the sign bit is a subtract): ${onesInBinary} op${onesInBinary !== 1 ? 's' : ''}. `;
+    h += '<div class="booth-result-row" style="color:var(--muted);font-size:var(--fs-xs);margin-top:6px;">';
     if (nonZero < onesInBinary) {
-      h += `Booth wins: ${nonZero} op${nonZero !== 1 ? 's' : ''} vs ${onesInBinary}. Ideal when bits have long runs of 1s (e.g. 0b0111110), since Booth collapses each run into just a subtract and an add.`;
+      h += `Booth uses <strong>${nonZero}</strong> op${nonZero !== 1 ? 's' : ''} vs <strong>${onesInBinary}</strong> for shift-and-add (collapses runs of 1s).`;
     } else if (nonZero > onesInBinary) {
-      h += `Booth hurts: ${nonZero} ops vs ${onesInBinary}. Alternating bit patterns (e.g. 0b01010101) break Booth\u2019s advantage: every transition creates an operation instead of collapsing runs.`;
+      h += `Booth uses <strong>${nonZero}</strong> ops vs <strong>${onesInBinary}</strong> for shift-and-add (alternating bits hurt Booth).`;
     } else {
-      h += `Neutral: ${nonZero} ops either way. Booth shines on long runs of 1s; it loses on alternating 0/1 patterns.`;
+      h += `Tie: <strong>${nonZero}</strong> op${nonZero !== 1 ? 's' : ''} for both Booth and shift-and-add.`;
     }
     h += '</div>';
 
@@ -1050,12 +1057,12 @@ function overflowWidget(container) {
 
   function renderBits(val, label) {
     let h = `<div style="font-size:var(--fs-xs);color:var(--muted);margin-bottom:2px;">${label} (signed: ${toSigned(val, bits)}):</div>`;
-    h += '<div class="overflow-bits" style="overflow-x:auto;">';
+    h += '<div class="widget-scroll"><div class="overflow-bits">';
     for (let i = bits - 1; i >= 0; i--) {
       const cls = i === bits - 1 ? ' sign' : '';
       h += `<div class="overflow-bit${cls}">${(val >>> i) & 1}</div>`;
     }
-    h += '</div>';
+    h += '</div></div>';
     return h;
   }
 
@@ -1145,14 +1152,14 @@ function fixedPointWidget(container) {
 
     const unsigned = raw < 0 ? raw + (1 << totalBits) : raw;
 
-    let h = '<div class="fp-bits" style="overflow-x:auto;">';
+    let h = '<div class="widget-scroll"><div class="fp-bits">';
     for (let i = totalBits - 1; i >= 0; i--) {
       const bit = (unsigned >>> i) & 1;
       const cls = i >= fracBits ? 'int-part' : 'frac-part';
       h += `<div class="fp-bit ${cls}">${bit}</div>`;
       if (i === fracBits) h += '<span class="fp-radix">.</span>';
     }
-    h += '</div>';
+    h += '</div></div>';
 
     h += '<div class="fp-info">';
     // The working: scale by 2^f, round, and that integer is the bits above
@@ -1189,7 +1196,7 @@ function barrelShifterWidget(container) {
 
   // Build inputs once
   let html = '<div class="widget-label">Barrel shifter: 8-bit, 3 stages</div>';
-  html += '<div id="barrelOutput" style="overflow-x:auto;"></div>';
+  html += '<div id="barrelOutput" class="widget-scroll"></div>';
   html += '<div class="barrel-note">';
   html += `Shift amount: <input class="overflow-input" id="barrelShift" type="number" min="0" max="${n-1}" value="${shift}" style="width:50px;"> `;
   html += `<span id="barrelBinary">= ${shift.toString(2).padStart(stages, '0')}<sub>2</sub></span>`;
@@ -1289,15 +1296,16 @@ function ieeeWidget(container) {
 
     let h = '';
 
-    // Field labels
-    h += '<div class="ieee-field-labels" style="overflow-x:auto;">';
+    // Field labels + bits share one horizontal scroller so they stay aligned
+    h += '<div class="widget-scroll">';
+    h += '<div class="ieee-field-labels">';
     h += '<div class="ieee-field-label sign">S</div>';
     h += '<div class="ieee-field-label exp">Exponent (8 bits)</div>';
     h += '<div class="ieee-field-label mant">Mantissa (23 bits)</div>';
     h += '</div>';
 
     // Bit display
-    h += '<div class="ieee-bits" style="overflow-x:auto;">';
+    h += '<div class="ieee-bits">';
     h += `<div class="ieee-bit ieee-sign">${sign}</div>`;
     for (let i = 7; i >= 0; i--) {
       h += `<div class="ieee-bit ieee-exp">${(exp >>> i) & 1}</div>`;
@@ -1305,6 +1313,7 @@ function ieeeWidget(container) {
     for (let i = 22; i >= 0; i--) {
       h += `<div class="ieee-bit ieee-mant">${(mant >>> i) & 1}</div>`;
     }
+    h += '</div>';
     h += '</div>';
 
     // Interpretation
@@ -1379,7 +1388,7 @@ function comparatorWidget(container) {
 
     // Render A bits
     h += '<div style="font-size:var(--fs-xs);color:var(--muted);margin-bottom:2px;">A = ' + a + ':</div>';
-    h += '<div class="cmp-bits-row">';
+    h += '<div class="widget-scroll"><div class="cmp-bits-row">';
     for (let i = bits - 1; i >= 0; i--) {
       const bit = (a >>> i) & 1;
       let cls = 'cmp-bit';
@@ -1388,11 +1397,11 @@ function comparatorWidget(container) {
       else if (decidingBit === -1) cls += ' equal';
       h += '<div class="' + cls + '">' + bit + '</div>';
     }
-    h += '</div>';
+    h += '</div></div>';
 
     // Render B bits
     h += '<div style="font-size:var(--fs-xs);color:var(--muted);margin-bottom:2px;margin-top:4px;">B = ' + b + ':</div>';
-    h += '<div class="cmp-bits-row">';
+    h += '<div class="widget-scroll"><div class="cmp-bits-row">';
     for (let i = bits - 1; i >= 0; i--) {
       const bit = (b >>> i) & 1;
       let cls = 'cmp-bit';
@@ -1401,7 +1410,7 @@ function comparatorWidget(container) {
       else if (decidingBit === -1) cls += ' equal';
       h += '<div class="' + cls + '">' + bit + '</div>';
     }
-    h += '</div>';
+    h += '</div></div>';
 
     // Step-by-step explanation
     h += '<div class="cmp-step">';
@@ -1493,7 +1502,8 @@ function fifoWidget(container) {
   function render() {
     let h = '';
 
-    // Pointer labels
+    // Pointer labels + ring + index labels share one horizontal scroller
+    h += '<div class="widget-scroll">';
     h += '<div class="fifo-labels">';
     for (let i = 0; i < SIZE; i++) {
       let lbl = '';
@@ -1519,6 +1529,7 @@ function fifoWidget(container) {
     // Index labels
     h += '<div class="fifo-labels">';
     for (let i = 0; i < SIZE; i++) h += '<div class="fifo-label-cell">[' + i + ']</div>';
+    h += '</div>';
     h += '</div>';
 
     // Status
@@ -1630,11 +1641,11 @@ function writePolicyWidget(container) {
     h += '<button class="btn-t" id="wpReset" style="margin-left:auto">Reset</button>';
     h += '</div>';
 
-    // Cache + Memory side by side
-    h += '<div style="display:grid;grid-template-columns:1fr 1fr;gap:12px;font-size:var(--fs-sm);font-family:var(--font-mono)">';
+    // Cache + Memory side by side (stacks on narrow phones)
+    h += '<div class="wp-tables">';
 
     // Cache
-    h += '<div><div style="font-weight:600;margin-bottom:4px;font-family:inherit;font-size:var(--fs-xs)">Cache <span style="color:var(--muted)">(4 lines, direct-mapped)</span></div>';
+    h += '<div class="wp-table-wrap"><div style="font-weight:600;margin-bottom:4px;font-family:inherit;font-size:var(--fs-xs)">Cache <span style="color:var(--muted)">(4 lines, direct-mapped)</span></div>';
     h += '<table style="width:100%;border-collapse:collapse">';
     h += '<tr style="font-size:var(--fs-2xs);color:var(--muted)"><th style="text-align:left;padding:2px 6px">Set</th><th style="text-align:left;padding:2px 6px">Addr</th><th style="text-align:left;padding:2px 6px">Val</th>';
     if (policy === 'write-back') h += '<th style="text-align:left;padding:2px 6px">Dirty</th>';
@@ -1657,7 +1668,7 @@ function writePolicyWidget(container) {
     h += '</table></div>';
 
     // Memory
-    h += '<div><div style="font-weight:600;margin-bottom:4px;font-family:inherit;font-size:var(--fs-xs)">Main Memory</div>';
+    h += '<div class="wp-table-wrap"><div style="font-weight:600;margin-bottom:4px;font-family:inherit;font-size:var(--fs-xs)">Main Memory</div>';
     h += '<table style="width:100%;border-collapse:collapse">';
     h += '<tr style="font-size:var(--fs-2xs);color:var(--muted)"><th style="text-align:left;padding:2px 6px">Addr</th><th style="text-align:left;padding:2px 6px">Val</th></tr>';
     for (let i = 0; i < MEM_SIZE; i++) {
@@ -1843,7 +1854,7 @@ function kmapWidget(container) {
 
     if (vars === 2) {
       // 2x2 grid: rows = A (0,1), cols = B (0,1)
-      h += '<table style="border-collapse:collapse;margin:0 auto;font-family:var(--font-mono);font-size:var(--fs-md)">';
+      h += '<div class="widget-scroll"><table style="border-collapse:collapse;margin:0 auto;font-family:var(--font-mono);font-size:var(--fs-md)">';
       h += `<tr><td style="padding:4px 10px;font-size:var(--fs-2xs);color:var(--muted)"></td><td style="padding:4px 10px;font-size:var(--fs-2xs);color:var(--muted);text-align:center">${varLabel(1)}=0</td><td style="padding:4px 10px;font-size:var(--fs-2xs);color:var(--muted);text-align:center">${varLabel(1)}=1</td></tr>`;
       for (let a = 0; a < 2; a++) {
         h += `<tr><td style="padding:4px 10px;font-size:var(--fs-2xs);color:var(--muted)">${varLabel(0)}=${a}</td>`;
@@ -1856,12 +1867,12 @@ function kmapWidget(container) {
         }
         h += '</tr>';
       }
-      h += '</table>';
+      h += '</table></div>';
     } else {
       // 3-var: 2 rows (A), 4 cols (BC in Gray code: 00,01,11,10)
       const colOrder = [0, 1, 3, 2];
       const colLabels = ['00', '01', '11', '10'];
-      h += '<table style="border-collapse:collapse;margin:0 auto;font-family:var(--font-mono);font-size:var(--fs-md)">';
+      h += '<div class="widget-scroll"><table style="border-collapse:collapse;margin:0 auto;font-family:var(--font-mono);font-size:var(--fs-md)">';
       h += `<tr><td style="padding:4px 8px;font-size:var(--fs-2xs);color:var(--muted)">${varLabel(0)}\\${varLabel(1)}${varLabel(2)}</td>`;
       colLabels.forEach(l => { h += `<td style="padding:4px 10px;font-size:var(--fs-2xs);color:var(--muted);text-align:center">${l}</td>`; });
       h += '</tr>';
@@ -1876,7 +1887,7 @@ function kmapWidget(container) {
         }
         h += '</tr>';
       }
-      h += '</table>';
+      h += '</table></div>';
     }
 
     h += '<div style="margin-top:10px;font-size:var(--fs-xs);color:var(--muted);text-align:center">Click a cell to cycle it through 0, 1 and X</div>';
@@ -1956,7 +1967,7 @@ function flipFlopWidget(container) {
       const topPad = 4;
       const svgWidth = 32 + history.length * stepW + 8;
 
-      h += `<div style="overflow-x:auto;max-width:100%">`;
+      h += `<div class="widget-scroll widget-diagram">`;
       h += `<svg width="${svgWidth}" height="${H}" style="display:block;font-family:var(--font-mono);font-size:11px">`;
 
       const labels = ['CLK', 'D', 'Q'];
@@ -2067,7 +2078,7 @@ function fsmWidget(container) {
     const S1 = { x: 210, y: cy };
     const S10 = { x: 350, y: cy };
 
-    h += `<div style="overflow-x:auto"><svg width="${svgW}" height="${svgH}" style="display:block;margin-bottom:10px;font-family:inherit">`;
+    h += `<div class="widget-scroll widget-diagram"><svg width="${svgW}" height="${svgH}" style="display:block;font-family:inherit">`;
     h += '<defs><marker id="fsmArrow" markerWidth="8" markerHeight="6" refX="8" refY="3" orient="auto"><path d="M0,0 L8,3 L0,6 Z" fill="var(--muted)"/></marker></defs>';
 
     // ── S0 self-loop (input 0) — loops above-left ──
@@ -2097,7 +2108,7 @@ function fsmWidget(container) {
     // ── Draw states (circles on top of arrows) ──
     [[S0, 'S0'], [S1, 'S1'], [S10, 'S10']].forEach(([p, s]) => {
       const isActive = currentState === s;
-      const fill = isActive ? 'var(--d1-wash)' : 'var(--well)';
+      const fill = isActive ? 'var(--d1-wash)' : 'var(--surface)';
       const stroke = isActive ? 'var(--d1)' : 'var(--muted)';
       const strokeW = isActive ? 2.5 : 1.5;
       h += `<circle cx="${p.x}" cy="${p.y}" r="${R}" fill="${fill}" stroke="${stroke}" stroke-width="${strokeW}"/>`;
@@ -2267,7 +2278,7 @@ function pipelineHazardWidget(container) {
     const svgW = labelW + totalCycles * cellW + 10;
     const svgH = insts.length * (cellH + 4) + 30;
 
-    h += `<div style="overflow-x:auto"><svg width="${svgW}" height="${svgH}" style="display:block;font-family:var(--font-mono);font-size:11px">`;
+    h += `<div class="widget-scroll widget-diagram"><svg width="${svgW}" height="${svgH}" style="display:block;font-family:var(--font-mono);font-size:11px">`;
 
     // Cycle headers
     for (let c = 0; c < totalCycles; c++) {
