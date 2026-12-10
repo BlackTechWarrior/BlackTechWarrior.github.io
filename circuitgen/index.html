@@ -324,7 +324,7 @@ function tokenize(expr) {
       var j2 = i;
       while (j2 < s.length && isAlnum(s[j2])) j2++;
       var word = s.slice(i, j2), lower = word.toLowerCase();
-      if (KEYWORDS[lower]) {
+      if (Object.prototype.hasOwnProperty.call(KEYWORDS, lower)) {
         push(KEYWORDS[lower], word);
       } else if (word.length > 1 && /^[a-zA-Z]+$/.test(word)) {
         // Letters side by side multiply: AB means A·B
@@ -424,7 +424,7 @@ function evaluate(ast, env) {
 function computeTruthTable(ast, varNames) {
   var n = varNames.length, rows = 1 << n, table = [];
   for (var i = 0; i < rows; i++) {
-    var env = {};
+    var env = Object.create(null);
     varNames.forEach(function(v, idx) { env[v] = (i >> (n - 1 - idx)) & 1; });
     table.push({ env: env, result: evaluate(ast, env) });
   }
@@ -676,7 +676,7 @@ function applyOverlay() {
   if (overlay === 'sim') {
     svg.classList.add('cg-sim');
     // Keep the values of inputs that are still in the circuit
-    var env = {};
+    var env = Object.create(null);
     simInputs().forEach(function (n) { env[n.name] = simEnv[n.name] ? 1 : 0; });
     simEnv = env;
     simShown = Circuit.evaluateNodes(currentCircuit, simEnv);
@@ -806,7 +806,7 @@ document.addEventListener('DOMContentLoaded', function() {
   document.getElementById('ttPanel').addEventListener('click', function (e) {
     var row = e.target.closest('tbody tr');
     if (!row || overlay !== 'sim' || !currentCircuit) return;
-    var idx = Array.prototype.indexOf.call(row.parentNode.children, row), n = currentVars.length, env = {};
+    var idx = Array.prototype.indexOf.call(row.parentNode.children, row), n = currentVars.length, env = Object.create(null);
     currentVars.forEach(function (v, i) { env[v] = (idx >> (n - 1 - i)) & 1; });
     applyEnv(env);
   });
