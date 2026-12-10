@@ -263,16 +263,17 @@
     <details class="how-to">
       <summary>How it works</summary>
       <div class="how-to-body">
-        <p>Compare ripple carry (RCA), carry lookahead (CLA), carry select and carry save adders side by side. Animate carry propagation step by step to see why some adders are faster than others, and compare gate count, delay and the area-delay product at different bit widths.</p>
+        <p>Compare ripple carry (RCA), carry lookahead (CLA), carry select and carry save adders side by side. Animate carry propagation one gate delay at a time to see why some adders are faster than others, and compare area, delay and the area-delay product at different bit widths.</p>
         <ul>
           <li>Enter two operands (A and B) in <strong>decimal, binary (<code>0b1010</code>), octal (<code>0o200</code>) or hex</strong> (<code>0xFF</code>). For carry save, a third operand C appears.</li>
           <li>Select <strong>bit width</strong> (4, 8, 16, or 32) and check which <strong>architectures</strong> to compare.</li>
           <li>Click <strong>Compute sum</strong> to calculate the result. The race plays one gate delay per tick; pause it, step back and forward, or drag the timeline. With the player focused, space plays and pauses and the arrow keys step.</li>
+          <li>Timing is <strong>worst case</strong>: a two-input XOR or AND takes 1 gate delay, an AND-OR carry 2 and a mux 2, and every signal lights when its slowest input path allows, whatever the operands. That is the delay a clocked design has to budget for.</li>
           <li>The <strong>race view</strong> shows all selected architectures at once: watch CLA finish while RCA is still rippling. The description below each diagram explains the current step.</li>
           <li><strong>Call the race</strong> before it runs: pick the adder you think finishes first and, if you like, its delay in gate delays. A right call scores a point and an exact delay two more.</li>
-          <li>The result shows the <strong>longest carry chain</strong> in your operands: how many bits one carry travels. Find operands that make it run the full width, the ripple carry worst case.</li>
-          <li>The <strong>summary table</strong> compares area (gate count), delay (gate delays), and area&times;delay product for the current bit width.</li>
-          <li><strong>Carry save</strong> reduces 3 operands to 2 in constant time, then uses a selectable final adder (RCA or CLA).</li>
+          <li>The result shows the <strong>longest carry chain</strong> in your operands: how many bits one carry travels. Find operands that make it run the full width: the path the race is timed for.</li>
+          <li>The <strong>summary table</strong> compares area in FA-equivalents, worst-case delay in gate delays, and the area&times;delay product for the current bit width. Area counts the two-input gates the simulated circuit holds (a k-input gate counts k&minus;1) and divides by 5, the gates in one full adder.</li>
+          <li><strong>Carry save</strong> reduces 3 operands to a sum vector and a carry vector in 2 gate delays. Bit 0 passes straight through, and an (n&minus;1)-bit final adder (RCA or CLA, your choice) adds the rest.</li>
           <li>Toggle <strong>Signed (two's complement)</strong> to interpret operands and results as signed integers. Enter negative values with a minus sign (e.g. <code>-5</code>). Overflow is flagged when the sign of the result is wrong (e.g. positive + positive = negative).</li>
         </ul>
       </div>
@@ -363,8 +364,8 @@
         <thead>
           <tr>
             <th>Architecture</th>
-            <th>Area <span class="formula-hint">(FA equivalents)</span></th>
-            <th>Delay <span class="formula-hint">(gate delays)</span></th>
+            <th>Area <span class="formula-hint">(FA-equivalents)</span></th>
+            <th>Delay <span class="formula-hint">(worst case, gate delays)</span></th>
             <th>Area &times; delay</th>
           </tr>
         </thead>
@@ -420,49 +421,373 @@ function copyLearnPrompt() {
 
 
 
-/* ═══════════════════════ Constants & Formulas ═══════════════════════ */
+/* ═══════════════════════ Timing and area model ═══════════════════════ */
+
+// Unit gate delays, counted the way Hamacher and Weste & Harris count them: a two-input
+// XOR or AND is 1, a two-level AND-OR (a sum of products of any fan-in) is 2, a 2:1 mux
+// is 2. Every signal is shown at its worst-case arrival: the latest of its inputs plus
+// its own gates, whatever the operands. That is the delay a clocked design budgets for.
+// Area counts two-input gates (a k-input gate is k - 1 of them) and reports it in
+// full-adder equivalents. One full adder is 5: P = A xor B, S = P xor C, and the carry
+// G + P.C (two AND, one OR). A 2:1 mux is 3 (two AND, one OR).
+const K = 4;               // CLA group size and carry select block size
+const FA_GATES = 5, MUX_GATES = 3;
+
+// A netlist of signals. Each one: key, value v, arrival time t, its own gate delay d,
+// kind ('in' source, 'int' internal, 'gp' group generate/propagate, 'carry', 'sum',
+// 'csa' carry-save output), the unit that drives it (a full adder cell, lookahead unit
+// or mux, drawn in the diagram) and the two-input gates it costs.
+function newNet() { return { sig: {}, list: [], units: {} }; }
+function put(net, s) {
+  net.sig[s.key] = s;
+  net.list.push(s);
+  if (s.unit) (net.units[s.unit] = net.units[s.unit] || { key: s.unit, kind: s.uk, outs: [] }).outs.push(s);
+  return s;
+}
+const late = (...ss) => Math.max(0, ...ss.map(s => s.t));
+const span = (lo, hi) => Array.from({ length: Math.max(0, hi - lo + 1) }, (_, k) => lo + k);
+function source(net, key, v, kind) { return put(net, { key, v, t: 0, d: 0, kind: kind || 'in', src: true, gates: 0 }); }
+function operand(net, name, x, n) { return span(0, n - 1).map(i => source(net, name + i, bitAt(x, i))); }
+// Gates in one AND-OR whose product terms have these numbers of literals
+const sopGates = lits => lits.reduce((s, l) => s + l - 1, 0) + lits.length - 1;
+
+// Ripple carry over the bits (ascending), one full adder each: P = A xor B at +1,
+// S = P xor C at +1 after the later of P and C, and the carry out as one AND-OR,
+// 2 after the latest of A, B and C. pre names a copy (the carry select's speculative rows).
+function rippleAdder(net, bits, A, B, cin, pre) {
+  let c = cin;
+  for (const i of bits) {
+    const u = pre + 'fa' + i, a = A[i], b = B[i];
+    const p = put(net, { key: pre + 'p' + i, v: a.v ^ b.v, t: late(a, b) + 1, d: 1, kind: 'int', bit: i, unit: u, uk: 'fa', gates: 1 });
+    put(net, { key: pre + 's' + i, v: p.v ^ c.v, t: late(p, c) + 1, d: 1, kind: 'sum', bit: i, unit: u, uk: 'fa', gates: 1 });
+    c = put(net, { key: pre + 'c' + (i + 1), v: (a.v & b.v) | (p.v & c.v), t: late(a, b, c) + 2, d: 2, kind: 'carry', bit: i + 1, unit: u, uk: 'fa', gates: 3 });
+  }
+  return c;
+}
+
+// Hierarchical carry lookahead over the bits (ascending). Every bit forms g = A.B and
+// p = A xor B (1). Lookahead units take 4 children each, level by level, until one unit
+// is left at the top. Going up, a unit below the top forms its group generate
+// G = G3 + P3.G2 + P3.P2.G1 + P3.P2.P1.G0 (one AND-OR, +2) and group propagate
+// P = P3.P2.P1.P0 (one AND, +1). Coming down, each unit turns its carry in into the
+// carry into each child, C(j) = G(j-1) + P(j-1).G(j-2) + ... + P(j-1)...P(0).Cin
+// (one AND-OR, +2), and the top unit also forms the carry out. S = p xor C (+1).
+// With L levels the last sum is ready at 1 + 2L + 2(L - 1) + 1 = 4L.
+function lookaheadAdder(net, bits, A, B, cin) {
+  let nodes = bits.map(i => {
+    const u = 'fa' + i, a = A[i], b = B[i];
+    const G = put(net, { key: 'g' + i, v: a.v & b.v, t: late(a, b) + 1, d: 1, kind: 'int', bit: i, unit: u, uk: 'fa', gates: 1 });
+    const P = put(net, { key: 'p' + i, v: a.v ^ b.v, t: late(a, b) + 1, d: 1, kind: 'int', bit: i, unit: u, uk: 'fa', gates: 1 });
+    return { lo: i, hi: i, G, P, leaf: true };
+  });
+  const tree = [];
+  do {
+    const level = tree.length + 1, up = [];
+    for (let j = 0; j < nodes.length; j += K) {
+      const kids = nodes.slice(j, j + K);
+      up.push({ key: 'clu' + level + '.' + up.length, level, idx: up.length, lo: kids[0].lo, hi: kids[kids.length - 1].hi, kids });
+    }
+    tree.push(up);
+    nodes = up;
+  } while (nodes.length > 1);
+  const top = nodes[0];
+
+  for (const lv of tree) for (const u of lv) {
+    if (u === top) continue;
+    const m = u.kids.length, tag = u.level + '.' + u.idx;
+    if (m === 1) { u.G = u.kids[0].G; u.P = u.kids[0].P; continue; }
+    let g = 0;
+    for (const k of u.kids) g = k.G.v | (k.P.v & g);
+    u.G = put(net, { key: 'G' + tag, v: g, t: late(...u.kids.map(k => k.G), ...u.kids.slice(1).map(k => k.P)) + 2, d: 2,
+      kind: 'gp', level: u.level, unit: u.key, uk: 'clu', gates: sopGates(span(1, m)) });
+    u.P = put(net, { key: 'P' + tag, v: u.kids.every(k => k.P.v) ? 1 : 0, t: late(...u.kids.map(k => k.P)) + 1, d: 1,
+      kind: 'gp', level: u.level, unit: u.key, uk: 'clu', gates: m - 1 });
+  }
+
+  // The carry into child j of unit u (j = number of children gives the carry out)
+  const carryInto = (u, j, cin) => {
+    let v = cin.v;
+    const ins = [cin];
+    for (let k = 0; k < j; k++) { v = u.kids[k].G.v | (u.kids[k].P.v & v); ins.push(u.kids[k].G, u.kids[k].P); }
+    const bit = j < u.kids.length ? u.kids[j].lo : u.hi + 1;
+    return put(net, { key: 'c' + bit, v, t: late(...ins) + 2, d: 2, kind: 'carry', bit, level: u.level,
+      unit: u.key, uk: 'clu', gates: sopGates(span(1, j + 1)) });
+  };
+  let cout = null;
+  const down = (u, cin) => {
+    u.kids.forEach((k, j) => {
+      const c = j === 0 ? cin : carryInto(u, j, cin);
+      if (k.leaf) k.cin = c; else down(k, c);
+    });
+    if (u === top) cout = carryInto(u, u.kids.length, cin);
+  };
+  down(top, cin);
+
+  for (const leaf of flatLeaves(top)) {
+    const i = leaf.lo;
+    put(net, { key: 's' + i, v: leaf.P.v ^ leaf.cin.v, t: late(leaf.P, leaf.cin) + 1, d: 1, kind: 'sum', bit: i, unit: 'fa' + i, uk: 'fa', gates: 1 });
+  }
+  return {
+    cout,
+    tree: tree.map(lv => lv.map(u => ({ key: u.key, level: u.level, idx: u.idx, lo: u.lo, hi: u.hi, kidLos: u.kids.map(k => k.lo), top: u === top }))),
+  };
+}
+function flatLeaves(u) { return u.leaf ? [u] : u.kids.flatMap(flatLeaves); }
+
+/* ═══════════════════════ Simulation ═══════════════════════ */
+
+/* Each simulator returns { steps, result, cout, delay, net, ... }. There is one step per
+   gate delay, 0 to delay; a step holds what is settled or switching at that time:
+   { time, desc, fa: {cell: 'computing'|'resolved'}, clu: {...}, mux: {...},
+     carries: {wire: 'active'|'resolved'}, sums: {key: bit}, vals: {signal: bit} }.
+   A gate is 'computing' (its output wire 'active', the carry in flight) during the
+   d gate delays before its output is ready, and 'resolved' once all its outputs are. */
+
+function finish(net, n, describe, extra) {
+  let result = 0;
+  for (let i = 0; i < n; i++) result |= (net.sig['s' + i].v << i);
+  const delay = Math.max(...net.list.map(s => s.t));
+  return Object.assign({ steps: stepsFrom(net, delay, describe), result: result >>> 0, cout: net.sig['c' + n].v, delay, net }, extra);
+}
+
+function stepsFrom(net, end, describe) {
+  const steps = [];
+  const units = Object.values(net.units);
+  for (let t = 0; t <= end; t++) {
+    const st = { time: t, fa: {}, clu: {}, mux: {}, carries: {}, sums: {}, vals: {} };
+    for (const s of net.list) {
+      if (s.t <= t) st.vals[s.key] = s.v;
+      if (s.kind === 'carry' || s.kind === 'csa') {
+        if (s.t <= t) st.carries[s.key] = 'resolved';
+        else if (t >= s.t - s.d) st.carries[s.key] = 'active';
+      } else if (s.kind === 'sum' && s.t <= t) st.sums[s.key] = s.v;
+    }
+    for (const u of units) {
+      if (u.outs.every(o => o.t <= t)) st[u.kind][u.key] = 'resolved';
+      else if (u.outs.some(o => t >= o.t - o.d && t < o.t)) st[u.kind][u.key] = 'computing';
+    }
+    st.desc = describe(t, net.list.filter(s => !s.src && s.t === t), net);
+    steps.push(st);
+  }
+  return steps;
+}
+
+// Step descriptions: what finishes at this gate delay
+const cap = s => s.charAt(0).toUpperCase() + s.slice(1);
+const byBit = sigs => [...sigs].sort((x, y) => x.bit - y.bit);
+function spans(sigs, letter) {
+  const ss = byBit(sigs), parts = [];
+  for (let i = 0; i < ss.length;) {
+    let j = i;
+    while (j + 1 < ss.length && ss[j + 1].bit === ss[j].bit + 1) j++;
+    parts.push(i === j ? letter + ss[i].bit : `${letter}${ss[i].bit}–${letter}${ss[j].bit}`);
+    i = j + 1;
+  }
+  return parts.join(', ');
+}
+// A few signals with their values, or the bit ranges of many
+const named = (sigs, letter) => sigs.length <= 4 ? byBit(sigs).map(s => `${letter}${s.bit} = ${s.v}`).join(', ') : spans(sigs, letter) + ' ready';
+const phrase = parts => { const s = parts.filter(Boolean).join('; '); return s ? cap(s) : ''; };
+// Nothing finishes at t: name the gates still switching and when they finish
+function busyText(t, net) {
+  const busy = net.list.filter(s => !s.src && !s.key.includes(':') && (s.kind === 'carry' || s.kind === 'sum') && t >= s.t - s.d && t < s.t);
+  if (!busy.length) return 'Waiting for the slowest path';
+  const at = Math.min(...busy.map(s => s.t)), ss = busy.filter(s => s.t === at);
+  const what = [spans(ss.filter(s => s.kind === 'carry'), 'C'), spans(ss.filter(s => s.kind === 'sum'), 'S')].filter(Boolean).join(' and ');
+  return `Gates working on ${what}, ready at ${at}`;
+}
+
+function rippleParts(arr, X, Y, top) {
+  const parts = [];
+  if (arr.some(s => s.kind === 'int')) parts.push(`P = ${X} ⊕ ${Y} ready in every bit`);
+  for (const s of byBit(arr.filter(s => s.kind === 'carry'))) {
+    parts.push(s.bit === top ? `carry out C${s.bit} = ${s.v}` : `C${s.bit} = ${s.v} (G${s.bit - 1} + P${s.bit - 1}·C${s.bit - 1})`);
+  }
+  for (const s of byBit(arr.filter(s => s.kind === 'sum'))) parts.push(`S${s.bit} = ${s.v} (P${s.bit} ⊕ C${s.bit})`);
+  return parts;
+}
+
+function lookaheadParts(arr, X, Y) {
+  const parts = [];
+  if (arr.some(s => s.kind === 'int')) parts.push(`every bit forms g = ${X}·${Y} and p = ${X} ⊕ ${Y}`);
+  const levels = [...new Set(arr.filter(s => s.level).map(s => s.level))].sort((x, y) => x - y);
+  for (const l of levels) {
+    const gp = arr.filter(s => s.kind === 'gp' && s.level === l);
+    const hasG = gp.some(s => s.key[0] === 'G'), hasP = gp.some(s => s.key[0] === 'P');
+    if (hasG || hasP) parts.push(`level-${l} lookahead units form group ${hasG && hasP ? 'generate G and propagate P' : hasG ? 'generate G' : 'propagate P'}`);
+    const cs = arr.filter(s => s.kind === 'carry' && s.level === l);
+    if (cs.length) parts.push(`level-${l} lookahead ${new Set(cs.map(c => c.unit)).size > 1 ? 'units set' : 'unit sets'} ${named(cs, 'C')}`);
+  }
+  const ss = arr.filter(s => s.kind === 'sum');
+  if (ss.length) parts.push(`sums ${named(ss, 'S')} (p ⊕ C)`);
+  return parts;
+}
+
+function simulateRCA(a, b, cin, n) {
+  const net = newNet(), A = operand(net, 'a', a, n), B = operand(net, 'b', b, n);
+  const c0 = source(net, 'c0', cin, 'carry');
+  rippleAdder(net, span(0, n - 1), A, B, c0, '');
+  return finish(net, n, (t, arr) => t === 0
+    ? `A and B reach every full adder, with carry in C0 = ${cin}`
+    : phrase(rippleParts(arr, 'A', 'B', n)) || busyText(t, net));
+}
+
+function simulateCLA(a, b, cin, n) {
+  const net = newNet(), A = operand(net, 'a', a, n), B = operand(net, 'b', b, n);
+  const c0 = source(net, 'c0', cin, 'carry');
+  const { tree } = lookaheadAdder(net, span(0, n - 1), A, B, c0);
+  return finish(net, n, (t, arr) => t === 0
+    ? `A and B reach every bit, with carry in C0 = ${cin}`
+    : phrase(lookaheadParts(arr, 'A', 'B')) || busyText(t, net), { tree });
+}
+
+// Block 0 is one ripple carry adder fed by C0. Every other block has two ripple carry
+// copies, one with carry in 0 and one with carry in 1, that run from time 0; when the
+// block's real carry in arrives, its muxes pick the right copy's sums and carry out.
+function simulateCSel(a, b, cin, n) {
+  const net = newNet(), A = operand(net, 'a', a, n), B = operand(net, 'b', b, n);
+  const c0 = source(net, 'c0', cin, 'carry');
+  rippleAdder(net, span(0, Math.min(K, n) - 1), A, B, c0, '');
+  const zero = source(net, 'tie0', 0), one = source(net, 'tie1', 1);
+  for (let blk = 1; blk * K < n; blk++) {
+    const bits = span(blk * K, Math.min(blk * K + K, n) - 1), end = bits[bits.length - 1] + 1;
+    const co0 = rippleAdder(net, bits, A, B, zero, 'r0:');
+    const co1 = rippleAdder(net, bits, A, B, one, 'r1:');
+    const sel = net.sig['c' + blk * K], u = 'mux' + blk;
+    for (const i of bits) {
+      const s0 = net.sig['r0:s' + i], s1 = net.sig['r1:s' + i];
+      put(net, { key: 's' + i, v: sel.v ? s1.v : s0.v, t: late(sel, s0, s1) + 2, d: 2, kind: 'sum', bit: i, unit: u, uk: 'mux', gates: MUX_GATES });
+    }
+    put(net, { key: 'c' + end, v: sel.v ? co1.v : co0.v, t: late(sel, co0, co1) + 2, d: 2, kind: 'carry', bit: end, unit: u, uk: 'mux', gates: MUX_GATES });
+  }
+  return finish(net, n, (t, arr) => {
+    if (t === 0) return n > K
+      ? `A and B reach every adder: block 0 gets C0 = ${cin}, the speculative copies of the other blocks have carry in 0 and 1 tied on`
+      : `A and B reach every full adder, with carry in C0 = ${cin}`;
+    const parts = [];
+    if (arr.some(s => s.kind === 'int')) parts.push(n > K ? 'P = A ⊕ B ready in every bit of every adder' : 'P = A ⊕ B ready in every bit');
+    const b0 = arr.filter(s => !s.key.includes(':') && s.uk === 'fa' && s.kind !== 'int');
+    if (b0.length) {
+      const top = Math.min(K, n);
+      const text = [...byBit(b0.filter(s => s.kind === 'carry')).map(s => `C${s.bit} = ${s.v}${s.bit === top ? (n > K ? ', block 0 carry out' : ', carry out') : ''}`),
+        ...byBit(b0.filter(s => s.kind === 'sum')).map(s => `S${s.bit} = ${s.v}`)].join(', ');
+      parts.push(n > K ? 'block 0: ' + text : text);
+    }
+    const spec = arr.filter(s => s.key.includes(':') && s.kind !== 'int');
+    const sumAt = [...new Set(spec.filter(s => s.kind === 'sum').map(s => s.bit % K))];
+    const carAt = [...new Set(spec.filter(s => s.kind === 'carry' && s.bit % K).map(s => s.bit % K))];
+    if (sumAt.length) parts.push(`speculative copies settle sum bit ${sumAt.join(', ')} of each block`);
+    if (carAt.length) parts.push(`speculative carries reach bit ${carAt.join(', ')} of each block`);
+    if (spec.some(s => s.kind === 'carry' && s.bit % K === 0)) parts.push('both speculative carry outs of every block are ready');
+    for (const m of [...new Set(arr.filter(s => s.uk === 'mux').map(s => s.unit))]) {
+      const blk = +m.slice(3), outs = arr.filter(s => s.unit === m), sel = net.sig['c' + blk * K];
+      const co = outs.filter(s => s.kind === 'carry').map(s => `C${s.bit} = ${s.v}`);
+      parts.push(`MUX${blk} picks the carry-in ${sel.v} copy: ${[named(outs.filter(s => s.kind === 'sum'), 'S'), ...co].join(', ')}`);
+    }
+    return phrase(parts) || busyText(t, net);
+  });
+}
+
+// Carry save: n full adders with no chain between them reduce A + B + C to a sum vector
+// S' and a carry vector C' (shifted one place left) in 2 gate delays. Bit 0 of C' is 0,
+// so S0 = S'0 passes straight through and an (n - 1)-bit carry propagate adder adds
+// S' and C' over bits 1..n-1. Its carry out and the carry-save carry out of bit n - 1
+// both weigh 2^n.
+function simulateCSvA(a, b, c, n, finalType) {
+  const net = newNet(), A = operand(net, 'a', a, n), B = operand(net, 'b', b, n), C = operand(net, 'k', c, n);
+  const S1 = [], C1 = [];
+  for (let i = 0; i < n; i++) {
+    const u = 'csa' + i;
+    const x = put(net, { key: 'x' + i, v: A[i].v ^ B[i].v, t: late(A[i], B[i]) + 1, d: 1, kind: 'int', bit: i, unit: u, uk: 'fa', gates: 1 });
+    S1[i] = put(net, { key: 'ps' + i, v: x.v ^ C[i].v, t: late(x, C[i]) + 1, d: 1, kind: 'csa', bit: i, unit: u, uk: 'fa', gates: 1 });
+    C1[i + 1] = put(net, { key: 'pc' + (i + 1), v: (A[i].v & B[i].v) | (x.v & C[i].v), t: late(A[i], B[i], C[i]) + 2, d: 2, kind: 'csa', bit: i + 1, unit: u, uk: 'fa', gates: 3 });
+  }
+  put(net, { key: 's0', v: S1[0].v, t: S1[0].t, d: 0, kind: 'sum', bit: 0, gates: 0 });
+  const cin = source(net, 'c1', 0, 'carry');
+  const bits = span(1, n - 1);
+  const extra = { final: finalType };
+  if (finalType === 'cla') extra.tree = lookaheadAdder(net, bits, S1, C1, cin).tree;
+  else rippleAdder(net, bits, S1, C1, cin, '');
+  let sumVec = 0, carryVec = 0;
+  for (let i = 0; i < n; i++) sumVec |= S1[i].v << i;
+  for (let i = 1; i < n; i++) carryVec |= C1[i].v << i;
+  extra.csaCout = C1[n].v;
+  const sim = finish(net, n, (t, arr) => {
+    if (t === 0) return 'A, B and C reach every carry-save cell';
+    const isCsa = s => s.unit && s.unit.startsWith('csa');
+    const parts = [];
+    if (arr.some(s => isCsa(s) && s.kind === 'int')) parts.push('A ⊕ B ready in every carry-save cell');
+    if (arr.some(s => s.kind === 'csa')) parts.push(`carry-save cells done: sum vector S′ = ${toHex(sumVec >>> 0, n)}, carry vector C′ = ${toHex(carryVec >>> 0, n)}`);
+    if (arr.some(s => s.key === 's0')) parts.push(`S0 = ${S1[0].v} passes straight through`);
+    const rest = arr.filter(s => !isCsa(s) && s.key !== 's0');
+    if (rest.length) {
+      const fp = finalType === 'cla' ? lookaheadParts(rest, 'S′', 'C′') : rippleParts(rest, 'S′', 'C′', n);
+      parts.push(`final ${n - 1}-bit ${ADDERS[finalType].short}: ` + fp.join('; '));
+    }
+    return phrase(parts) || busyText(t, net);
+  }, extra);
+  sim.cout = C1[n].v + net.sig['c' + n].v;
+  return sim;
+}
+
+function runAdder(key, a, b, c, n, finalType) {
+  if (key === 'rca') return simulateRCA(a, b, 0, n);
+  if (key === 'cla') return simulateCLA(a, b, 0, n);
+  if (key === 'csel') return simulateCSel(a, b, 0, n);
+  return simulateCSvA(a, b, c, n, finalType);
+}
+
+/* ═══════════════════════ Area and delay ═══════════════════════ */
+
+// Both come from the netlist the simulator builds: delay is the latest arrival, area the
+// gates it holds in full-adder equivalents. They do not depend on the operands.
+const costs = {};
+function costOf(key, n, finalType) {
+  const id = key + ':' + n + ':' + (finalType || '');
+  if (!costs[id]) {
+    const sim = runAdder(key, 0, 0, 0, n, finalType);
+    const gates = sim.net.list.reduce((s, x) => s + (x.gates || 0), 0);
+    costs[id] = { gates, area: gates / FA_GATES, delay: sim.delay };
+  }
+  return costs[id];
+}
+const fmtNum = x => { const r = Math.round(x * 10) / 10; return Number.isInteger(r) ? String(r) : r.toFixed(1); };
 
 const ADDERS = {
   rca: {
     name: 'Ripple carry',
     short: 'RCA',
-    area: n => n,
-    delay: n => 2 * n,
-    areaFormula: 'n',
+    area: n => costOf('rca', n).area,
+    delay: n => costOf('rca', n).delay,
+    areaFormula: () => 'n full adders',
     delayFormula: '2n',
   },
   cla: {
     name: 'Carry lookahead',
     short: 'CLA',
-    area: n => Math.ceil(2.25 * n),
-    delay: n => {
-      if (n <= 4) return 4;
-      // 4-bit lookahead groups, L levels: P/G 1, up the tree 2 per level, carries back down
-      // 2 per level, sum XOR 1. That is 4 gate delays per level.
-      return 4 * Math.ceil(Math.log(n) / Math.log(4));
-    },
-    areaFormula: '~2.25n',
+    area: n => costOf('cla', n).area,
+    delay: n => costOf('cla', n).delay,
+    areaFormula: n => `${costOf('cla', n).gates} gates ÷ 5`,
     delayFormula: '4⌈log₄n⌉',
   },
   csel: {
     name: 'Carry select',
     short: 'CSel',
-    area: n => Math.ceil(2.5 * n),
-    delay: n => {
-      const k = 4;
-      const blocks = Math.ceil(n / k);
-      return 2 * k + 2 * (blocks - 1);
+    area: n => costOf('csel', n).area,
+    delay: n => costOf('csel', n).delay,
+    areaFormula: n => {
+      const rest = Math.max(0, n - K), blocks = Math.ceil(n / K);
+      return rest ? `${Math.min(K, n) + 2 * rest} full adders + ${rest + blocks - 1} muxes` : 'n full adders';
     },
-    areaFormula: '~2.5n',
     delayFormula: '2k+2(⌈n/k⌉−1)',
   },
   csva: {
     name: 'Carry save',
     short: 'CSvA',
-    area: (n, finalType) => n + ADDERS[finalType].area(n),
-    delay: (n, finalType) => 2 + ADDERS[finalType].delay(n),
-    areaFormula: 'n + final',
-    delayFormula: '2 + final',
+    area: (n, finalType) => costOf('csva', n, finalType).area,
+    delay: (n, finalType) => costOf('csva', n, finalType).delay,
+    areaFormula: (n, finalType) => `n cells + ${ADDERS[finalType].short}(n−1)`,
+    delayFormula: finalType => `2 + ${ADDERS[finalType].short}(n−1)`,
   },
 };
 
@@ -562,510 +887,180 @@ function formatValue(val, n, signed) {
   return val.toString();
 }
 
-/* ═══════════════════════ Simulation ═══════════════════════ */
-
-/* Each simulator returns { steps: [...], result: Number }
-   A step = { time: Number, desc: String, fa: {bitIndex: 'computing'|'resolved'}, carries: {bitIndex: 'active'|'resolved'}, sums: {bitIndex: true}, extra: {} }
-   time = gate-delay timestamp (0-based) */
-
-function simulateRCA(a, b, cin, n) {
-  const steps = [];
-  const carries = new Array(n + 1);
-  const sums = new Array(n);
-  carries[0] = cin;
-
-  // Step 0: all P/G computed (implicit in FA — show all blocks computing)
-  steps.push({
-    time: 0,
-    desc: 'All full adders receive inputs A, B',
-    fa: Object.fromEntries(Array.from({length: n}, (_, i) => [i, 'computing'])),
-    carries: {},
-    sums: {},
-  });
-
-  // Steps 1..n: carry ripples through each bit
-  const faState = {};
-  const carryState = {};
-  const sumState = {};
-  for (let i = 0; i < n; i++) {
-    const ai = bitAt(a, i);
-    const bi = bitAt(b, i);
-    carries[i + 1] = (ai & bi) | ((ai ^ bi) & carries[i]);
-    sums[i] = ai ^ bi ^ carries[i];
-    faState[i] = 'resolved';
-    carryState[i] = 'resolved';
-    sumState[i] = true;
-
-    steps.push({
-      time: 2 * (i + 1),
-      desc: i === 0
-        ? `Bit ${i}: C₁ = G₀ + P₀·C₀ = ${carries[i + 1]}, S₀ = ${sums[i]}`
-        : `Bit ${i}: carry ripples to C${i + 1} = ${carries[i + 1]}, S${i} = ${sums[i]}`,
-      fa: {...faState},
-      carries: {...carryState},
-      sums: {...sumState},
-    });
-  }
-
-  let result = 0;
-  for (let i = 0; i < n; i++) result |= (sums[i] << i);
-  result = result >>> 0;
-  return { steps, result, cout: carries[n] };
-}
-
-function simulateCLA(a, b, cin, n) {
-  const steps = [];
-  const groupSize = 4;
-  const numGroups = Math.ceil(n / groupSize);
-
-  // Step 0: compute P, G for all bits in parallel
-  const P = [], G = [];
-  for (let i = 0; i < n; i++) {
-    P[i] = bitAt(a, i) ^ bitAt(b, i);
-    G[i] = bitAt(a, i) & bitAt(b, i);
-  }
-
-  const allFA = Object.fromEntries(Array.from({length: n}, (_, i) => [i, 'computing']));
-  steps.push({
-    time: 0,
-    desc: 'All bits compute P (propagate) and G (generate) in parallel',
-    fa: {...allFA},
-    carries: {},
-    sums: {},
-    clu: {},
-  });
-
-  // Compute carries using CLA logic
-  const carries = new Array(n + 1);
-  carries[0] = cin;
-
-  // For single-level CLA (n <= 4), all carries resolve at once
-  // For multi-level, group carries resolve level by level
-  const levels = Math.max(1, Math.ceil(Math.log(n) / Math.log(4)));
-
-  // Step 1: CLU computes group carries
-  // For simplicity, compute all carries (actual CLA does this with lookahead logic)
-  for (let g = 0; g < numGroups; g++) {
-    const start = g * groupSize;
-    let c = (g === 0) ? cin : 0;
-    // Group P and G
-    let groupP = 1, groupG = 0;
-    for (let j = 0; j < groupSize && start + j < n; j++) {
-      const idx = start + j;
-      if (g === 0) {
-        carries[idx + 1] = G[idx] | (P[idx] & carries[idx]);
-      }
-      // Build group P, G
-      groupG = G[idx] | (P[idx] & groupG);
-      groupP = P[idx] & groupP;
-    }
-    if (g > 0) {
-      // Group carry will be resolved in next step
-    }
-  }
-
-  // Actually compute all carries properly
-  carries[0] = cin;
-  for (let i = 0; i < n; i++) {
-    carries[i + 1] = G[i] | (P[i] & carries[i]);
-  }
-
-  // CLU step: show CLU blocks computing
-  const cluState = {};
-  for (let g = 0; g < numGroups; g++) cluState[g] = 'computing';
-  steps.push({
-    time: 1,
-    desc: levels > 1
-      ? `Each of the ${numGroups} 4-bit lookahead units computes its group generate and propagate`
-      : `The lookahead unit computes every carry from G, P and C0`,
-    fa: Object.fromEntries(Array.from({length: n}, (_, i) => [i, 'resolved'])),
-    carries: {},
-    sums: {},
-    clu: {...cluState},
-  });
-
-  // Hierarchical: group P and G go up one level every 2 gate delays, then carries come
-  // back down one level every 2, so bit carries are ready at 4L - 1 and sums at 4L
-  if (levels > 1) {
-    const allResolved = Object.fromEntries(Array.from({length: n}, (_, i) => [i, 'resolved']));
-    const cluBusy = Object.fromEntries(Array.from({length: numGroups}, (_, g) => [g, 'computing']));
-    for (let l = 1; l < levels; l++) {
-      steps.push({
-        time: 1 + 2 * l,
-        desc: l < levels - 1
-          ? `Level-${l + 1} lookahead units combine group generate and propagate`
-          : `Top-level lookahead unit computes the carry into every block`,
-        fa: allResolved, carries: {}, sums: {}, clu: {...cluBusy},
-      });
-    }
-    for (let k = 1; k < levels; k++) {
-      steps.push({
-        time: 2 * levels - 1 + 2 * k,
-        desc: k < levels - 1
-          ? `Level-${levels - k} lookahead units pass carries down to their groups`
-          : `Each 4-bit lookahead unit computes its bit carries from its block carry-in`,
-        fa: allResolved, carries: {}, sums: {}, clu: {...cluBusy},
-      });
-    }
-  }
-
-  // Final step: all carries resolved, compute sums
-  const allCarries = {};
-  const allSums = {};
-  const sums = [];
-  for (let i = 0; i < n; i++) {
-    allCarries[i] = 'resolved';
-    sums[i] = P[i] ^ carries[i];
-    allSums[i] = true;
-  }
-  const finalTime = ADDERS.cla.delay(n);
-  steps.push({
-    time: finalTime,
-    desc: 'All carries known, sums computed in parallel',
-    fa: Object.fromEntries(Array.from({length: n}, (_, i) => [i, 'resolved'])),
-    carries: allCarries,
-    sums: allSums,
-    clu: Object.fromEntries(Array.from({length: numGroups}, (_, g) => [g, 'resolved'])),
-  });
-
-  let result = 0;
-  for (let i = 0; i < n; i++) result |= (sums[i] << i);
-  result = result >>> 0;
-  return { steps, result, cout: carries[n] };
-}
-
-function simulateCSel(a, b, cin, n) {
-  const steps = [];
-  const blockSize = 4;
-  const numBlocks = Math.ceil(n / blockSize);
-
-  // Compute actual result for both carry assumptions per block
-  const sums0 = [], sums1 = [], cout0 = [], cout1 = [];
-  for (let blk = 0; blk < numBlocks; blk++) {
-    const start = blk * blockSize;
-    const end = Math.min(start + blockSize, n);
-    sums0[blk] = [];
-    sums1[blk] = [];
-    let c0 = 0, c1 = 1;
-    for (let i = start; i < end; i++) {
-      const ai = bitAt(a, i), bi = bitAt(b, i);
-      sums0[blk].push(ai ^ bi ^ c0);
-      sums1[blk].push(ai ^ bi ^ c1);
-      c0 = (ai & bi) | ((ai ^ bi) & c0);
-      c1 = (ai & bi) | ((ai ^ bi) & c1);
-    }
-    cout0[blk] = c0;
-    cout1[blk] = c1;
-  }
-
-  // Step 0: all blocks start computing both assumptions in parallel
-  const allFA = {};
-  for (let i = 0; i < n; i++) allFA[i] = 'computing';
-  steps.push({
-    time: 0,
-    desc: 'All blocks compute sums for carry-in = 0 and carry-in = 1 in parallel',
-    fa: {...allFA},
-    carries: {},
-    sums: {},
-    mux: {},
-  });
-
-  // Steps 1..blockSize: blocks are rippling internally (both assumptions)
-  for (let t = 1; t <= blockSize; t++) {
-    const faState = {};
-    for (let blk = 0; blk < numBlocks; blk++) {
-      for (let j = 0; j < blockSize && blk * blockSize + j < n; j++) {
-        const idx = blk * blockSize + j;
-        faState[idx] = (j < t) ? 'resolved' : 'computing';
-      }
-    }
-    steps.push({
-      time: 2 * t,
-      desc: t < blockSize
-        ? `Internal ripple: bit ${t - 1} resolved in each block (both assumptions)`
-        : 'All blocks finished internal computation, waiting for actual carries',
-      fa: faState,
-      carries: {},
-      sums: {},
-      mux: {},
-    });
-  }
-
-  // Steps blockSize+1..blockSize+numBlocks-1: mux chain selects correct result per block
-  const carries = [cin];
-  const finalSums = new Array(n);
-  const muxState = {};
-  const sumState = {};
-  const carryState = {};
-
-  // First block always uses cin directly
-  const firstSums = cin === 0 ? sums0[0] : sums1[0];
-  carries[1] = cin === 0 ? cout0[0] : cout1[0];
-  for (let j = 0; j < firstSums.length; j++) {
-    finalSums[j] = firstSums[j];
-    sumState[j] = true;
-    carryState[j] = 'resolved';
-  }
-  muxState[0] = 'resolved';
-
-  steps.push({
-    time: 2 * blockSize,
-    desc: `Block 0 selects result for carry-in = ${cin}, cout = ${carries[1]}`,
-    fa: Object.fromEntries(Array.from({length: n}, (_, i) => [i, 'resolved'])),
-    carries: {...carryState},
-    sums: {...sumState},
-    mux: {...muxState},
-  });
-
-  for (let blk = 1; blk < numBlocks; blk++) {
-    const start = blk * blockSize;
-    const c = carries[blk];
-    const chosen = c === 0 ? sums0[blk] : sums1[blk];
-    carries[blk + 1] = c === 0 ? cout0[blk] : cout1[blk];
-    for (let j = 0; j < chosen.length; j++) {
-      finalSums[start + j] = chosen[j];
-      sumState[start + j] = true;
-      carryState[start + j] = 'resolved';
-    }
-    muxState[blk] = 'resolved';
-
-    steps.push({
-      time: 2 * blockSize + 2 * blk,
-      desc: `Block ${blk} mux selects for carry-in = ${c}, cout = ${carries[blk + 1]}`,
-      fa: Object.fromEntries(Array.from({length: n}, (_, i) => [i, 'resolved'])),
-      carries: {...carryState},
-      sums: {...sumState},
-      mux: {...muxState},
-    });
-  }
-
-  let result = 0;
-  for (let i = 0; i < n; i++) result |= (finalSums[i] << i);
-  result = result >>> 0;
-  return { steps, result, cout: carries[numBlocks] };
-}
-
-function simulateCSvA(a, b, c, n, finalType) {
-  const steps = [];
-
-  // Step 0: CSA stage — all n FAs compute in parallel
-  // sum[i] = a[i] ^ b[i] ^ c[i], carry[i+1] = majority(a[i], b[i], c[i])
-  const csaSum = new Array(n);
-  const csaCarry = new Array(n + 1);
-  csaCarry[0] = 0;
-
-  for (let i = 0; i < n; i++) {
-    const ai = bitAt(a, i), bi = bitAt(b, i), ci = bitAt(c, i);
-    csaSum[i] = ai ^ bi ^ ci;
-    csaCarry[i + 1] = (ai & bi) | (bi & ci) | (ai & ci);
-  }
-
-  // Build the two vectors as numbers
-  let sumVec = 0, carryVec = 0;
-  for (let i = 0; i < n; i++) {
-    sumVec |= (csaSum[i] << i);
-    // carry is shifted left by 1; the top carry is beyond bit n-1 (and JS would wrap << 32 to << 0)
-    if (i + 1 < n) carryVec |= (csaCarry[i + 1] << (i + 1));
-  }
-  sumVec = sumVec >>> 0;
-  carryVec = clamp(carryVec, n);
-
-  const allFA = Object.fromEntries(Array.from({length: n}, (_, i) => [i, 'computing']));
-  steps.push({
-    time: 0,
-    desc: 'CSA: all bits compute sum and carry of 3 operands in parallel',
-    fa: {...allFA},
-    carries: {},
-    sums: {},
-    phase: 'csa',
-  });
-
-  steps.push({
-    time: 2,
-    desc: `CSA complete: sum = ${toHex(sumVec, n)}, carry = ${toHex(carryVec, n)}. Now the final ${ADDERS[finalType].short} adder`,
-    fa: Object.fromEntries(Array.from({length: n}, (_, i) => [i, 'resolved'])),
-    carries: {},
-    sums: {},
-    phase: 'csa-done',
-  });
-
-  // Run the final adder on sumVec + carryVec
-  const finalSim = (finalType === 'cla')
-    ? simulateCLA(sumVec, carryVec, 0, n)
-    : simulateRCA(sumVec, carryVec, 0, n);
-
-  // Offset final adder steps by the CSA stage (2 gate delays); its inputs-ready step is the CSA result
-  for (const step of finalSim.steps) {
-    if (step.time === 0) continue;
-    steps.push({
-      ...step,
-      time: step.time + 2,
-      desc: `[${ADDERS[finalType].short}] ${step.desc}`,
-      phase: 'final',
-    });
-  }
-
-  // A three-operand sum can carry out of the carry vector's top bit or the final adder
-  return { steps, result: finalSim.result, cout: csaCarry[n] + finalSim.cout };
-}
-
 /* ═══════════════════════ SVG Rendering ═══════════════════════ */
 
-const FA_W = 44, FA_H = 48, FA_GAP = 6, CARRY_H = 14;
-const CLU_H = 24, MUX_H = 16;
+const FA_W = 44, FA_H = 48, FA_GAP = 6, PITCH = FA_W + FA_GAP;
+const CLU_H = 24, ROW_GAP = 12, MUX_H = 16;
 
 // Up to 16 bits draw as one row. 32 bits wrap into two rows of 16 (bits 31..16 above,
-// 15..0 below), joined by the carry C16 that leaves the lower row's left end and enters
-// the upper row's right end, the way the chain would be drawn on paper.
+// 15..0 below); a carry that crosses between them is named at both ends (C16), the way
+// the chain would be drawn on paper.
 function renderAdderSVG(archKey, n, sim) {
-  const draw = (hi, lo) => archKey === 'csva' ? renderCSvASVG(n, hi, lo)
-    : archKey === 'csel' ? renderCSelSVG(n, hi, lo)
-    : archKey === 'cla' ? renderCLASVG(n, hi, lo)
+  const draw = (hi, lo) => archKey === 'csva' ? renderCSvASVG(n, hi, lo, sim)
+    : archKey === 'csel' && n > K ? renderCSelSVG(n, hi, lo)
+    : archKey === 'cla' ? renderCLASVG(n, hi, lo, sim)
     : renderRCASVG(n, hi, lo);
   if (n <= 16) return draw(n - 1, 0);
   const half = n / 2;
   return `<div class="adder-rows">${draw(n - 1, half)}${draw(half - 1, 0)}</div>`;
 }
 
-const bitX = (hi, i) => (hi - i) * (FA_W + FA_GAP) + 10;
+const bitX = (hi, i) => (hi - i) * PITCH + 10;
 function svgOpen(hi, lo, h) {
   // Room on both ends for the carry names (C32 on the left, C0 or C16 on the right)
-  const totalW = (hi - lo + 1) * (FA_W + FA_GAP) + 68;
+  const totalW = (hi - lo + 1) * PITCH + 72;
   return `<svg class="adder-svg" viewBox="-36 0 ${totalW} ${h}" preserveAspectRatio="xMidYMid meet" style="width:100%;min-width:${totalW}px;max-width:${Math.round(totalW * 1.25)}px;margin:0 auto">`;
 }
-// Carry ends of a row. Where the chain continues in the other row, a stub and its
-// carry name (C16) mark the hand-off. The outer ends name the carry out C{n} and the
-// carry in C0 only where the drawing always did (opts.cout, opts.cin).
-function carryEnds(n, hi, lo, y, opts) {
-  let svg = '';
-  const xl = bitX(hi, hi), xr = bitX(hi, lo) + FA_W;
-  if (hi < n - 1) {
-    svg += `<line class="carry-line" data-carry="${hi}" x1="${xl - 12}" y1="${y}" x2="${xl}" y2="${y}"/>`;
-    svg += `<text class="fa-bit-label" x="${xl - 18}" y="${y + 3}" text-anchor="end" font-size="9">C${hi + 1}</text>`;
-  } else if (opts.cout) {
-    svg += `<text class="fa-bit-label" x="${xl - 10}" y="${y + 3}" text-anchor="end" font-size="9">C${n}</text>`;
-  }
-  if (lo > 0) {
-    svg += `<line class="carry-line" data-carry="${lo - 1}" x1="${xr}" y1="${y}" x2="${xr + 12}" y2="${y}"/>`;
-    svg += `<text class="fa-bit-label" x="${xr + 18}" y="${y + 3}" text-anchor="start" font-size="9">C${lo}</text>`;
-  } else if (opts.cin) {
-    svg += `<text class="fa-bit-label" x="${xr + 8}" y="${y + 3}" text-anchor="start" font-size="9">C₀</text>`;
-  }
-  return svg;
-}
+const cellSVG = (key, x, y, text) =>
+  `<rect class="fa-body" data-fa="${key}" x="${x}" y="${y}" width="${FA_W}" height="${FA_H}" rx="4"/>` +
+  `<text class="fa-text" x="${x + FA_W / 2}" y="${y + FA_H / 2}">${text}</text>`;
+const wireSVG = (key, x1, y1, x2, y2) => `<line class="carry-line" data-carry="${key}" x1="${x1}" y1="${y1}" x2="${x2}" y2="${y2}"/>`;
+const noteSVG = (x, y, text, anchor) => `<text class="fa-bit-label" x="${x}" y="${y}" style="text-anchor:${anchor || 'middle'}">${text}</text>`;
+const inputSVG = (x, y, lines) => lines.map((l, k) => `<text class="input-bit" x="${x}" y="${y - (lines.length - 1 - k) * 10}">${l}</text>`).join('');
+const sumSVG = (key, i, x, y) => `<text class="sum-bit" data-sum="${key}" x="${x}" y="${y}">?</text>` + noteSVG(x, y + 10, 'S' + i);
 
-function faRow(hi, lo, y, label, faText, sumLabels) {
-  let svg = '';
-  for (let i = hi; i >= lo; i--) {
-    const xi = bitX(hi, i);
-    // Three operands do not fit across one cell, so the carry-save label takes two lines
-    svg += faText === 'CSA'
-      ? `<text class="input-bit" x="${xi + FA_W / 2}" y="${y - label - 10}">A${i} B${i}</text><text class="input-bit" x="${xi + FA_W / 2}" y="${y - label}">C${i}</text>`
-      : `<text class="input-bit" x="${xi + FA_W / 2}" y="${y - label}">A${i} B${i}</text>`;
-    svg += `<rect class="fa-body" data-fa="${i}" x="${xi}" y="${y}" width="${FA_W}" height="${FA_H}" rx="4"/>`;
-    svg += `<text class="fa-text" x="${xi + FA_W / 2}" y="${y + FA_H / 2}">${faText}${i}</text>`;
-    if (faText !== 'CSA' && i > lo) {
-      svg += `<line class="carry-line" data-carry="${i - 1}" x1="${xi + FA_W}" y1="${y + FA_H / 2}" x2="${xi + FA_W + FA_GAP}" y2="${y + FA_H / 2}"/>`;
-    }
-    svg += `<text class="sum-bit" data-sum="${i}" x="${xi + FA_W / 2}" y="${y + FA_H + (faText === 'CSA' ? 14 : 16)}">?</text>`;
-    if (sumLabels) svg += `<text class="fa-bit-label" x="${xi + FA_W / 2}" y="${y + FA_H + 26}">S${i}</text>`;
+// A row of full adders over bits top..from, placed in a drawing whose left end is bit hi.
+// Carries run right to left between cells; cut breaks the chain at block edges.
+function rippleRow(hi, lo, y, o) {
+  const top = o.top === undefined ? hi : o.top, from = Math.max(lo, o.first), pre = o.pre || '', ym = y + FA_H / 2;
+  let s = '';
+  for (let i = top; i >= from; i--) {
+    const x = bitX(hi, i);
+    if (o.inputs) s += inputSVG(x + FA_W / 2, y - 8, o.inputs(i));
+    s += cellSVG(pre + 'fa' + i, x, y, 'FA' + i);
+    if (i > from && !(o.cut && i % o.cut === 0)) s += wireSVG(pre + 'c' + i, x + FA_W, ym, x + PITCH, ym);
+    if (o.sums !== false) s += sumSVG('s' + i, i, x + FA_W / 2, o.sumY || y + FA_H + 16);
   }
-  return svg;
-}
-
-// Blocks of 4 bits (CLUs, muxes) that fall inside bits hi..lo
-function blocksIn(hi, lo, size, fn) {
-  let svg = '';
-  for (let start = lo - (lo % size); start <= hi; start += size) {
-    const end = Math.min(start + size, hi + 1);
-    const gLen = end - start;
-    const xStart = bitX(hi, start + gLen - 1);
-    svg += fn(start / size, xStart, gLen * (FA_W + FA_GAP) - FA_GAP);
-  }
-  return svg;
+  const xl = bitX(hi, top), xr = bitX(hi, from) + FA_W;
+  if (o.left !== false) s += wireSVG(pre + 'c' + (top + 1), xl - 10, ym, xl, ym) + noteSVG(xl - 13, ym + 3, 'C' + (top + 1), 'end');
+  if (o.right !== false) s += wireSVG(pre + 'c' + from, xr, ym, xr + 10, ym) + noteSVG(xr + 13, ym + 3, 'C' + from, 'start');
+  return s;
 }
 
 function renderRCASVG(n, hi, lo) {
-  const y = 30;
-  return svgOpen(hi, lo, 110) + faRow(hi, lo, y, 8, 'FA', true) + carryEnds(n, hi, lo, y + FA_H / 2, { cout: true, cin: true }) + '</svg>';
+  return svgOpen(hi, lo, 112) + rippleRow(hi, lo, 30, { first: 0, inputs: i => [`A${i} B${i}`] }) + '</svg>';
 }
 
-function renderCLASVG(n, hi, lo) {
-  let svg = svgOpen(hi, lo, 140);
-  svg += blocksIn(hi, lo, 4, (g, x, w) =>
-    `<rect class="clu-body" data-clu="${g}" x="${x}" y="4" width="${w}" height="${CLU_H}"/>` +
-    `<text class="clu-text" x="${x + w / 2}" y="${4 + CLU_H / 2}">CLU${g}</text>`);
-  // The A/B labels sit in their own band between the CLUs and the FAs
-  const faY = 4 + CLU_H + 22;
-  svg += faRow(hi, lo, faY, 7, 'FA', true);
-  svg += carryEnds(n, hi, lo, faY + FA_H / 2, { cout: false, cin: true });
-  return svg + '</svg>';
+// Lookahead units in rows above the bit cells, the top level highest. Each unit is
+// drawn over the bits it covers; a wire drops from it to each child it sends a carry.
+// Returns the markup and the bottom edge. y0 is the top of the highest row.
+function lookaheadSVG(hi, lo, y0, tree, o) {
+  const L = tree.length, from = Math.max(lo, o.first);
+  const rowY = l => y0 + (L - l) * (CLU_H + ROW_GAP);
+  const yFA = y0 + L * (CLU_H + ROW_GAP);
+  let s = '';
+  for (const lv of tree) for (const u of lv) {
+    const a = Math.max(u.lo, from), b = Math.min(u.hi, hi);
+    if (a > b) continue;
+    const x = bitX(hi, b), w = (b - a + 1) * PITCH - FA_GAP, y = rowY(u.level);
+    s += `<rect class="clu-body" data-clu="${u.key}" x="${x}" y="${y}" width="${w}" height="${CLU_H}"/>`;
+    s += `<text class="clu-text" x="${x + w / 2}" y="${y + CLU_H / 2}">${u.level === 1 ? 'CLU' + u.idx : 'L' + u.level + ' CLU' + u.idx}</text>`;
+    u.kidLos.forEach((k, j) => {
+      // A higher unit's first child gets the unit's own carry in, wired further down
+      if ((j === 0 && u.level > 1) || k < from || k > hi) return;
+      const xk = u.level === 1 ? bitX(hi, k) + FA_W / 2 : bitX(hi, k) + FA_W - 8;
+      s += wireSVG('c' + k, xk, y + CLU_H, xk, u.level === 1 ? yFA : rowY(u.level - 1));
+    });
+    if (u.top) {
+      const ym = y + CLU_H / 2;
+      if (u.hi <= hi) { const xl = bitX(hi, u.hi); s += wireSVG('c' + (u.hi + 1), xl - 10, ym, xl, ym) + noteSVG(xl - 13, ym + 3, 'C' + (u.hi + 1), 'end'); }
+      if (from === o.first) { const xr = bitX(hi, from) + FA_W; s += wireSVG('c' + from, xr, ym, xr + 10, ym) + noteSVG(xr + 13, ym + 3, 'C' + from, 'start'); }
+    }
+  }
+  for (let i = hi; i >= from; i--) {
+    const x = bitX(hi, i);
+    s += inputSVG(x + FA_W / 2, y0 - 8, o.inputs(i));
+    s += cellSVG('fa' + i, x, yFA, 'bit' + i);
+    s += sumSVG('s' + i, i, x + FA_W / 2, yFA + FA_H + 16);
+  }
+  return { svg: s, bottom: yFA + FA_H + 32 };
 }
 
+function renderCLASVG(n, hi, lo, sim) {
+  const r = lookaheadSVG(hi, lo, 30, sim.tree, { first: 0, inputs: i => [`A${i} B${i}`] });
+  return svgOpen(hi, lo, r.bottom) + r.svg + '</svg>';
+}
+
+// Two speculative rows (carry in 1 above, carry in 0 below) for every block but block 0,
+// which is a single ripple carry adder between them, fed by C0. Under each speculative
+// block, its muxes; the carry out of each mux selects the next block.
 function renderCSelSVG(n, hi, lo) {
-  const faY = 30;
-  let svg = svgOpen(hi, lo, 150) + faRow(hi, lo, faY, 8, 'FA', false);
-  svg += carryEnds(n, hi, lo, faY + FA_H / 2, { cout: false, cin: false });
-  const muxY = faY + FA_H + 28;
-  svg += blocksIn(hi, lo, 4, (blk, x, w) =>
-    `<rect class="mux-body" data-mux="${blk}" x="${x}" y="${muxY}" width="${w}" height="${MUX_H}" rx="3"/>` +
-    `<text class="mux-text" x="${x + w / 2}" y="${muxY + MUX_H / 2}">MUX${blk}</text>`);
-  return svg + '</svg>';
+  const y1 = 30, y0 = y1 + FA_H + 20, yb = (y1 + y0) / 2, muxY = y0 + FA_H + 14, sumY = muxY + MUX_H + 18;
+  const mm = muxY + MUX_H / 2;
+  let s = '';
+  if (hi >= K) {
+    const specLo = Math.max(lo, K);
+    s += rippleRow(hi, specLo, y1, { first: K, pre: 'r1:', inputs: i => [`A${i} B${i}`], sums: false, left: false, right: false, cut: K });
+    s += rippleRow(hi, specLo, y0, { first: K, pre: 'r0:', sums: false, left: false, right: false, cut: K });
+    s += noteSVG(-34, y1 + FA_H / 2 + 3, 'cin 1', 'start') + noteSVG(-34, y0 + FA_H / 2 + 3, 'cin 0', 'start');
+    for (let blk = Math.floor(specLo / K); blk * K <= hi; blk++) {
+      const first = blk * K, last = Math.min(first + K - 1, hi);
+      const x = bitX(hi, last), w = (last - first + 1) * PITCH - FA_GAP;
+      s += `<rect class="mux-body" data-mux="mux${blk}" x="${x}" y="${muxY}" width="${w}" height="${MUX_H}" rx="3"/>`;
+      s += `<text class="mux-text" x="${x + w / 2}" y="${mm}">MUX${blk}</text>`;
+      for (let i = first; i <= last; i++) s += sumSVG('s' + i, i, bitX(hi, i) + FA_W / 2, sumY);
+      // The mux's carry out selects the next block, or leaves this row on the left
+      if (last + 1 <= hi) s += wireSVG('c' + (last + 1), x - FA_GAP, mm, x, mm);
+      else s += wireSVG('c' + (last + 1), x - 10, mm, x, mm) + noteSVG(x - 13, mm + 3, 'C' + (last + 1), 'end');
+    }
+    if (lo >= K) {
+      const xr = bitX(hi, lo) + FA_W;
+      s += wireSVG('c' + lo, xr, mm, xr + 10, mm) + noteSVG(xr + 13, mm + 3, 'C' + lo, 'start');
+    }
+  }
+  if (lo < K) {
+    s += rippleRow(hi, lo, yb, { first: 0, top: K - 1, inputs: i => [`A${i} B${i}`], sumY, left: false });
+    // C4 leaves block 0 and selects block 1's mux
+    const x3 = bitX(hi, K - 1), ym = yb + FA_H / 2;
+    s += `<path class="carry-line" data-carry="c${K}" d="M${x3} ${ym}H${x3 - FA_GAP / 2}V${mm}H${x3 - FA_GAP}"/>`;
+  }
+  return svgOpen(hi, lo, sumY + 16) + s + '</svg>';
 }
 
-function renderCSvASVG(n, hi, lo) {
-  return svgOpen(hi, lo, 100) + faRow(hi, lo, 34, 6, 'CSA', false) + '</svg>';
+// The carry-save row, then the (n - 1)-bit final adder over bits 1..n-1 whose inputs are
+// S'i and C'i; S0 = S'0 drops straight to the result.
+function renderCSvASVG(n, hi, lo, sim) {
+  const y = 34;
+  let s = '';
+  for (let i = hi; i >= lo; i--) {
+    const x = bitX(hi, i);
+    s += inputSVG(x + FA_W / 2, y - 6, [`A${i} B${i}`, `C${i}`]);
+    s += cellSVG('csa' + i, x, y, 'CSA' + i);
+  }
+  const y0 = y + FA_H + 30, inputs = i => [`S′${i}`, `C′${i}`];
+  let bottom;
+  if (sim.final === 'cla') {
+    const r = lookaheadSVG(hi, lo, y0, sim.tree, { first: 1, inputs });
+    s += r.svg;
+    bottom = r.bottom;
+  } else {
+    s += rippleRow(hi, lo, y0, { first: 1, inputs });
+    bottom = y0 + FA_H + 32;
+  }
+  if (lo === 0) {
+    const x = bitX(hi, 0) + FA_W / 2, sy = bottom - 16;
+    s += wireSVG('ps0', x, y + FA_H, x, sy - 14) + sumSVG('s0', 0, x, sy);
+  }
+  return svgOpen(hi, lo, bottom) + s + '</svg>';
 }
 
 /* ═══════════════════════ SVG State Update ═══════════════════════ */
 
-function updateSVGForStep(container, step, sim, n) {
-  // Update FA blocks
-  container.querySelectorAll('.fa-body').forEach(el => {
-    const idx = parseInt(el.dataset.fa);
-    el.classList.remove('computing', 'resolved');
-    if (step.fa && step.fa[idx]) {
-      el.classList.add(step.fa[idx]);
-    }
+const BLANK_STEP = { fa: {}, clu: {}, mux: {}, carries: {}, sums: {} };
+function paintStep(container, step) {
+  const mark = (sel, attr, map) => container.querySelectorAll(sel).forEach(el => {
+    el.classList.remove('computing', 'resolved', 'active');
+    const st = map[el.dataset[attr]];
+    if (st) el.classList.add(st);
   });
-
-  // Update carry lines
-  container.querySelectorAll('.carry-line').forEach(el => {
-    const idx = parseInt(el.dataset.carry);
-    el.classList.remove('active', 'resolved');
-    if (step.carries && step.carries[idx]) {
-      el.classList.add(step.carries[idx]);
-    }
-  });
-
-  // Update sum bits
+  mark('.fa-body', 'fa', step.fa);
+  mark('.clu-body', 'clu', step.clu);
+  mark('.mux-body', 'mux', step.mux);
+  mark('.carry-line', 'carry', step.carries);
   container.querySelectorAll('.sum-bit').forEach(el => {
-    const idx = parseInt(el.dataset.sum);
-    el.classList.remove('resolved');
-    if (step.sums && step.sums[idx]) {
-      el.classList.add('resolved');
-      el.textContent = bitAt(sim.result, idx).toString();
-    } else {
-      el.textContent = '?';
-    }
-  });
-
-  // Update CLU blocks
-  container.querySelectorAll('.clu-body').forEach(el => {
-    const idx = parseInt(el.dataset.clu);
-    el.classList.remove('computing', 'resolved');
-    if (step.clu && step.clu[idx]) {
-      el.classList.add(step.clu[idx]);
-    }
-  });
-
-  // Update MUX blocks
-  container.querySelectorAll('.mux-body').forEach(el => {
-    const idx = parseInt(el.dataset.mux);
-    el.classList.remove('computing', 'resolved');
-    if (step.mux && step.mux[idx]) {
-      el.classList.add(step.mux[idx]);
-    }
+    const v = step.sums[el.dataset.sum];
+    el.classList.toggle('resolved', v !== undefined);
+    el.textContent = v === undefined ? '?' : String(v);
   });
 }
 
@@ -1078,20 +1073,15 @@ function buildRaceLanes() {
   for (const key of state.selected) {
     const sim = state.simulations[key];
     if (!sim) continue;
-    const info = ADDERS[key];
-    const n = state.bitWidth;
-    const areaVal = key === 'csva' ? info.area(n, state.csvaFinal) : info.area(n);
-    const delayVal = key === 'csva' ? info.delay(n, state.csvaFinal) : info.delay(n);
-
     const lane = document.createElement('div');
     lane.className = 'race-lane';
     lane.id = 'lane-' + key;
     lane.innerHTML = `
       <div class="lane-header">
-        <span class="lane-title">${info.name}${key === 'csva' ? ' + ' + ADDERS[state.csvaFinal].short : ''}</span>
-        <span class="lane-stats">Area ${areaVal} FA, delay <span class="lane-delay">${game.pending ? '?' : delayVal}</span> gate delays, ${sim.steps.length} steps</span>
+        <span class="lane-title">${laneName(key)}</span>
+        <span class="lane-stats">Area ${fmtNum(laneArea(key))} FA-equivalents, worst-case delay <span class="lane-delay">${game.pending ? '?' : laneDelay(key)}</span> gate delays</span>
       </div>
-      <div class="adder-svg-wrap">${renderAdderSVG(key, n, sim)}</div>
+      <div class="adder-svg-wrap">${renderAdderSVG(key, state.bitWidth, sim)}</div>
       <div class="progress-bar"><div class="progress-fill" data-pf="${key}" style="width:0%"></div></div>
       <div class="lane-step" data-desc="${key}">Ready</div>
     `;
@@ -1099,49 +1089,36 @@ function buildRaceLanes() {
   }
 }
 
-function updateRaceStep(stepIdx) {
+// Show every lane after t gate delays (t < 0 is Ready). The bar fills by time over the
+// lane's own delay, so lanes in a race fill at the same speed and the fast ones finish first.
+function updateRaceStep(t) {
   for (const key of state.selected) {
     const sim = state.simulations[key];
     if (!sim) continue;
     const lane = document.getElementById('lane-' + key);
     if (!lane) continue;
-
-    const totalSteps = sim.steps.length;
-    // Find the step whose time matches or is closest to stepIdx
-    let activeStep = sim.steps[0];
-    let activeIdx = 0;
-    for (let i = 0; i < totalSteps; i++) {
-      if (sim.steps[i].time <= stepIdx) {
-        activeStep = sim.steps[i];
-        activeIdx = i;
-      }
-    }
-
-    const isFinished = activeIdx >= totalSteps - 1 && stepIdx >= sim.steps[totalSteps - 1].time;
-    const pct = Math.min(100, ((activeIdx + 1) / totalSteps) * 100);
-
-    updateSVGForStep(lane, activeStep, sim, state.bitWidth);
+    const step = t < 0 ? BLANK_STEP : sim.steps[Math.min(t, sim.steps.length - 1)];
+    const done = t >= sim.delay;
+    paintStep(lane, step);
 
     const pf = lane.querySelector(`[data-pf="${key}"]`);
     if (pf) {
-      pf.style.width = pct + '%';
-      pf.classList.toggle('done', isFinished);
+      pf.style.width = (t < 0 ? 0 : Math.min(1, t / sim.delay) * 100) + '%';
+      pf.classList.toggle('done', done);
     }
 
     const desc = lane.querySelector(`[data-desc="${key}"]`);
     if (desc) {
-      if (isFinished) {
+      desc.classList.toggle('done', done);
+      if (t < 0) desc.textContent = 'Ready';
+      else if (done) {
         const rv = state.signed ? toSigned(sim.result, state.bitWidth) : sim.result;
         const ovf = sim.overflow ? ', overflow' : '';
-        desc.classList.add('done');
-        desc.textContent = `Done. Result ${rv} (${toHex(sim.result, state.bitWidth)})${ovf}`;
-      } else {
-        desc.classList.remove('done');
-        desc.textContent = `${activeStep.time}\u0394: ${activeStep.desc}`;
-      }
+        desc.textContent = `Done after ${sim.delay} gate delays. Result ${rv} (${toHex(sim.result, state.bitWidth)})${ovf}`;
+      } else desc.textContent = `${step.time}Δ: ${step.desc}`;
     }
 
-    lane.classList.toggle('finished', isFinished);
+    lane.classList.toggle('finished', done);
   }
 }
 
@@ -1153,17 +1130,16 @@ function updateSummaryTable() {
   tbody.innerHTML = '';
   document.getElementById('summaryBits').textContent = `(${n}-bit)`;
 
-  const rows = [];
-  for (const key of state.selected) {
+  const fin = state.csvaFinal;
+  const rows = state.selected.map(key => {
     const info = ADDERS[key];
-    const area = key === 'csva' ? info.area(n, state.csvaFinal) : info.area(n);
-    const delay = key === 'csva' ? info.delay(n, state.csvaFinal) : info.delay(n);
-    const ad = area * delay;
-    const label = key === 'csva' ? info.name + ' + ' + ADDERS[state.csvaFinal].short : info.name;
-    const areaF = key === 'csva' ? `n + ${ADDERS[state.csvaFinal].areaFormula}` : info.areaFormula;
-    const delayF = key === 'csva' ? `2 + ${ADDERS[state.csvaFinal].delayFormula}` : info.delayFormula;
-    rows.push({ key, label, area, delay, ad, areaF, delayF });
-  }
+    const area = Math.round(laneArea(key) * 10) / 10, delay = laneDelay(key);
+    return {
+      label: laneName(key), area, delay, ad: Math.round(area * delay * 10) / 10,
+      areaF: key === 'csva' ? info.areaFormula(n, fin) : info.areaFormula(n),
+      delayF: key === 'csva' ? info.delayFormula(fin) : info.delayFormula,
+    };
+  });
 
   const minArea = Math.min(...rows.map(r => r.area));
   const minDelay = Math.min(...rows.map(r => r.delay));
@@ -1173,9 +1149,9 @@ function updateSummaryTable() {
     const tr = document.createElement('tr');
     tr.innerHTML = `
       <td class="arch-name">${r.label}</td>
-      <td class="${r.area === minArea ? 'best' : ''}">${r.area} <span class="formula-hint">${r.areaF}</span></td>
+      <td class="${r.area === minArea ? 'best' : ''}">${fmtNum(r.area)} <span class="formula-hint">${r.areaF}</span></td>
       <td class="${r.delay === minDelay ? 'best' : ''}">${r.delay} <span class="formula-hint">${r.delayF}</span></td>
-      <td class="${r.ad === minAD ? 'best' : ''}">${r.ad}</td>
+      <td class="${r.ad === minAD ? 'best' : ''}">${fmtNum(r.ad)}</td>
     `;
     tbody.appendChild(tr);
   }
@@ -1188,6 +1164,10 @@ let player = null;
 
 function laneName(key) {
   return key === 'csva' ? ADDERS.csva.name + ' + ' + ADDERS[state.csvaFinal].short : ADDERS[key].name;
+}
+function laneArea(key) {
+  const n = state.bitWidth;
+  return key === 'csva' ? ADDERS.csva.area(n, state.csvaFinal) : ADDERS[key].area(n);
 }
 function laneDelay(key) {
   const n = state.bitWidth;
@@ -1212,17 +1192,6 @@ function showPosition(p) {
 
 function animReset() {
   updateRaceStep(-1);
-  document.querySelectorAll('.progress-fill').forEach(pf => {
-    pf.style.width = '0%';
-    pf.classList.remove('done');
-  });
-  document.querySelectorAll('.lane-step').forEach(el => { el.textContent = 'Ready'; el.classList.remove('done'); });
-  document.querySelectorAll('.race-lane').forEach(el => el.classList.remove('finished'));
-  document.querySelectorAll('.fa-body').forEach(el => el.classList.remove('computing', 'resolved'));
-  document.querySelectorAll('.carry-line').forEach(el => el.classList.remove('active', 'resolved'));
-  document.querySelectorAll('.sum-bit').forEach(el => { el.classList.remove('resolved'); el.textContent = '?'; });
-  document.querySelectorAll('.clu-body').forEach(el => el.classList.remove('computing', 'resolved'));
-  document.querySelectorAll('.mux-body').forEach(el => el.classList.remove('computing', 'resolved'));
 }
 
 function setupPlayer() {
@@ -1376,14 +1345,15 @@ function longestCarryChain(a, b, n) {
   return { len: best, from: bestStart, to: bestStart + best - 1 };
 }
 
+// The race times every adder for its worst case, whatever the operands; this says how far
+// a carry really travels in A + B, next to the full-width chain the timing assumes.
 function chainHTML(a, b, n) {
   const c = longestCarryChain(a, b, n);
-  if (c.len === 0) return `<p class="chain-line">No carries in A + B: no bit has both inputs set. The longest possible carry chain at ${n} bits is ${n}.</p>`;
+  const timing = `The race times every adder for its worst case, a carry through all ${n} bits, whatever the operands.`;
+  if (c.len === 0) return `<p class="chain-line">No carries in A + B: no bit has both inputs set. ${timing}</p>`;
   const span = c.len === 1 ? `at bit ${c.from}` : `from bit ${c.from} to bit ${c.to}`;
-  const max = c.len === n
-    ? '<span class="tag chain-max">Worst case</span>'
-    : ` Longest possible at ${n} bits: ${n}.`;
-  return `<p class="chain-line">Longest carry chain in A + B: ${c.len} bit${c.len === 1 ? '' : 's'}, ${span}.${max}</p>`;
+  if (c.len === n) return `<p class="chain-line">Longest carry chain in A + B: ${n} bits, ${span}, the full-width chain the race is timed for.<span class="tag chain-max">Worst case</span></p>`;
+  return `<p class="chain-line">Longest carry chain in A + B: ${c.len} bit${c.len === 1 ? '' : 's'}, ${span}. ${timing}</p>`;
 }
 
 /* ═══════════════════════ Compute ═══════════════════════ */
@@ -1422,15 +1392,8 @@ function compute(fromUser) {
     else if (key === 'csva') state.simulations.csva = simulateCSvA(a, b, c, n, state.csvaFinal);
   }
 
-  // Find max time across all simulations
-  state.maxSteps = 0;
-  for (const key of state.selected) {
-    const sim = state.simulations[key];
-    if (sim) {
-      const lastTime = sim.steps[sim.steps.length - 1].time;
-      state.maxSteps = Math.max(state.maxSteps, lastTime);
-    }
-  }
+  // The race runs until the slowest lane is done
+  state.maxSteps = Math.max(0, ...state.selected.map(k => state.simulations[k] ? state.simulations[k].delay : 0));
 
   // Overflow is per lane: carry save adds A + B + C, the others add A + B
   const minS = -Math.pow(2, n - 1), maxS = Math.pow(2, n - 1) - 1;
