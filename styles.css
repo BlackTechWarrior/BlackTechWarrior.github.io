@@ -88,9 +88,9 @@ body.view-src .length { margin: 0 0 var(--s-5); }
 
 /* ── Tools hub ───────────────────────────────────────────────── */
 .tools-hub .tool-group { margin-top: var(--s-7); }
-.tools-hub .tool-group h2 { display: flex; align-items: center; gap: 10px; font-size: var(--fs-3xl); margin: 0 0 var(--s-3); }
+.tools-hub .tool-group h2 { font-size: var(--fs-3xl); margin: 0 0 var(--s-3); }
 @media (min-width: 760px) {
-  .tools-hub .tool-group { display: grid; grid-template-columns: 11.5rem minmax(0, 1fr); column-gap: var(--s-6); align-items: start; }
+  .tools-hub .tool-group { display: grid; grid-template-columns: 10rem minmax(0, 1fr); column-gap: var(--s-6); align-items: start; }
   .tools-hub .tool-group h2 { margin: var(--s-3) 0 0; }
 }
 /* Each group's heading stays in view while its tools scroll past, under the sticky masthead, as Learn's

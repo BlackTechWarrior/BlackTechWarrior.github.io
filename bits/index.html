@@ -174,8 +174,7 @@
     .chain-vals { font-size: var(--fs-xs); color: var(--muted); flex-shrink: 0; }
 
     /* ── Result and steps ── */
-    .eval-empty { display: flex; align-items: center; gap: var(--s-3); margin: 0; color: var(--muted); font-size: var(--fs-ui); }
-    .eval-empty .p14m-mark { width: 32px; height: 32px; color: var(--muted); }
+    .eval-empty { margin: 0; color: var(--muted); font-size: var(--fs-ui); }
     #evalSection:has(#exprResult > *) .eval-empty, #evalSection:has(#historyContainer[style*="block"]) .eval-empty { display: none; }
     #exprResult .result-label { margin-top: 0; }
     #exprSteps .result-label, #historyContainer .result-label { margin-top: var(--s-5); }
@@ -377,7 +376,7 @@
         </div>
 
         <div class="section" id="evalSection" data-quiz-hide="sprint target">
-          <p class="eval-empty" id="evalEmpty"><span class="p14m-mark" data-mark="arithmetic" aria-hidden="true"></span><span>Enter an expression to see its value and every step of the evaluation.</span></p>
+          <p class="eval-empty" id="evalEmpty">Enter an expression to see its value and every step of the evaluation.</p>
           <div id="exprResult"></div>
           <div id="exprSteps"></div>
           <div id="historyContainer" style="display:none;">
