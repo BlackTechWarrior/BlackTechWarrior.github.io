@@ -130,7 +130,7 @@
   line-height: 1.6;
   scroll-margin-top: var(--s-4);
 }
-.insight strong { display: block; margin-bottom: 2px; }
+.insight > strong:first-child { display: block; margin-bottom: 2px; }
 
 .tradeoffs {
   display: grid;
@@ -196,7 +196,7 @@ body.reading .insight {
 }
 body.reading .topic-body code { font-size: 0.8em; }
 body.reading .topic-body table { font-family: var(--font-sans); font-size: var(--fs-md); line-height: 1.5; }
-body.reading .insight strong { font-family: var(--font-sans); font-size: var(--fs-body); }
+body.reading .insight > strong:first-child { font-family: var(--font-sans); font-size: var(--fs-body); }
 body.reading .topic-section h2 { font-size: var(--fs-3xl); }
 
 /* Read progress: a 3px line at the top edge, scaled by scroll position */
