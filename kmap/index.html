@@ -390,25 +390,34 @@
     <details class="how-to">
       <summary>How it works</summary>
       <div class="how-to-body">
-        <p>The solver builds the Karnaugh map for 2 to 6 variables, finds the prime implicant groups, and reads off the minimized SOP and POS expressions. You can also view the truth table, get the result as Verilog or VHDL, and draw the gate-level circuit.</p>
+        <p class="how-lead">Builds the Karnaugh map for 2 to 6 variables, finds the prime implicant groups and reads off the minimized SOP and POS. The same function also comes as a truth table, Verilog, VHDL and a gate-level circuit.</p>
+        <h3>Three ways to enter a function</h3>
+        <dl class="how-terms">
+          <dt>Expression</dt><dd>List the variables comma-separated (<code>A, B, C, D</code>), then type the expression. Names and operator words ignore case, so <code>a and b</code> matches <code>A, B</code>.</dd>
+          <dt>Minterms/Maxterms</dt><dd>Type the indices directly, e.g. <code>1, 3, 5, 7</code>.</dd>
+          <dt>Manual</dt><dd>Leave the expression blank and click Generate, then click cells to set them.</dd>
+        </dl>
+        <h3>Writing expressions</h3>
         <ul>
-          <li>Supports <strong>2&ndash;6 variables</strong>. Enter them comma-separated (e.g. <code>A, B, C, D</code>). Variable names and operator words ignore case, so <code>a and b</code> matches variables <code>A, B</code>.</li>
-          <li><strong>Operators are flexible.</strong> You can mix symbols and words freely:
-            <code>A * B + C'</code> and <code>A and B or not C</code> are both valid, even <code>A * B or !C</code>.</li>
-          <li>Multiple symbols per gate: NOT is <code>' ~ !</code>, AND is <code>. * &amp;</code>, OR is <code>+ |</code>, XOR is <code>^</code>, XNOR is <code>@</code>, NAND is <code>%</code>, NOR is <code>#</code>.</li>
-          <li><strong>Implicit AND:</strong> names written next to each other are ANDed, so <code>AB + A'C</code> and <code>(A + B)(C + D)</code> work. Use explicit operators if a variable name is longer than one letter and could be read as two.</li>
-          <li><strong>Precedence:</strong> NOT, then AND and NAND, then XOR and XNOR, then OR and NOR. Use parentheses to override.</li>
-          <li>Leave the expression blank and click Generate to enter <strong>manual mode</strong>, then click cells directly to set 1, 0, or X.</li>
-          <li>Switch to <strong>Minterms/Maxterms</strong> mode to enter indices directly (e.g. <code>1, 3, 5, 7</code>).</li>
-          <li>Click any cell in the K-map to toggle between <strong>0, 1, and X</strong> (don't-care). This works in <strong>all modes</strong>. Click <strong>Revert to input</strong> or re-click Generate to restore the original values.</li>
-          <li>Toggle <strong>POS</strong>, <strong>Verilog</strong>, <strong>VHDL</strong>, and <strong>Steps</strong> with the buttons below Generate.</li>
-          <li><strong>Steps</strong> has three views. <strong>K-map</strong> shows how each group is read off the map. <strong>Algebra</strong> rewrites your expression into the minimized SOP one Boolean law at a time, naming each law it uses. <strong>Quine-McCluskey</strong> shows the tabular method: combining columns, the prime implicant chart and the chosen cover.</li>
-          <li><strong>Check an expression</strong> tells you whether any expression you type equals the map, outlines the cells it gets wrong, and says whether it is minimal.</li>
-          <li>The map updates as you type, and the address bar always links to what is on screen. <strong>Copy link</strong> copies it to share.</li>
-          <li>XOR/XNOR patterns are <strong>auto-detected</strong> when the SOP can be simplified using XOR gates.</li>
-          <li>SOP and POS terms are listed in variable order. Point at a term or a legend swatch to light its group on the map. While you read the Steps, a small copy of the map stays in view.</li>
-          <li><strong>Practice</strong> draws a random 3 or 4 variable map. Write its minimal SOP; a correct first try adds to your streak, and the optional timer keeps your best time.</li>
+          <li>Symbols and words mix freely: <code>A * B + C'</code>, <code>A and B or not C</code> and <code>A * B or !C</code> are all valid. Every symbol and word is under <strong>Operators</strong>, below the buttons.</li>
+          <li>Names side by side are ANDed: <code>AB + A'C</code>, <code>(A + B)(C + D)</code>. If a longer name could be read as two, use explicit operators.</li>
+          <li>Precedence: NOT, then AND and NAND, then XOR and XNOR, then OR and NOR. Parentheses override.</li>
         </ul>
+        <h3>Reading the result</h3>
+        <dl class="how-terms">
+          <dt>SOP and POS</dt><dd>Terms are listed in variable order. Point at a term or a legend swatch to light its group on the map. XOR and XNOR patterns are found automatically when they simplify the SOP.</dd>
+          <dt>Buttons</dt><dd><strong>POS</strong>, <strong>Verilog</strong>, <strong>VHDL</strong> and <strong>Steps</strong>, below Generate, show or hide each output.</dd>
+          <dt>Steps</dt><dd><strong>K-map</strong> shows how each group is read off the map. <strong>Algebra</strong> rewrites your expression into the minimized SOP one Boolean law at a time, naming each law. <strong>Quine-McCluskey</strong> shows the tabular method: combining columns, the prime implicant chart and the chosen cover. A small copy of the map stays in view while you read.</dd>
+          <dt>Check an expression</dt><dd>Says whether any expression you type equals the map, outlines the cells it gets wrong, and says whether it is minimal.</dd>
+        </dl>
+        <h3>Editing and sharing</h3>
+        <ul>
+          <li>In every mode, click a cell to cycle it through <strong>0, 1 and X</strong> (don&rsquo;t-care). <strong>Revert to input</strong>, or Generate again, restores the original values.</li>
+          <li>The map updates as you type and the address bar always links to what is on screen. <strong>Copy link</strong> copies it.</li>
+          <li><strong>Practice</strong> draws a random 3 or 4 variable map. Write its minimal SOP: a correct first try adds to your streak, and the optional timer keeps your best time.</li>
+        </ul>
+        <p class="how-more">Go deeper: <a href="/learn/karnaugh-maps/">Karnaugh maps</a> &middot; <a href="/learn/logic-gates/">Logic gates</a> &middot; <a href="/learn/circuit-diagrams/">Circuit diagrams</a></p>
+      </div>
       </div>
     </details>
 

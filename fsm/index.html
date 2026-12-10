@@ -284,20 +284,33 @@
   <details class="how-to">
     <summary>How it works</summary>
     <div class="how-to-body">
-      <p>The page follows the sequential circuit design procedure: state table, state diagram, state assignment, transition table, flip-flop input and output equations, then a check.</p>
-      <ul>
-        <li><strong>Stages.</strong> The chips under the diagram show or hide each later stage: state assignment, transition table, equations and the simulation check. Turn them all on to see the whole procedure. The page remembers your choice.</li>
-        <li><strong>Moore or Mealy.</strong> A Moore output depends only on the present state, so it is written once per state and shown inside the circle. A Mealy output also depends on the input, so it is written per transition as <code>input/output</code>.</li>
-        <li><strong>State table.</strong> For each present state and input value, pick the next state. Click an output to cycle it through 0, 1 and x. An x is a don't-care, and so is a next state of x.</li>
-        <li><strong>State assignment.</strong> Binary and Gray codes use &lceil;log<sub>2</sub> n&rceil; flip-flops, and any unused code becomes a don't-care. Custom lets you type each state's code and pick from &lceil;log<sub>2</sub> n&rceil; up to n flip-flops; its unused codes are don't-cares too. One-hot uses one flip-flop per state, and each next-state equation ORs the transitions into that state: Q<sub>i</sub> times the input condition for each incoming edge.</li>
-        <li><strong>Excitation.</strong> Each row of the transition table turns a change from Q to Q+ into flip-flop inputs: D = Q+, T = Q &oplus; Q+, and for JK one of the two inputs is a don't-care on every row.</li>
-        <li><strong>Equations</strong> are minimum sums of products (fewest terms, then fewest literals). For a very large function the search can stop at a step limit, and the equation then says it may not be minimal. Open in K-map shows the same function, with its don't-cares, on a Karnaugh map.</li>
+      <p class="how-lead">Follows the sequential circuit design procedure: state table, state diagram, state assignment, transition table, flip-flop input and output equations, then a check.</p>
+      <h3>The procedure</h3>
+      <ol class="how-steps">
+        <li><strong>State table.</strong> For each present state and input value, pick the next state. Click an output to cycle it through 0, 1 and x. An x is a don&rsquo;t-care, and so is a next state of x.</li>
+        <li><strong>State assignment.</strong> Give each state a flip-flop code (see the encodings below).</li>
+        <li><strong>Transition table.</strong> Each row turns a change from Q to Q+ into flip-flop inputs: D = Q+, T = Q &oplus; Q+, and for JK one of the two inputs is a don&rsquo;t-care on every row.</li>
+        <li><strong>Equations.</strong> Minimum sums of products for the flip-flop inputs and outputs: fewest terms, then fewest literals. For a very large function the search can stop at a step limit, and the equation then says it may not be minimal. <strong>Open in K-map</strong> shows the same function, with its don&rsquo;t-cares, on a Karnaugh map.</li>
         <li><strong>Check.</strong> The simulation runs your input sequence through the equations and compares every step with the state table. A wrong equation shows up as a mismatch.</li>
-        <li><strong>Share.</strong> The address bar always holds a link to the machine on screen, with its settings and input sequence. Copy link copies it.</li>
-        <li><strong>Step through</strong> replays the simulation one clock edge at a time, lighting the current state and the transition it takes. Click a row of the trace to jump to it. While you read the trace, a small copy of the diagram stays in view.</li>
-        <li><strong>Practice</strong> (under the diagram) picks a target state: apply inputs from reset and get there in as few steps as the shortest path.</li>
+      </ol>
+      <p class="how-note">The chips under the diagram show or hide each later stage: state assignment, transition table, equations and the check. Turn them all on for the whole procedure; the page remembers your choice.</p>
+      <h3>Choices</h3>
+      <dl class="how-terms">
+        <dt>Moore</dt><dd>The output depends only on the present state: written once per state, inside the circle.</dd>
+        <dt>Mealy</dt><dd>The output also depends on the input: written per transition as <code>input/output</code>.</dd>
+        <dt>Binary, Gray</dt><dd>&lceil;log<sub>2</sub> n&rceil; flip-flops; unused codes are don&rsquo;t-cares.</dd>
+        <dt>Custom</dt><dd>Type each state&rsquo;s code, with &lceil;log<sub>2</sub> n&rceil; up to n flip-flops; unused codes are don&rsquo;t-cares.</dd>
+        <dt>One-hot</dt><dd>One flip-flop per state. Each next-state equation ORs the transitions into that state: Q<sub>i</sub> times the input condition for each incoming edge.</dd>
+      </dl>
+      <h3>Running it</h3>
+      <ul>
+        <li><strong>Step through</strong> replays the simulation one clock edge at a time, lighting the current state and the transition it takes. Click a trace row to jump to it; a small copy of the diagram stays in view.</li>
+        <li><strong>Practice</strong>, under the diagram, picks a target state: apply inputs from reset and reach it in as few steps as the shortest path.</li>
         <li>Changing the number of input bits keeps the machine working: a new input is ignored until you change the table, and the test sequence is rewritten to match.</li>
+        <li>The address bar always links to the machine on screen, with its settings and input sequence. <strong>Copy link</strong> copies it.</li>
       </ul>
+      <p class="how-more">Go deeper: <a href="/learn/fsm/">Finite state machines</a> &middot; <a href="/learn/flip-flops/">Flip-flops and latches</a> &middot; <a href="/learn/karnaugh-maps/">Karnaugh maps</a></p>
+    </div>
     </div>
   </details>
 

@@ -174,6 +174,7 @@
     .chain-vals { font-size: var(--fs-xs); color: var(--muted); flex-shrink: 0; }
 
     /* ── Result and steps ── */
+    .how-to-body code { font-variant-ligatures: none; }   /* == and != stay as typed, not as ligature glyphs */
     .eval-empty { margin: 0; color: var(--muted); font-size: var(--fs-ui); }
     #evalSection:has(#exprResult > *) .eval-empty, #evalSection:has(#historyContainer[style*="block"]) .eval-empty { display: none; }
     #exprResult .result-label { margin-top: 0; }
@@ -294,24 +295,50 @@
     <details class="how-to">
       <summary>How it works</summary>
       <div class="how-to-body">
-        <p>This bit manipulation visualizer lets you evaluate bitwise expressions step by step and see the binary result of every operation. Define variables, toggle individual bits, and use operators like AND, OR, XOR, shifts, and rotates to explore how bitwise logic works at the bit level.</p>
-        <ul>
-          <li>Define variables in the <strong>variable bank</strong> (up to 6). Click any bit cell to toggle it, or type a value directly.</li>
-          <li>Enter expressions like <code>(A &gt;&gt; 4) &amp; 0xF</code> and press Enter to evaluate. Numbers work on their own too: <code>255 + 1</code> or <code>0xFF &amp; 0x0F</code>.</li>
-          <li><strong>Number literals</strong> work in decimal (<code>255</code>), hex (<code>0xFF</code>), binary (<code>0b11111111</code>), and octal (<code>0o377</code>).</li>
-          <li><strong>Equality:</strong> <code>==</code> and <code>!=</code> compare two expressions and return 1 (true) or 0 (false), e.g. <code>A &amp; 1 == 0</code>.</li>
-          <li><strong>Functions:</strong> <code>rol(val, n)</code> and <code>ror(val, n)</code> for bitwise rotate left/right. <code>popcount(val)</code> counts set bits, <code>clz(val)</code> counts leading zeros, <code>ctz(val)</code> counts trailing zeros. <code>udiv(a, b)</code> and <code>urem(a, b)</code> divide reading both operands as unsigned.</li>
-          <li><strong>Division:</strong> <code>/</code> and <code>%</code> read both operands as signed (two&rsquo;s complement) and truncate toward zero, like C on signed integers. The remainder takes the sign of the dividend. In 8-bit, <code>255 / 2</code> is <code>-1 / 2</code> = 0; use <code>udiv(255, 2)</code> for 127.</li>
-          <li><strong>Shifts:</strong> <code>&lt;&lt;</code> and <code>&gt;&gt;&gt;</code> fill with zeros, <code>&gt;&gt;</code> copies the sign bit (arithmetic shift). The count is read as unsigned and is not taken mod the width: a count equal to the bit width or more gives 0, or all copies of the sign bit for <code>&gt;&gt;</code>. A computed count, like <code>(200+56)</code>, is itself a value in the chosen width, so it wraps first like any other result (256 is 0 in 8 bits). JavaScript would take the count mod 32, and C leaves it undefined.</li>
-          <li><strong>Operator precedence</strong> (low to high): <code>== !=</code>, then <code>|</code>, <code>^</code>, <code>&amp;</code>, shifts <code>&lt;&lt; &gt;&gt; &gt;&gt;&gt;</code>, <code>+ -</code>, <code>* / %</code>, unary <code>~ -</code>, then functions. Use parentheses to override.</li>
-          <li><strong>Chain mode:</strong> toggle it on to pipe results between expressions. Use <code>$</code> to reference the previous step's result, e.g. <code>A &gt;&gt; 4</code> then <code>$ &amp; 0xF</code>. If a result is already on screen, it becomes step 1, and typing <code>$</code> outside chain mode turns chain mode on the same way.</li>
-          <li>Arrow keys <strong>Up/Down</strong> in the expression input to cycle through history. Press <strong>Escape</strong> to clear.</li>
-          <li>Changing <strong>bit width</strong> resets all variable values to 0 and clears the chain.</li>
-          <li>A <span class="overflow-val">red Dec value</span> means signed overflow: the true result, reading the operands as signed, does not fit in the bit width. A <span class="overflow-val">red Unsigned value</span> means unsigned overflow: reading the operands as unsigned, the true result does not fit (a carry or borrow out).</li>
-          <li>The <strong>Bit tricks</strong> section at the bottom follows the last focused variable.</li>
-          <li><strong>Bit sprint</strong> gives you 60 seconds of bit tricks on random values at the current width. Answer in decimal, <code>0x</code> or <code>0b</code>; every right answer scores and builds a streak, and the best score is kept per width.</li>
-          <li><strong>Practice</strong> in the Variables card names a value; flip A&rsquo;s bits until A equals it, in as few flips as you can.</li>
+        <h3>Evaluate</h3>
+        <ol class="how-steps">
+          <li>Set values in the <strong>variable bank</strong> (up to 6): click a bit cell to toggle it, or type a value. Changing the <strong>bit width</strong> resets every variable to 0 and clears the chain.</li>
+          <li>Type an expression like <code>(A &gt;&gt; 4) &amp; 0xF</code> and press Enter. Plain numbers work too: <code>255 + 1</code>, <code>0xFF &amp; 0x0F</code>. Literals can be decimal (<code>255</code>), hex (<code>0xFF</code>), binary (<code>0b11111111</code>) or octal (<code>0o377</code>).</li>
+          <li>To pipe results, turn on <strong>Chain mode</strong> and use <code>$</code> for the previous step&rsquo;s result: <code>A &gt;&gt; 4</code>, then <code>$ &amp; 0xF</code>. A result already on screen becomes step 1, and typing <code>$</code> outside chain mode turns chain mode on the same way.</li>
+        </ol>
+        <ul class="how-keys" aria-label="Keyboard, in the expression input">
+          <li><kbd>Enter</kbd>evaluate</li>
+          <li><kbd>&uarr;</kbd><kbd>&darr;</kbd>history</li>
+          <li><kbd>Esc</kbd>clear</li>
         </ul>
+        <h3>Operators, loosest to tightest</h3>
+        <table class="how-table">
+          <tbody>
+            <tr><th scope="row">Equality</th><td><code>==</code> <code>!=</code></td></tr>
+            <tr><th scope="row">Bitwise</th><td><code>|</code>, then <code>^</code>, then <code>&amp;</code></td></tr>
+            <tr><th scope="row">Shifts</th><td><code>&lt;&lt;</code> <code>&gt;&gt;</code> <code>&gt;&gt;&gt;</code></td></tr>
+            <tr><th scope="row">Additive</th><td><code>+</code> <code>-</code></td></tr>
+            <tr><th scope="row">Multiplicative</th><td><code>*</code> <code>/</code> <code>%</code></td></tr>
+            <tr><th scope="row">Unary</th><td><code>~</code> <code>-</code></td></tr>
+            <tr><th scope="row">Functions</th><td>tightest of all</td></tr>
+          </tbody>
+        </table>
+        <p class="how-note">Parentheses override the order. <code>==</code> and <code>!=</code> give 1 (true) or 0 (false): <code>A &amp; 1 == 0</code>.</p>
+        <h3>Functions</h3>
+        <dl class="how-terms">
+          <dt><code>rol(val, n)</code> <code>ror(val, n)</code></dt><dd>Rotate left, right.</dd>
+          <dt><code>popcount(val)</code></dt><dd>Counts set bits.</dd>
+          <dt><code>clz(val)</code> <code>ctz(val)</code></dt><dd>Count leading, trailing zeros.</dd>
+          <dt><code>udiv(a, b)</code> <code>urem(a, b)</code></dt><dd>Divide reading both operands as unsigned.</dd>
+        </dl>
+        <h3>Rules that differ from JavaScript</h3>
+        <dl class="how-terms">
+          <dt>Division</dt><dd><code>/</code> and <code>%</code> read both operands as signed (two&rsquo;s complement) and truncate toward zero, like C on signed integers; the remainder takes the dividend&rsquo;s sign. In 8 bits <code>255 / 2</code> is <code>-1 / 2</code> = 0; <code>udiv(255, 2)</code> gives 127.</dd>
+          <dt>Shifts</dt><dd><code>&lt;&lt;</code> and <code>&gt;&gt;&gt;</code> fill with zeros; <code>&gt;&gt;</code> copies the sign bit. The count is read as unsigned and not taken mod the width: the width or more gives 0, or all sign bits for <code>&gt;&gt;</code>. A computed count such as <code>(200+56)</code> wraps first like any result (256 is 0 in 8 bits). JavaScript takes the count mod 32; C leaves it undefined.</dd>
+          <dt>Overflow</dt><dd>A <span class="overflow-val">red Dec value</span> is signed overflow: reading the operands as signed, the true result does not fit. A <span class="overflow-val">red Unsigned value</span> is unsigned overflow: reading them as unsigned, it does not fit (a carry or borrow out).</dd>
+        </dl>
+        <h3>Practice</h3>
+        <dl class="how-terms">
+          <dt>Bit tricks</dt><dd>The section at the bottom follows the last focused variable.</dd>
+          <dt>Bit sprint</dt><dd>60 seconds of bit tricks on random values at the current width. Answer in decimal, <code>0x</code> or <code>0b</code>; each right answer scores and builds a streak, and the best score is kept per width.</dd>
+          <dt>Practice</dt><dd>In the Variables card: it names a value, and you flip A&rsquo;s bits until A equals it, in as few flips as you can.</dd>
+        </dl>
+        <p class="how-more">Go deeper: <a href="/learn/twos-complement/">Two&rsquo;s complement</a> &middot; <a href="/learn/overflow-detection/">Overflow detection</a> &middot; <a href="/learn/sign-extension/">Sign extension</a> &middot; <a href="/learn/barrel-shifter/">Barrel shifter</a></p>
       </div>
     </details>
 

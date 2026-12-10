@@ -495,12 +495,39 @@
   <details class="how-to">
     <summary>How it works</summary>
     <div class="how-to-body">
-      <p><strong>Encode</strong> a value into IEEE&#8209;754 bits: pick <code>Decimal</code> or <code>Binary</code> as the input format, type a number (scientific notation works: <code>1.5e-10</code> or, in binary, <code>1.101e+4</code>), and choose a width. A single width shows that card, with the stored value and rounding error of the other two widths listed under it (click one to switch), or moves up to the next width if the value doesn&rsquo;t fit. <code>All</code> shows every format that can represent the value.</p>
-      <p><strong>Decode</strong> a hex bit pattern: switch to the <code>Decode</code> tab, choose a width, and paste the bits (<code>0x40490FDB</code>, spaces and underscores are ok).</p>
-      <p><strong>Click a bit</strong> in any result card to flip it. The formula and decoded value update live. The hex field in each card is editable too, a third way to drive the same view.</p>
-      <p><strong>Why bias?</strong> The exponent is stored biased so the bit pattern can be compared as an unsigned integer for ordering. For an exponent field of <code>k</code> bits, bias = <code>2<sup>k&minus;1</sup> &minus; 1</code>: <code>15</code> for half (5 exponent bits), <code>127</code> for single (8), <code>1023</code> for double (11). Half is 1 sign, 5 exponent and 10 mantissa bits; single is 1, 8 and 23; double is 1, 11 and 52.</p>
-      <p id="how-quiz"><strong>Exponent quiz</strong>: ten questions. Each shows a number and asks one of two things: what its exponent bits store (the real exponent plus the bias), or how far it is to the next number the format can hold, written as a power of two. <strong>Build a float</strong>: you get a number; click bits in the 16-bit card until the card shows it. Fewer clicks is better.</p>
-      <p><strong>Categories:</strong> <em>Normal</em> numbers have an implicit leading <code>1</code>. When the exponent field is all zeros, you get <em>subnormals</em> (implicit leading <code>0</code>, smallest non-zero magnitudes) or <em>&plusmn;0</em>. When the exponent field is all ones, you get <em>&plusmn;&infin;</em> (mantissa zero) or <em>NaN</em> (mantissa non-zero).</p>
+      <h3>Three ways in</h3>
+      <dl class="how-terms">
+        <dt>Encode</dt><dd>Pick <code>Decimal</code> or <code>Binary</code> input, type a number (scientific notation works: <code>1.5e-10</code>, or <code>1.101e+4</code> in binary), and choose a width. A single width shows that card, with the other two widths&rsquo; stored value and rounding error listed under it (click one to switch), or moves up to the next width if the value doesn&rsquo;t fit. <code>All</code> shows every format that can represent the value.</dd>
+        <dt>Decode</dt><dd>On the <code>Decode</code> tab, choose a width and paste the bits in hex (<code>0x40490FDB</code>; spaces and underscores are ok).</dd>
+        <dt>Click a bit</dt><dd>Any bit in a result card flips, and the formula and decoded value update live. Each card&rsquo;s hex field is editable too.</dd>
+      </dl>
+      <h3>The formats</h3>
+      <table class="how-table">
+        <thead><tr><th scope="col">Format</th><th scope="col">Sign</th><th scope="col">Exponent</th><th scope="col">Mantissa</th><th scope="col">Bias</th></tr></thead>
+        <tbody>
+          <tr><th scope="row">Half (16-bit)</th><td>1</td><td>5</td><td>10</td><td>15</td></tr>
+          <tr><th scope="row">Single (32-bit)</th><td>1</td><td>8</td><td>23</td><td>127</td></tr>
+          <tr><th scope="row">Double (64-bit)</th><td>1</td><td>11</td><td>52</td><td>1023</td></tr>
+        </tbody>
+      </table>
+      <p class="how-note">For a k-bit exponent field, bias = 2<sup>k&minus;1</sup> &minus; 1. Storing the exponent biased lets bit patterns be compared as unsigned integers for ordering.</p>
+      <h3>What the exponent field means</h3>
+      <table class="how-table">
+        <thead><tr><th scope="col">Exponent field</th><th scope="col">Mantissa</th><th scope="col">Value</th></tr></thead>
+        <tbody>
+          <tr><th scope="row">Neither all 0s nor all 1s</th><td>any</td><td><em>Normal</em>, implicit leading <code>1</code></td></tr>
+          <tr><th scope="row">All 0s</th><td>non-zero</td><td><em>Subnormal</em>, implicit leading <code>0</code>: the smallest non-zero magnitudes</td></tr>
+          <tr><th scope="row">All 0s</th><td>zero</td><td>&plusmn;0</td></tr>
+          <tr><th scope="row">All 1s</th><td>zero</td><td>&plusmn;&infin;</td></tr>
+          <tr><th scope="row">All 1s</th><td>non-zero</td><td><em>NaN</em></td></tr>
+        </tbody>
+      </table>
+      <h3 id="how-quiz">Practice</h3>
+      <dl class="how-terms">
+        <dt>Exponent quiz</dt><dd>Ten questions. Each shows a number and asks either what its exponent bits store (the real exponent plus the bias) or how far it is to the next number the format can hold, as a power of two.</dd>
+        <dt>Build a float</dt><dd>You get a number; click bits in the 16-bit card until it shows it. Fewer clicks is better.</dd>
+      </dl>
+      <p class="how-more">Go deeper: <a href="/learn/ieee754/">IEEE 754</a> &middot; <a href="/learn/fixed-point/">Fixed-point</a></p>
     </div>
   </details>
 

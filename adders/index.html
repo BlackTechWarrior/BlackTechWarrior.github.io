@@ -263,19 +263,39 @@
     <details class="how-to">
       <summary>How it works</summary>
       <div class="how-to-body">
-        <p>Compare ripple carry (RCA), carry lookahead (CLA), carry select and carry save adders side by side. Animate carry propagation one gate delay at a time to see why some adders are faster than others, and compare area, delay and the area-delay product at different bit widths.</p>
-        <ul>
-          <li>Enter two operands (A and B) in <strong>decimal, binary (<code>0b1010</code>), octal (<code>0o200</code>) or hex</strong> (<code>0xFF</code>). For carry save, a third operand C appears.</li>
-          <li>Select <strong>bit width</strong> (4, 8, 16, or 32) and check which <strong>architectures</strong> to compare.</li>
-          <li>Click <strong>Compute sum</strong> to calculate the result. The race plays one gate delay per tick; pause it, step back and forward, or drag the timeline. With the player focused, space plays and pauses and the arrow keys step.</li>
-          <li>Timing is <strong>worst case</strong>: a two-input XOR or AND takes 1 gate delay, an AND-OR carry 2 and a mux 2, and every signal lights when its slowest input path allows, whatever the operands. That is the delay a clocked design has to budget for.</li>
-          <li>The <strong>race view</strong> shows all selected architectures at once: watch CLA finish while RCA is still rippling. The description below each diagram explains the current step.</li>
-          <li><strong>Call the race</strong> before it runs: pick the adder you think finishes first and, if you like, its delay in gate delays. A right call scores a point and an exact delay two more.</li>
-          <li>The result shows the <strong>longest carry chain</strong> in your operands: how many bits one carry travels. Find operands that make it run the full width: the path the race is timed for.</li>
-          <li>The <strong>summary table</strong> compares area in FA-equivalents, worst-case delay in gate delays, and the area&times;delay product for the current bit width. Area counts the two-input gates the simulated circuit holds (a k-input gate counts k&minus;1) and divides by 5, the gates in one full adder.</li>
-          <li><strong>Carry save</strong> reduces 3 operands to a sum vector and a carry vector in 2 gate delays. Bit 0 passes straight through, and an (n&minus;1)-bit final adder (RCA or CLA, your choice) adds the rest.</li>
-          <li>Toggle <strong>Signed (two's complement)</strong> to interpret operands and results as signed integers. Enter negative values with a minus sign (e.g. <code>-5</code>). Overflow is flagged when the sign of the result is wrong (e.g. positive + positive = negative).</li>
+        <p class="how-lead">Ripple carry (RCA), carry lookahead (CLA), carry select and carry save adders race on the same operands, one gate delay per tick, so you see why some are faster and what the speed costs in area.</p>
+        <h3>Run a race</h3>
+        <ol class="how-steps">
+          <li>Enter A and B in decimal, binary (<code>0b1010</code>), octal (<code>0o200</code>) or hex (<code>0xFF</code>); carry save adds a third operand, C. Pick a bit width (4, 8, 16 or 32) and the adders to compare.</li>
+          <li>Optionally <strong>call the race</strong> first: pick the winner for a point, and its delay for two more if exact.</li>
+          <li>Click <strong>Compute sum</strong>. All selected adders run at once: pause, step back and forward, or drag the timeline; the line under each diagram explains the step.</li>
+        </ol>
+        <ul class="how-keys" aria-label="Keyboard, with the player focused">
+          <li><kbd>Space</kbd>play or pause</li>
+          <li><kbd>&larr;</kbd><kbd>&rarr;</kbd>step</li>
         </ul>
+        <h3>The cost model</h3>
+        <table class="how-table">
+          <thead><tr><th scope="col">Part</th><th scope="col">Delay (gate delays)</th></tr></thead>
+          <tbody>
+            <tr><th scope="row">Two-input XOR or AND</th><td>1</td></tr>
+            <tr><th scope="row">AND-OR carry</th><td>2</td></tr>
+            <tr><th scope="row">Mux</th><td>2</td></tr>
+          </tbody>
+        </table>
+        <p class="how-note">Timing is worst case: every signal lights when its slowest input path allows, whatever the operands, which is the delay a clocked design has to budget for. Area is in full-adder equivalents: the two-input gates in the simulated circuit (a k-input gate counts k&minus;1) divided by 5, the gates in one full adder. The summary table lists area, worst-case delay and their product at the current width.</p>
+        <h3>Reading the result</h3>
+        <dl class="how-terms">
+          <dt>Longest carry chain</dt><dd>How many bits one carry travels in your operands.</dd>
+          <dt>Carry save</dt><dd>Reduces three operands to a sum vector and a carry vector in 2 gate delays. Bit 0 passes straight through, and an (n&minus;1)-bit final adder, RCA or CLA, adds the rest.</dd>
+          <dt>Signed</dt><dd>Reads operands and results as two&rsquo;s complement; enter negatives with a minus sign (<code>-5</code>). Overflow is flagged when the result&rsquo;s sign is wrong, such as positive + positive = negative.</dd>
+        </dl>
+        <h3>Things to try</h3>
+        <ul>
+          <li>Watch CLA finish while RCA is still rippling.</li>
+          <li>Find operands whose carry chain runs the full width: the path the race is timed for.</li>
+        </ul>
+        <p class="how-more">Go deeper: <a href="/learn/rca/">Ripple carry</a> &middot; <a href="/learn/cla/">Carry lookahead</a> &middot; <a href="/learn/carry-select/">Carry select</a> &middot; <a href="/learn/carry-save/">Carry save</a> &middot; <a href="/learn/gate-delay/">Gate delay</a> &middot; <a href="/learn/overflow-detection/">Overflow detection</a></p>
       </div>
     </details>
 

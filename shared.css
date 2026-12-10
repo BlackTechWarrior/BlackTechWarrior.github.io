@@ -529,6 +529,37 @@ body.dark .tool-strip a[aria-current="page"] { background: var(--well); }
   color: var(--ink);
 }
 .how-to-body strong { color: var(--ink); }
+.how-to-body code { white-space: nowrap; }   /* short examples like A * (B + C') stay on one line */
+
+/* How it works building blocks. Each tool picks the ones its content needs, in its own order:
+   h3 labels its blocks; .how-steps for doing, .how-table for numbers, .how-terms for meanings and rules,
+   .how-keys for shortcuts, .how-more for the Learn topics that go deeper. */
+.how-to-body h3 { margin: var(--s-5) 0 var(--s-2); font-family: var(--font-sans); font-size: var(--fs-sm); font-weight: 600; letter-spacing: .02em; color: var(--ink); }
+.how-to-body h3:first-child { margin-top: 0; }
+.how-to-body .how-lead { color: var(--ink); }
+.how-steps { margin: 0; padding: 0; list-style: none; counter-reset: how; }
+.how-steps > li { position: relative; padding-left: 28px; margin-bottom: var(--s-2); counter-increment: how; }
+.how-steps > li::before {
+  content: counter(how); position: absolute; left: 0; top: .2em;
+  display: inline-grid; place-items: center; width: 18px; height: 18px; border-radius: 999px;
+  background: var(--select); color: var(--ink); font-size: var(--fs-2xs); font-weight: 600; line-height: 1;
+}
+.how-table { border-collapse: collapse; margin: 0; font-size: var(--fs-sm); }
+.how-table th, .how-table td { padding: 5px var(--s-4) 5px 0; text-align: left; border-bottom: 1px solid var(--border-soft); vertical-align: top; }
+.how-table thead th { font-weight: 500; color: var(--muted); font-size: var(--fs-xs); }
+.how-table tbody th { font-weight: 500; color: var(--ink); }
+.how-table tr:last-child > * { border-bottom: 0; }
+.how-table td { font-variant-numeric: tabular-nums; }
+.how-note { margin: var(--s-2) 0 0; font-size: var(--fs-sm); color: var(--muted); }
+.how-terms { display: grid; grid-template-columns: minmax(7rem, max-content) minmax(0, 1fr); gap: var(--s-2) var(--s-4); margin: 0; }
+.how-terms dt { color: var(--ink); font-weight: 500; }
+.how-terms dd { margin: 0; }
+@media (max-width: 560px) { .how-terms { grid-template-columns: 1fr; gap: 2px; } .how-terms dd { margin-bottom: var(--s-2); } }
+.how-keys { display: flex; flex-wrap: wrap; gap: var(--s-2) var(--s-4); margin: 0; padding: 0; list-style: none; font-size: var(--fs-sm); }
+.how-steps + .how-keys { padding-left: 28px; }
+.how-keys kbd { font-family: var(--font-sans); font-size: var(--fs-xs); padding: 1px 6px; margin-right: 4px; border: 1px solid var(--border); border-radius: 6px; color: var(--ink); background: var(--bg); }
+.how-more { margin: var(--s-5) 0 0; padding-top: var(--s-3); border-top: 1px solid var(--border-soft); font-size: var(--fs-sm); }
+.how-more a { color: var(--ink); }
 
 /* ── Panels ──────────────────────────────────────────────────── */
 .section, .panel {

@@ -182,17 +182,29 @@
   <details class="how-to">
     <summary>How it works</summary>
     <div class="how-to-body">
-      <p>Type an expression and the circuit is drawn as you type. Every gate is placed by hand-written layout code: inputs on the left, output on the right, wires routed between them.</p>
+      <p class="how-lead">The circuit is drawn as you type. Hand-written layout code places every gate: inputs on the left, output on the right, wires routed between them.</p>
+      <h3>Writing expressions</h3>
       <ul>
-        <li>Gates: AND, OR, NOT, XOR, NAND, NOR and XNOR. Variable names and operator words ignore case, so <code>a</code> and <code>A</code> are the same input.</li>
-        <li>Letters side by side multiply, as in the K-map generator: <code>AB + CD</code> is <code>A&middot;B + C&middot;D</code>, and <code>A'B</code> is <code>A'&middot;B</code>. For a longer name, include a digit or underscore: <code>x1</code>, <code>in_a</code>.</li>
-        <li>Symbols and words mix freely: <code>A * (B + C')</code> and <code>A and (B or not C)</code> draw the same circuit.</li>
-        <li><strong>Natural fan-in</strong> lets a gate take as many inputs as the expression gives it. <strong>2-input only</strong> rebuilds every gate from 2-input gates, the way most gate libraries do.</li>
-        <li><strong>Truth table</strong> lists every input combination and the output. <strong>Export SVG</strong> and <strong>Export PNG</strong> save the diagram as drawn.</li>
-        <li>With 2 to 6 variables, <strong>Simplify with K-Map</strong> carries the expression to the K-map generator, which can send its minimized result back here.</li>
-        <li><strong>Simulate</strong> lets you flip inputs (click a name or a chip, or a truth table row) and replays the change one gate delay per step, with every gate counted as one delay. A brief wrong value at the output is reported as a hazard.</li>
-        <li><strong>Longest path</strong> highlights the path through the most gates, which sets the circuit's delay under that same unit-delay model.</li>
+        <li>Gates: AND, OR, NOT, XOR, NAND, NOR and XNOR. Symbols and words mix freely, so <code>A * (B + C')</code> and <code>A and (B or not C)</code> draw the same circuit. Every symbol and word is under <strong>Operators</strong>.</li>
+        <li>Names and operator words ignore case: <code>a</code> and <code>A</code> are the same input.</li>
+        <li>Letters side by side are ANDed, as in the K-map generator: <code>AB + CD</code> is <code>A&middot;B + C&middot;D</code>, and <code>A'B</code> is <code>A'&middot;B</code>. For a longer name include a digit or underscore: <code>x1</code>, <code>in_a</code>.</li>
       </ul>
+      <h3>Views and options</h3>
+      <dl class="how-terms">
+        <dt>Natural fan-in</dt><dd>A gate takes as many inputs as the expression gives it.</dd>
+        <dt>2-input only</dt><dd>Rebuilds every gate from 2-input gates, as most gate libraries do.</dd>
+        <dt>Simulate</dt><dd>Flip an input (click its name, a chip or a truth table row) and the change replays one gate delay per step. A brief wrong value at the output is reported as a hazard.</dd>
+        <dt>Longest path</dt><dd>Highlights the path through the most gates, which sets the circuit&rsquo;s delay.</dd>
+        <dt>Truth table</dt><dd>Every input combination and the output.</dd>
+      </dl>
+      <p class="how-note">Simulate and Longest path count every gate as one delay.</p>
+      <h3>Taking it further</h3>
+      <ul>
+        <li><strong>Export SVG</strong> and <strong>Export PNG</strong> save the diagram as drawn.</li>
+        <li>With 2 to 6 variables, <strong>Simplify with K-Map</strong> carries the expression to the K-map generator, which can send its minimized result back here.</li>
+      </ul>
+      <p class="how-more">Go deeper: <a href="/learn/logic-gates/">Logic gates</a> &middot; <a href="/learn/circuit-diagrams/">Circuit diagrams</a> &middot; <a href="/learn/gate-delay/">Gate delay</a> &middot; <a href="/learn/critical-path/">Critical path</a></p>
+    </div>
     </div>
   </details>
 

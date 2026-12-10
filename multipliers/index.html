@@ -232,22 +232,43 @@
     <details class="how-to">
       <summary>How it works</summary>
       <div class="how-to-body">
-        <p>Four multiplier architectures run on the same operands and race against each other. Each lane computes the product through its own datapath (registers, adder rows or counter tree), and every step lands at the gate delay its hardware needs. Compare how each design trades area for speed.</p>
-        <ul>
-          <li>Enter operands A and B in <strong>decimal, binary (<code>0b1010</code>), octal (<code>0o200</code>) or hex</strong> (<code>0xFF</code>).</li>
-          <li>Pick a <strong>bit width</strong> (4, 8, 12 or 16) and tick the <strong>architectures</strong> to compare.</li>
-          <li>Click <strong>Compute product</strong> and the race plays. Pause it, step back and forward to the next point where any lane changes, or drag the timeline; the line under each diagram explains the current step. With the player focused, space plays and pauses and the arrow keys step.</li>
-          <li><strong>Call the race</strong> before it runs: pick the multiplier you think finishes first and, if you like, its delay in gate delays. A right call scores a point and an exact delay two more.</li>
-          <li>The product line counts the <strong>nonzero partial products</strong> for shift-and-add and for Booth. Look for a B with long runs of ones, where Booth needs far fewer adds and subtracts.</li>
-          <li><strong>Delay</strong> is in gate delays: AND, NAND and XOR 1, a half adder 1, a full adder 2 to its sum and carry, a w-bit ripple-carry adder 2w, a w-bit carry lookahead adder 4&lceil;log<sub>4</sub>w&rceil;. Registers load and shift on the clock edge.</li>
-          <li><strong>Area</strong> is in full-adder equivalents, final adders included: a full adder 1, a half adder 0.4, a two-input gate 0.2 (a full adder is about five gates), a carry lookahead adder 0.6 per bit plus 4 per 4-bit lookahead unit. Registers and control are not counted. The comparison table lists area, delay and their product.</li>
-          <li><strong>Shift-and-add</strong> is the sequential multiplier from Patterson and Hennessy: the product register holds the running sum in its upper half and B in its lower half. Each of n steps tests the lowest bit, adds the multiplicand into the upper half when it is 1 (keeping the carry-out), and shifts the whole register right.</li>
-          <li><strong>Booth radix-2</strong> runs the A, Q, Q<sub>&minus;1</sub> register algorithm. Each cycle looks at Q<sub>0</sub> and Q<sub>&minus;1</sub>: 01 adds M, 10 subtracts it by adding M inverted plus a carry-in of 1, 00 and 11 do nothing; then A, Q and Q<sub>&minus;1</sub> shift right arithmetically. A is n+1 bits so A &plusmn; M always fits, and an unsigned B takes one extra cycle. A run of ones in B costs one subtract and one add.</li>
-          <li><strong>Array multiplier</strong> is a carry-save array: AND gates form every partial product bit at once, each row of adders hands its carries diagonally to the next row instead of rippling them, and a ripple-carry adder merges the last sum and carry vectors.</li>
-          <li><strong>Wallace tree</strong> groups the rows in threes. Full adders (3:2 counters) and half adders (2:2) work on every column at once, so the tallest column shrinks level by level until two rows remain. The final adder spans only the columns that still hold two bits, about 1.5n of them, and is a carry lookahead adder, the usual textbook pairing. Switch it to ripple carry to see why: that ripple is longer than the array's own final adder, so the tree finishes after the array.</li>
-          <li><strong>Signed mode:</strong> shift-and-add sign-extends into an n+1-bit adder, shifts right arithmetically, and in the last step subtracts the multiplicand, because B's top bit weighs &minus;2<sup>n&minus;1</sup>. Array and Wallace use the modified Baugh-Wooley scheme: bits that involve exactly one sign bit are inverted (shown with a bar over them), and a 1 at column n and at column 2n&minus;1 corrects the sum.</li>
-          <li>Choose <strong>Signed (two's complement)</strong> to read the operands and the 2n-bit result as signed integers.</li>
+        <p class="how-lead">Four multipliers race on the same operands. Every step lands at the gate delay its hardware needs, so you see how each design trades area for speed.</p>
+        <h3>Run a race</h3>
+        <ol class="how-steps">
+          <li>Enter A and B in decimal, binary (<code>0b1010</code>), octal (<code>0o200</code>) or hex (<code>0xFF</code>). Pick a bit width (4, 8, 12 or 16) and the multipliers to compare. <strong>Signed</strong> reads the operands and the 2n-bit product as two&rsquo;s complement.</li>
+          <li>Optionally <strong>call the race</strong> first: pick the winner for a point, and its delay for two more if exact.</li>
+          <li>Click <strong>Compute product</strong>. Pause, step to the next point where any lane changes, or drag the timeline; the line under each diagram explains the step.</li>
+        </ol>
+        <ul class="how-keys" aria-label="Keyboard, with the player focused">
+          <li><kbd>Space</kbd>play or pause</li>
+          <li><kbd>&larr;</kbd><kbd>&rarr;</kbd>step</li>
         </ul>
+        <h3>The cost model</h3>
+        <table class="how-table">
+          <thead><tr><th scope="col">Part</th><th scope="col">Delay (gate delays)</th><th scope="col">Area (full-adder equivalents)</th></tr></thead>
+          <tbody>
+            <tr><th scope="row">AND, NAND, XOR</th><td>1</td><td>0.2</td></tr>
+            <tr><th scope="row">Half adder</th><td>1</td><td>0.4</td></tr>
+            <tr><th scope="row">Full adder</th><td>2 to sum and carry</td><td>1</td></tr>
+            <tr><th scope="row">w-bit ripple carry</th><td>2w</td><td>w</td></tr>
+            <tr><th scope="row">w-bit carry lookahead</th><td>4&lceil;log<sub>4</sub>w&rceil;</td><td>0.6 per bit + 4 per 4-bit lookahead unit</td></tr>
+          </tbody>
+        </table>
+        <p class="how-note">Registers load and shift on the clock edge. Registers and control count no area; final adders do. The comparison table lists area, delay and their product.</p>
+        <h3>The four designs</h3>
+        <dl class="how-terms">
+          <dt>Shift-and-add</dt><dd>The sequential multiplier from Patterson and Hennessy. The product register holds the running sum in its upper half and B in its lower half. Each of n steps adds the multiplicand into the upper half when the lowest bit is 1, keeping the carry-out, then shifts the whole register right.</dd>
+          <dt>Booth radix-2</dt><dd>The A, Q, Q<sub>&minus;1</sub> register algorithm. Q<sub>0</sub>Q<sub>&minus;1</sub> = 01 adds M, 10 subtracts it (M inverted plus a carry-in of 1), 00 and 11 do nothing; then all three shift right arithmetically. A is n+1 bits so A &plusmn; M always fits, and an unsigned B takes one extra cycle.</dd>
+          <dt>Array</dt><dd>A carry-save array. AND gates form every partial product bit at once, each adder row hands its carries diagonally to the next instead of rippling them, and a ripple-carry adder merges the last sum and carry vectors.</dd>
+          <dt>Wallace tree</dt><dd>Full adders (3:2) and half adders (2:2) work on every column at once, shrinking the tallest column level by level until two rows remain. The final adder spans only the columns still holding two bits, about 1.5n, and is carry lookahead by default.</dd>
+          <dt>Signed</dt><dd>Shift-and-add sign-extends into an n+1-bit adder, shifts right arithmetically, and subtracts the multiplicand in the last step, because B&rsquo;s top bit weighs &minus;2<sup>n&minus;1</sup>. Array and Wallace use modified Baugh-Wooley: bits with exactly one sign bit are inverted (shown with a bar), and a 1 at columns n and 2n&minus;1 corrects the sum.</dd>
+        </dl>
+        <h3>Things to try</h3>
+        <ul>
+          <li>Give B long runs of ones. The product line counts <strong>nonzero partial products</strong> for shift-and-add and Booth, and Booth needs one subtract and one add per run.</li>
+          <li>Switch the Wallace tree&rsquo;s final adder to ripple carry. That ripple is longer than the array&rsquo;s own final adder, so the tree finishes after the array.</li>
+        </ul>
+        <p class="how-more">Go deeper: <a href="/learn/shift-and-add/">Shift-and-add</a> &middot; <a href="/learn/booth-algorithm/">Booth&rsquo;s algorithm</a> &middot; <a href="/learn/array-multiplier/">Array multiplier</a> &middot; <a href="/learn/wallace-tree/">Wallace tree</a> &middot; <a href="/learn/area-vs-speed/">Area vs speed</a></p>
       </div>
     </details>
 

@@ -394,16 +394,31 @@
   <details class="how-to">
     <summary>How it works</summary>
     <div class="how-to-body">
-      <p>This order book simulator lets you place limit and market orders against a live book and watch how a matching engine fills them in real time. Use step mode to walk through price-time priority (FIFO) matching one operation at a time, or load preset scenarios to see how sweeps, iceberg orders, and spread collapses actually work.</p>
-      <p><strong>The book</strong> shows all resting buy orders (bids, green) and sell orders (asks, red) for a fictional instrument. Asks are on top, bids on bottom, with the spread in the middle. Each row shows the price, total quantity and number of orders at that level, cumulative depth, and a depth bar.</p>
-      <p><strong>Place orders</strong> using the entry panel. Choose Buy/Sell, Limit/Market, set a price (for limit orders) and quantity, then submit. Click any price level in the book to auto-fill the price input.</p>
-      <p><strong>Limit orders</strong> rest in the book if they don't cross the spread. If they do cross (buy price &ge; best ask, or sell price &le; best bid), they match against resting orders at each level using FIFO (first in, first out) priority.</p>
-      <p><strong>Market orders</strong> fill immediately at the best available price(s), walking through levels if needed. A market order never rests: if the other side runs out part way, the unfilled remainder is cancelled, and if there is nothing to fill against at all, the order is rejected.</p>
-      <p><strong>Step mode</strong> is the teaching feature. Turn it on, then submit an order or load a scenario. Each step of the matching algorithm is shown one at a time on the step player: play it, step back and forward, or drag the timeline. The space bar steps forward from anywhere outside a field; with the player focused it plays and pauses and the arrow keys step. Watch how the engine checks prices, fills quantities, and handles partial fills.</p>
-      <p><strong>Predict each fill</strong>: before an order matches, guess how many price levels it will trade at (0 if it will not trade). The reveal gives the fill and the average price, and right calls build a streak.</p>
-      <p><strong>Your position</strong> under the order form tracks your own fills: net quantity and profit or loss marked to the mid. Buy at the ask and sell at the bid and you will see what crossing the spread costs.</p>
-      <p><strong>Scenarios</strong> preset the book and queue specific orders to demonstrate interesting behaviors. Each auto-enables step mode so you can walk through what happens.</p>
-      <p><strong>Reset</strong> generates a fresh random book. The shape, depth, spread width, and order distribution will be different each time.</p>
+      <p class="how-lead">Place limit and market orders against a live book and watch a matching engine fill them with price-time priority (FIFO), one operation at a time if you like.</p>
+      <h3>The book</h3>
+      <p>Resting sell orders (asks, red) sit on top, buy orders (bids, green) below, the spread between them, for a fictional instrument. Each row shows the price, total quantity and order count at that level, cumulative depth and a depth bar. Click a level to fill in the price. <strong>Reset book</strong> generates a fresh random book, with a different shape, depth, spread and order distribution each time.</p>
+      <h3>Orders</h3>
+      <dl class="how-terms">
+        <dt>Limit</dt><dd>Rests in the book unless it crosses the spread (buy price &ge; best ask, or sell price &le; best bid). Then it matches resting orders level by level, first in, first out.</dd>
+        <dt>Market</dt><dd>Fills at once at the best prices, walking through levels as needed. It never rests: if the other side runs out part way, the remainder is cancelled; with nothing to fill against, the order is rejected.</dd>
+      </dl>
+      <p class="how-note">Choose Buy or Sell and Limit or Market in the entry panel, set a price (limit only) and quantity, then submit.</p>
+      <h3>Step through matching</h3>
+      <ol class="how-steps">
+        <li>Turn on <strong>Step mode</strong>, then submit an order or load a scenario (scenarios turn it on for you).</li>
+        <li>Play, step back and forward, or drag the timeline, and watch the engine check prices, fill quantities and handle partial fills.</li>
+        <li>Optionally <strong>predict each fill</strong>: how many price levels the order will trade at (0 if none). The reveal gives the fill and average price; right calls build a streak.</li>
+      </ol>
+      <ul class="how-keys">
+        <li><kbd>Space</kbd>step forward (outside a field); play or pause with the player focused</li>
+        <li><kbd>&larr;</kbd><kbd>&rarr;</kbd>step, with the player focused</li>
+      </ul>
+      <h3>Things to try</h3>
+      <ul>
+        <li>Load a <strong>scenario</strong>: each presets the book and queues orders that show a sweep, an iceberg, a spread collapse and more.</li>
+        <li>Buy at the ask and sell at the bid. <strong>Your position</strong>, under the order form, tracks your net quantity and profit or loss marked to the mid, so you see what crossing the spread costs.</li>
+      </ul>
+      <p class="how-more">Go deeper: <a href="/learn/order-book-mechanics/">Order book mechanics</a> &middot; <a href="/learn/order-matching-engine/">Matching engines</a></p>
     </div>
   </details>
 
