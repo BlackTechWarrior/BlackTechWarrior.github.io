@@ -2027,7 +2027,7 @@ body[data-quiz="build"] .tool-layout:has(> .tool-controls[data-quiz-hide~="build
   body.app a { color: inherit; }
   body.app * { -webkit-print-color-adjust: exact; print-color-adjust: exact; }   /* K-map group colours, bit fills */
 }
-h1[tabindex="-1"]:focus { outline: none; }
+h1[tabindex="-1"]:focus, #sheet-title:focus { outline: none; }
 
 .nav-item:has(.nav-mark) { justify-content: flex-start; }
 .nav-mark { display: inline-block; flex: none; width: 6px; height: 6px; margin-left: calc(5px - var(--s-2)); border-radius: 1.5px; background: var(--accent); transform: translateY(-1px); }   /* 5px from the name, as PM is from its dot */
