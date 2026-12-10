@@ -2622,11 +2622,21 @@ function landingHTML() {
   }
   html += '</ul></nav>';
   html += '<div class="learn-groups">';
+  const CAT_MARKS = {
+    foundations: 'logic',
+    timing: 'timing',
+    multipliers: 'arithmetic',
+    adders: 'arithmetic',
+    numbers: 'numbers',
+    orderbook: 'markets',
+    memory: 'memory',
+  };
   for (const [key, cat] of cats) {
     const catTopics = topicsIn(key);
     if (!catTopics.length) continue;
+    const mk = CAT_MARKS[key] ? `<span class="p14m-mark" data-mark="${CAT_MARKS[key]}" aria-hidden="true"></span>` : '';
     html += `<section class="learn-group" aria-labelledby="cat-${key}">`;
-    html += `<h2 id="cat-${key}">${cat.name}</h2>`;
+    html += `<h2 id="cat-${key}">${mk}${cat.name}</h2>`;
     if (cat.intro) html += `<p class="learn-intro">${cat.intro}</p>`;
     const row = (topic) => '<li class="learn-row">' +
       `<a class="learn-title" href="${topicUrl(topic.id)}">${topic.title}</a>` +
@@ -2846,6 +2856,7 @@ if (typeof document !== 'undefined') {
     const content = document.getElementById('content');
     if (!content) return;
     if (!content.querySelector('.learn-landing')) content.innerHTML = landingHTML();
+    if (window.p14mInitMarks) p14mInitMarks(content);
     if (spying) return;
     spying = true;
     // "Show N more" under a long group

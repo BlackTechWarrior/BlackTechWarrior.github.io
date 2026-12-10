@@ -55,7 +55,7 @@
     .diagram-wrap svg { display: block; margin: 0 auto; }
     .diagram-full { overflow: auto; }
     .diagram-empty {
-      display: flex; align-items: center; justify-content: center;
+      display: flex; flex-direction: column; align-items: center; justify-content: center; gap: var(--s-3);
       min-height: 240px; padding: var(--s-4); text-align: center;
       color: var(--muted); font-size: var(--fs-md);
     }
@@ -231,7 +231,7 @@
           </div>
         </div>
         <div class="diagram-wrap" id="diagramWrap">
-          <div class="diagram-empty">Type an expression to draw its circuit</div>
+          <div class="diagram-empty"><span class="p14m-mark p14m-mark-lg" data-mark="logic" aria-hidden="true"></span><span>Type an expression to draw its circuit</span></div>
         </div>
         <div id="overlayInfo" class="overlay-info" aria-live="polite" hidden></div>
         <p id="cgEgg" class="cg-egg" hidden></p>
@@ -471,7 +471,8 @@ function generate() {
 
   var ttBtn = document.getElementById('btnTT'); ttBtn.setAttribute('aria-pressed', 'false');
   if (!expr) {
-    wrap.innerHTML = '<div class="diagram-empty">Type an expression to draw its circuit</div>';
+    wrap.innerHTML = '<div class="diagram-empty"><span class="p14m-mark p14m-mark-lg" data-mark="logic" aria-hidden="true"></span><span>Type an expression to draw its circuit</span></div>';
+    if (window.p14mInitMarks) p14mInitMarks(wrap);
     document.getElementById('exportRow').hidden = true;
     showError(''); currentCircuit = null; currentAst = null; currentVars = [];
     updateKmapLink(); applyOverlay(); checkFullAdder(); return;
