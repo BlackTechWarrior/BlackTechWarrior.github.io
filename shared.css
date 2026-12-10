@@ -2029,9 +2029,6 @@ body[data-quiz="build"] .tool-layout:has(> .tool-controls[data-quiz-hide~="build
 }
 h1[tabindex="-1"]:focus, #sheet-title:focus { outline: none; }
 
-.nav-item:has(.nav-mark) { justify-content: flex-start; }
-.nav-mark { display: inline-block; flex: none; width: 6px; height: 6px; margin-left: calc(5px - var(--s-2)); border-radius: 1.5px; background: var(--accent); transform: translateY(-1px); }   /* 5px from the name, as PM is from its dot */
-
 /* Rolling digits */
 .roll { display: inline-block; animation: roll-up 220ms var(--ease-out) both; }
 .roll-down { animation-name: roll-down; }
@@ -2107,3 +2104,33 @@ h1[tabindex="-1"]:focus, #sheet-title:focus { outline: none; }
 .masthead-bar > .mark { min-width: 0; }   /* a long name may wrap rather than push the header icons off a narrow screen, as the h1 name does */
 .btn-reset:disabled { opacity: .4; cursor: default; pointer-events: none; }
 .is-copied { color: var(--accent-ink) !important; }
+
+/* ── Icon hover micro-motion (physical, one-shot, hover-capable devices only) ── */
+.nav-search svg, .search-btn svg, .top-search svg,
+.nav-dock svg path,
+.theme-switch button svg,
+.menu-btn svg, .icon-btn svg,
+.to-top svg, .player-btn svg {
+  transition: transform 180ms var(--ease-out);
+}
+.nav-search svg, .search-btn svg, .top-search svg { transform-origin: 45% 45%; }
+.theme-switch button svg, .menu-btn svg, .icon-btn svg, .player-btn svg { transform-origin: center; }
+@media (hover: hover) {
+  .nav-search:hover svg, .search-btn:hover svg, .top-search:hover svg { transform: scale(1.1) rotate(-8deg); }
+  body:not(.nav-docked) .nav-dock:hover svg path { transform: translateX(-14px); }
+  body.nav-docked .nav-dock:hover svg path { transform: translateX(18px); }
+  .theme-switch button[data-theme-set="light"]:hover svg { transform: rotate(24deg); }
+  .theme-switch button[data-theme-set="dark"]:hover svg { transform: rotate(-14deg); }
+  .menu-btn:hover svg { transform: scale(1.06); }
+  .menu-btn[aria-expanded="true"]:hover svg { transform: rotate(90deg); }
+  .icon-btn:not(.search-btn):hover svg { transform: scale(1.08); }
+  .to-top:hover svg { transform: translateY(-2px); }
+  .player-btn:hover:not(:disabled) svg { transform: scale(1.08); }
+}
+@media (prefers-reduced-motion: reduce) {
+  .nav-search svg, .search-btn svg, .top-search svg,
+  .nav-dock svg path,
+  .theme-switch button svg,
+  .menu-btn svg, .icon-btn svg,
+  .to-top svg, .player-btn svg { transition: none; transform: none !important; }
+}
