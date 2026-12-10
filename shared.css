@@ -876,9 +876,10 @@ select.inp, .select {
   transition: color var(--dur-quick) var(--ease-out), background var(--dur-quick) var(--ease-out);
 }
 .feedback-btn svg { width: 20px; height: 20px; }
-@media (hover: hover) { .feedback-btn:not(:disabled):not([data-picked]):hover { background: var(--hover); color: var(--ink); } }
+@media (hover: hover) { .feedback-btn:not([data-picked]):hover { background: var(--hover); color: var(--ink); } }
 .feedback-btn[data-picked] { color: var(--ink); cursor: default; }
-.feedback-btn:disabled:not([data-picked]) { opacity: .35; cursor: default; }
+.feedback-btn[aria-pressed="false"] { opacity: .5; }
+@media (hover: hover) { .feedback-btn[aria-pressed="false"]:hover { opacity: 1; } }
 .feedback-thanks { font-size: var(--fs-md); color: var(--ink-2); }
 .feedback-thanks:empty { display: none; }
 .feedback-thanks a { color: var(--ink); }

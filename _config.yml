@@ -2,6 +2,7 @@
 exclude:
   - DESIGN.md
   - FUTURE.md
+  - firestore.rules
   - og-template.html
   - scripts/
   - tests/
