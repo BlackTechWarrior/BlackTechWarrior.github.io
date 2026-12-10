@@ -425,6 +425,14 @@ body.reading .topic-section h2 { font-size: var(--fs-3xl); }
 .topic-icon svg { width: 20px; height: 20px; }
 @media (hover: hover) { .topic-icon:hover { background: var(--hover); color: var(--ink); } }
 .topic-icon[aria-pressed="true"] { background: var(--select); color: var(--ink); }
+/* Reading mode: closed book (left page folded onto the right, centred) when off, open when on */
+.book-ic .book-g, .book-ic .book-left { transform-box: view-box; transition: transform 320ms var(--ease-out); }
+.book-ic .book-g { transform: translateX(-48px); }
+.book-ic .book-left { transform-origin: 128px 128px; transform: scaleX(-1); }
+.reading-toggle[aria-pressed="true"] .book-g, .reading-toggle[aria-pressed="true"] .book-left { transform: none; }
+.share-btn svg { transition: transform 180ms var(--ease-out); }
+@media (hover: hover) { .share-btn:hover svg { transform: rotate(-12deg) scale(1.06); } }
+@media (prefers-reduced-motion: reduce) { .book-ic .book-g, .book-ic .book-left, .share-btn svg { transition: none; } }
 .share-note { position: absolute; right: 0; top: 100%; white-space: nowrap; font-size: var(--fs-sm); color: var(--ink-2); }
 .share-note:empty { display: none; }
 

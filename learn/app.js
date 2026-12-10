@@ -2594,7 +2594,8 @@ const ICONS = (() => {
   const svg = d => `<svg viewBox="0 0 256 256" aria-hidden="true"><path fill="currentColor" d="${d}"/></svg>`;
   return {
     out: svg('M200,64V168a8,8,0,0,1-16,0V83.31L69.66,197.66a8,8,0,0,1-11.32-11.32L172.69,72H88a8,8,0,0,1,0-16H192A8,8,0,0,1,200,64Z'),
-    book: svg('M232,48H160a40,40,0,0,0-32,16A40,40,0,0,0,96,48H24a8,8,0,0,0-8,8V200a8,8,0,0,0,8,8H96a24,24,0,0,1,24,24,8,8,0,0,0,16,0,24,24,0,0,1,24-24h72a8,8,0,0,0,8-8V56A8,8,0,0,0,232,48ZM96,192H32V64H96a24,24,0,0,1,24,24V200A39.81,39.81,0,0,0,96,192Zm128,0H160a39.81,39.81,0,0,0-24,8V88a24,24,0,0,1,24-24h64Z'),
+    // Two pages; with reading mode off the left page lies folded over the right (closed), on it opens (see learn.css)
+    book: '<svg class="book-ic" viewBox="0 0 256 256" aria-hidden="true"><g class="book-g" fill="none" stroke="currentColor" stroke-linejoin="round" stroke-width="16"><path d="M128 80C152 64 192 64 224 72V200C192 192 152 192 128 208Z"/><path class="book-left" d="M128 80C104 64 64 64 32 72V200C64 192 104 192 128 208Z"/></g></svg>',
     share: svg('M176,160a39.89,39.89,0,0,0-28.62,12.09l-46.1-29.63a39.8,39.8,0,0,0,0-28.92l46.1-29.63a40,40,0,1,0-8.66-13.45l-46.1,29.63a40,40,0,1,0,0,55.82l46.1,29.63A40,40,0,1,0,176,160Zm0-128a24,24,0,1,1-24,24A24,24,0,0,1,176,32ZM64,152a24,24,0,1,1,24-24A24,24,0,0,1,64,152Zm112,72a24,24,0,1,1,24-24A24,24,0,0,1,176,224Z'),
     caret: svg('M213.66,101.66l-80,80a8,8,0,0,1-11.32,0l-80-80A8,8,0,0,1,53.66,90.34L128,164.69l74.34-74.35a8,8,0,0,1,11.32,11.32Z'),
     up: svg('M205.66,117.66a8,8,0,0,1-11.32,0L136,59.31V216a8,8,0,0,1-16,0V59.31L61.66,117.66a8,8,0,0,1-11.32-11.32l72-72a8,8,0,0,1,11.32,0l72,72A8,8,0,0,1,205.66,117.66Z'),
@@ -2909,8 +2910,9 @@ if (typeof document !== 'undefined') {
       }
       (window.p14mCopy ? window.p14mCopy(url) : Promise.resolve(false)).then(ok => {
         note.textContent = ok ? 'Link copied' : 'Copy failed';
+        if (ok && window.p14mCheckIcon) btn.innerHTML = window.p14mCheckIcon;
         clearTimeout(t);
-        t = setTimeout(() => { note.textContent = ''; }, 2000);
+        t = setTimeout(() => { note.textContent = ''; btn.innerHTML = ICONS.share; }, 2000);
       });
     });
   }

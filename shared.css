@@ -876,6 +876,9 @@ select.inp, .select {
   transition: color var(--dur-quick) var(--ease-out), background var(--dur-quick) var(--ease-out);
 }
 .feedback-btn svg { width: 20px; height: 20px; }
+.feedback-btn.just-picked svg { animation: fb-pop 360ms var(--ease-out); }
+@keyframes fb-pop { 0% { transform: scale(1); } 45% { transform: scale(1.28) rotate(-8deg); } 100% { transform: scale(1); } }
+@media (prefers-reduced-motion: reduce) { .feedback-btn.just-picked svg { animation: none; } }
 @media (hover: hover) { .feedback-btn:not([data-picked]):hover { background: var(--hover); color: var(--ink); } }
 .feedback-btn[data-picked] { color: var(--ink); cursor: default; }
 .feedback-btn[aria-pressed="false"] { opacity: .5; }
@@ -2122,13 +2125,27 @@ h1[tabindex="-1"]:focus, #sheet-title:focus { outline: none; }
   body.nav-docked .nav-dock:hover svg path { transform: translateX(18px); }
   .theme-switch button[data-theme-set="light"]:hover svg { transform: rotate(24deg); }
   .theme-switch button[data-theme-set="dark"]:hover svg { transform: rotate(-14deg); }
-  .menu-btn:hover svg { transform: scale(1.06); }
+  .menu-btn[aria-expanded="false"]:hover .mb-top { transform: translateY(-12px); }
+  .menu-btn[aria-expanded="false"]:hover .mb-bot { transform: translateY(12px); }
   .menu-btn[aria-expanded="true"]:hover svg { transform: rotate(90deg); }
   .icon-btn:not(.search-btn):hover svg { transform: scale(1.08); }
   .to-top:hover svg { transform: translateY(-2px); }
   .player-btn:hover:not(:disabled) svg { transform: scale(1.08); }
 }
+
+/* Menu: the bars spread a little on hover and fold into an X while the menu is open */
+.menu-btn .mb-bar { transform-box: view-box; transform-origin: 128px 128px; transition: transform 260ms var(--ease-out), opacity 160ms var(--ease-out); }
+.menu-btn[aria-expanded="true"] .mb-top { transform: rotate(45deg) translateY(64px); }
+.menu-btn[aria-expanded="true"] .mb-mid { opacity: 0; transform: scaleX(0.2); }
+.menu-btn[aria-expanded="true"] .mb-bot { transform: rotate(-45deg) translateY(-64px); }
+
+/* Copied: a check draws itself in where the copy or share icon was */
+.ck-draw { stroke-dasharray: 1; stroke-dashoffset: 1; animation: ck-draw 320ms var(--ease-out) 40ms forwards; }
+@keyframes ck-draw { to { stroke-dashoffset: 0; } }
+
 @media (prefers-reduced-motion: reduce) {
+  .menu-btn .mb-bar { transition: none; }
+  .ck-draw { animation: none; stroke-dashoffset: 0; }
   .nav-search svg, .search-btn svg, .top-search svg,
   .nav-dock svg path,
   .theme-switch button svg,
