@@ -252,8 +252,12 @@ const TOPICS = [
     content: {
       problem: 'How do you represent numbers like 3.75 in hardware without a floating-point unit?',
       howItWorks: 'Fixed-point uses a regular integer with an <em>implied</em> binary point at a fixed position. The hardware does integer arithmetic; the programmer tracks where the point is.<br><br>'
-        + '<strong>Q notation:</strong> Q<em>m</em>.<em>f</em> means <em>m</em> integer bits and <em>f</em> fractional bits. In Q4.4 (8 bits total), the value 3.75 is stored as 0011.1100 = 60 (the integer 60 represents 60/2<sup>4</sup> = 3.75).<br><br>'
-        + '<strong>Arithmetic:</strong> Addition and subtraction work directly if both operands use the same Q format. Multiplication of Qm.f \u00D7 Qm.f produces a Q(2m).(2f) result: you shift right by <em>f</em> to get back to Qm.f.<br><br>'
+        + '<strong>Q notation:</strong> Q<em>m</em>.<em>f</em> names the format: <em>m</em> integer bits (the sign bit included) and <em>f</em> fraction bits, <em>m</em> + <em>f</em> bits in all. Q4.4 is 8 bits: 4 before the point, 4 after.<br><br>'
+        + '<strong>Converting:</strong> multiply by 2<sup><em>f</em></sup> and round to the nearest integer; that integer is what is stored. To read it back, divide by 2<sup><em>f</em></sup>.<br>'
+        + 'stored = round(<em>x</em> \u00D7 2<sup><em>f</em></sup>), &nbsp;value = stored \u00F7 2<sup><em>f</em></sup><br>'
+        + 'In Q4.4, 3.75 \u00D7 2<sup>4</sup> = 60, stored as 0011 1100 and read as 0011.1100. A value that is not a multiple of 2<sup>\u2212<em>f</em></sup> rounds: 3.7 \u00D7 16 = 59.2 stores 59, which reads back as 3.6875.<br><br>'
+        + '<strong>Range:</strong> the stored integer is two\u2019s complement, so the top bit is the sign. Q<em>m</em>.<em>f</em> covers \u22122<sup><em>m</em>\u22121</sup> up to 2<sup><em>m</em>\u22121</sup> \u2212 2<sup>\u2212<em>f</em></sup>: Q4.4 runs from \u22128 to 7.9375, not up to 15. (This is the ARM convention. TI counts <em>m</em> without the sign bit, so the same 8 bits are Q3.4 there; check which one a datasheet uses.)<br><br>'
+        + '<strong>Arithmetic:</strong> Addition and subtraction work directly if both operands use the same Q format. Multiplying two Q<em>m</em>.<em>f</em> numbers gives a double-width Q(2<em>m</em>).(2<em>f</em>) product. Shift it right by <em>f</em> to get back <em>f</em> fraction bits, then keep the low <em>m</em> + <em>f</em> bits; if the bits dropped from the top are not all copies of the sign bit, the result overflowed.<br><br>'
         + '<strong>Resolution:</strong> with <em>f</em> fractional bits, the smallest representable step is 2<sup>\u2212f</sup>. Q8.8 has resolution 1/256 \u2248 0.0039. More fractional bits = finer resolution but smaller integer range.',
       keyInsight: 'Fixed-point is just integer arithmetic with a bookkeeping convention. The hardware is identical to an integer ALU: no FPU needed.',
     },
@@ -1105,13 +1109,16 @@ function fixedPointWidget(container) {
   // Build inputs once
   let html = '<div class="widget-label">Try it: Fixed-point converter</div>';
   html += '<div class="fp-row">';
-  html += `<input class="fp-input" id="fpVal" value="${decimal}" placeholder="decimal" type="text" style="width:100px;">`;
+  // Each label wraps its control, so a label never wraps away from what it names
+  const field = 'display:inline-flex;align-items:center;gap:8px';
+  html += `<label style="${field}">Number <input class="fp-input" id="fpVal" value="${decimal}" placeholder="e.g. 3.75" type="text" inputmode="decimal" style="width:100px;"></label>`;
+  html += `<label style="${field}">Format `;
   html += `<select class="fp-select" id="fpFmt">`;
   for (const [m, f] of [[4,4],[8,8],[4,12],[12,4]]) {
     const sel = m === intBits && f === fracBits ? 'selected' : '';
     html += `<option value="${m},${f}" ${sel}>Q${m}.${f} (${m+f}-bit)</option>`;
   }
-  html += '</select>';
+  html += '</select></label>';
   html += '</div>';
   html += '<div id="fpOutput"></div>';
   container.innerHTML = html;
@@ -1148,10 +1155,15 @@ function fixedPointWidget(container) {
     h += '</div>';
 
     h += '<div class="fp-info">';
-    h += `<strong>Q${intBits}.${fracBits}</strong>: ${intBits} integer bits, ${fracBits} fractional bits (${totalBits} bits total)<br>`;
-    h += `Stored integer ${raw}, so the value is ${raw} / 2<sup>${fracBits}</sup> = <strong>${actual}</strong>`;
-    if (saturated) h += ` (input ${decimal} is out of range, so it saturates to the ${raw === maxVal ? 'maximum' : 'minimum'})`;
-    else if (actual !== decimal) h += ` (input ${decimal} rounded to the nearest step, ties to even)`;
+    // The working: scale by 2^f, round, and that integer is the bits above
+    const scaled = +(decimal * scale).toPrecision(12);
+    h += `<strong>Working:</strong> ${decimal} \u00D7 2<sup>${fracBits}</sup> = ${scaled}`;
+    if (saturated) h += `, beyond the ${raw === maxVal ? 'largest' : 'smallest'} stored integer, so it saturates to ${raw}`;
+    else if (scaled !== raw) h += `, which rounds to ${raw}`;
+    h += ` \u2192 stored as ${raw}${raw < 0 ? ` (two\u2019s complement ${unsigned.toString(2).padStart(totalBits, '0')})` : ''}<br>`;
+    h += `<strong>Q${intBits}.${fracBits}</strong>: ${intBits} integer bits including the sign bit, ${fracBits} fraction bits (${totalBits} bits total)<br>`;
+    h += `Reading it back: ${raw} \u00F7 2<sup>${fracBits}</sup> = <strong>${actual}</strong>`;
+    if (!saturated && actual !== decimal) h += ` (off by ${+Math.abs(actual - decimal).toPrecision(6)}: the nearest step, ties to even)`;
     h += `<br>Range: [${minDecimal}, ${maxDecimal}], resolution: ${(1/scale).toFixed(fracBits <= 8 ? fracBits : 8)}`;
     h += '</div>';
 
