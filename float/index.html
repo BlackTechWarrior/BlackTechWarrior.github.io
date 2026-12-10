@@ -1032,7 +1032,7 @@ function doEncode() {
 
   state.input = { raw, fmt: state.inputFormat, value };
   state.cards = {};
-  widths.forEach(w => { state.cards[w] = encodeBits(value, w); });
+  widths.forEach(w => { state.cards[w] = encodeInput(state.input, w); });
   renderResults();
 }
 
@@ -1118,6 +1118,40 @@ function exactTyped(raw, fmt) {
   const base = fmt === 'decimal' ? 10n : 2n;
   return e >= 0 ? { n: N * base ** BigInt(e), d: 1n } : { n: N, d: base ** BigInt(-e) };
 }
+// Round an exact typed fraction straight to a width (nearest, ties to even). Going through a
+// double first rounds twice, which is one step off for inputs near a halfway point.
+function encodeExact(x, neg, w) {
+  const fmt = FMT[w];
+  const signBit = (neg ? 1n : 0n) << BigInt(w - 1);
+  let n = x.n < 0n ? -x.n : x.n, d = x.d;
+  if (n === 0n) return signBit;
+  const bl = v => v.toString(2).length;
+  let E = bl(n) - bl(d);                                   // floor(log2(n/d)) is E or E-1
+  if (E >= 0 ? n < (d << BigInt(E)) : (n << BigInt(-E)) < d) E -= 1;
+  let q = Math.max(E, fmt.emin) - fmt.mantBits;            // weight of the last bit kept
+  let num = n, den = d;
+  if (q >= 0) den = d << BigInt(q); else num = n << BigInt(-q);
+  let kept = num / den;
+  const rem2 = (num % den) * 2n;
+  if (rem2 > den || (rem2 === den && (kept & 1n) === 1n)) kept += 1n;
+  if (kept === 0n) return signBit;
+  const hidden = 1n << BigInt(fmt.mantBits);
+  if (kept === hidden << 1n) { kept = hidden; q += 1; }     // rounding carried into a new binade
+  const expMax = (1n << BigInt(fmt.expBits)) - 1n;
+  if (kept < hidden) return signBit | kept;                // subnormal
+  const expField = BigInt(q + fmt.mantBits + fmt.bias);
+  if (expField >= expMax) return signBit | (expMax << BigInt(fmt.mantBits));   // overflow to infinity
+  return signBit | (expField << BigInt(fmt.mantBits)) | (kept - hidden);
+}
+// The typed input at a width: exactly from its digits when they can be read, else from its double
+function encodeInput(input, w) {
+  const v = input.value;
+  if (Number.isFinite(v)) {
+    const X = exactTyped(input.raw, input.fmt);
+    if (X && X !== 'big') return encodeExact(X, Object.is(v, -0) || v < 0, w);
+  }
+  return encodeBits(v, w);
+}
 // A finite stored pattern as an exact fraction: significand × 2^q
 function exactBits(bits, fmt) {
   const { sign, exp, mant } = splitBits(bits, fmt);
@@ -1152,7 +1186,7 @@ function formatErr(n, d) {
 
 function otherWidthCell(w) {
   const { raw, fmt, value } = state.input;
-  const bits = encodeBits(value, w);
+  const bits = encodeInput(state.input, w);
   const stored = decodeValue(bits, FMT[w]);
   const word = t => '<span class="fp-cmp-word">' + t + '</span>';
   if (Number.isNaN(value)) return { ok: true, err: word('not a number') };
@@ -1183,7 +1217,7 @@ function makeOtherWidths(shown) {
   [16, 32, 64].filter(w => w !== shown).forEach(w => {
     const cell = otherWidthCell(w);
     if (cell.ok) measured = true;
-    const stored = decodeValue(encodeBits(state.input.value, w), FMT[w]);
+    const stored = decodeValue(encodeInput(state.input, w), FMT[w]);
     const row = document.createElement(cell.ok ? 'button' : 'div');
     row.className = 'fp-row fp-cmp-row';
     if (cell.ok) {
@@ -1499,7 +1533,8 @@ function newRoundQ() {
   const E = -8 + Math.floor(Math.random() * 24);          // -8 .. 15: normal in half and single
   const m = Math.floor(Math.random() * 16);
   const sig = 1 + m / 16;
-  const v = (Math.random() < 0.25 ? -1 : 1) * sig * Math.pow(2, E);
+  // Gap questions stay positive: for −2^E the next larger float sits in the binade below, half as far
+  const v = (kind === 'field' && Math.random() < 0.25 ? -1 : 1) * sig * Math.pow(2, E);
   const field = Number(splitBits(encodeBits(v, w), fmt).exp);
   const answer = kind === 'field' ? field : (field - fmt.bias) - fmt.mantBits;
   rounds.q = { kind, w, fmt, E, sig, v, field, answer };
