@@ -189,6 +189,27 @@ JSON-LD (`WebApplication` for tools, `Person` + `WebSite` on the front page,
 `/learn/<id>/` so each is indexable; the hash router keeps working for
 in-app navigation.
 
+## No build step, and the math is tested
+
+The site is plain HTML, CSS and JavaScript served as written: no framework,
+no bundler, no npm dependencies. GitHub Pages could publish a build, so this
+is a choice, kept because nothing can rot (a page written today runs
+untouched in years), pages load with nothing extra to fetch, and anyone can
+view source and read the real code behind a tool on a learning site. The
+only generators are small Node scripts whose output is committed
+(`scripts/build-learn.mjs` after editing `learn/app.js`).
+
+What a build would buy, tests, does not need one: `node tests/run.mjs` loads
+each tool's live code into Node and checks it against an independent
+reference (`--full` runs the exhaustive versions). Run it before pushing a
+change to a tool's logic, and add a case for every bug fixed.
+
+Simulators show what the hardware does, the way mainstream textbooks teach
+it (Patterson & Hennessy, Harris & Harris, Weste & Harris, Hamacher,
+Parhami): each lane computes its own values through its datapath, and a
+value appears when it would settle under the page's stated delay model.
+Where a niche source disagrees with the mainstream, the mainstream wins.
+
 ## Review-only rules (no grep can hold these)
 
 - **Hierarchy**: read the page top to bottom and name each element's rung.

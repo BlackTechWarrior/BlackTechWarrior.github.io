@@ -4,3 +4,4 @@ exclude:
   - FUTURE.md
   - og-template.html
   - scripts/
+  - tests/
