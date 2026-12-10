@@ -1192,7 +1192,7 @@ function setSel(id, v) { document.getElementById(id).value = v; }
 var PRESET_NEEDS = {
   sequential: function () {
     if (blockSize > 1) return null;
-    return { tag: 'Needs 2-byte blocks', why: 'With 1-byte blocks there is no spatial locality to use, so every access misses.',
+    return { tag: 'Needs blocks of 2+ bytes', why: 'With 1-byte blocks there is no spatial locality to use, so every access misses.',
       fixLabel: 'Switch to 4-byte blocks and run', fix: function () { setSel('ca-block-size', '4'); } };
   },
   thrashing: function () {
