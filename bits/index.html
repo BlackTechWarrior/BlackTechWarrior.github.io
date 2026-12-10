@@ -98,6 +98,17 @@
     .bit-cell.click:hover { border-color: var(--border-strong); }
     .bit-cell.click:focus-visible { outline: 2px solid var(--accent-ink); outline-offset: 1px; }
     .bit-cell.highlight { background: var(--d1-wash); border-color: var(--d1); color: var(--d1); }
+    /* Shifts and rotates drawn as moves: one scroller so both rows stay in step */
+    .shift-viz { overflow-x: auto; }
+    .move-grid { display: grid; grid-template-columns: max-content max-content max-content max-content; column-gap: var(--s-3); row-gap: 6px; align-items: center; width: max-content; padding: 3px 0 3px 60px; font-family: var(--font-mono); font-size: var(--fs-xs); color: var(--ink-2); }
+    .shift-viz .move-row { max-width: none; overflow: visible; }
+    .bit-cell.spacer { visibility: hidden; }
+    .bit-cell.fill { border-style: dashed; border-color: var(--d1); color: var(--d1); background: var(--d1-wash); }
+    .bit-cell.wrap { border-color: var(--d1); color: var(--d1); background: var(--d1-wash); }
+    .bit-cell.ghost { background: transparent; border-style: dashed; color: var(--muted); opacity: 0.7; text-decoration: line-through; }
+    .shift-edge { width: 2px; align-self: stretch; background: var(--border-strong); margin: 0 5px; border-radius: 1px; flex-shrink: 0; }
+    .move-key { display: flex; flex-wrap: wrap; gap: 4px var(--s-4); align-items: center; padding: 2px 0 2px 60px; font-size: var(--fs-xs); color: var(--muted); }
+    .move-key .bit-cell { display: inline-flex; width: 12px; height: 12px; margin-right: 6px; vertical-align: -2px; }
     .bit-4 { width: 32px; height: 32px; font-size: 14px; }
     .bit-8 { width: 28px; height: 28px; font-size: 13px; }
     .bit-16 { width: 24px; height: 24px; font-size: 12px; }
@@ -171,7 +182,7 @@
       .var-top { flex-wrap: wrap; }
       .var-value-input { max-width: 140px; }
       .step-header, .trick-row { font-size: var(--fs-xs); gap: var(--s-2); }
-      .step-operand, .step-applied, .step-overflow { padding-left: 0; }
+      .step-operand, .step-applied, .step-overflow, .move-key, .move-grid { padding-left: 0; }
       .step-label { min-width: 0; }
       .step-expr { min-width: 0; }
       .trick-name { min-width: 100px; }
@@ -928,14 +939,103 @@ function checkOverflow(signedFull, unsignedFull) {
   return { signedOverflow: signedFlag, unsignedOverflow: unsignedFlag };
 }
 
+// ── Shifts and rotates, drawn as moves ──
+function plural(k, one, many) { return k + ' ' + (k === 1 ? one : (many || one + 's')); }
+function shiftDesc(op, count, v) {
+  const sign = (toUnsigned(v) >>> (bitWidth - 1)) & 1;
+  if (count >= bitWidth) {
+    return op === '>>'
+      ? 'The count is the width or more, so every bit is pushed off the right end and the sign bit (' + sign + ') fills every place.'
+      : 'The count is the width or more, so every bit is pushed off the ' + (op === '<<' ? 'left' : 'right') + ' end and zeros fill every place.';
+  }
+  if (count === 0) return 'Shifting by 0 leaves every bit where it is.';
+  if (op === '<<') return 'Every bit moves ' + plural(count, 'place') + ' left. The ' + plural(count, 'bit') + ' pushed off the left end ' + (count === 1 ? 'is' : 'are') + ' dropped, and ' + plural(count, 'zero') + ' fill in on the right.';
+  if (op === '>>') return 'Arithmetic shift: every bit moves ' + plural(count, 'place') + ' right. The ' + plural(count, 'bit') + ' pushed off the right end ' + (count === 1 ? 'is' : 'are') + ' dropped, and ' + plural(count, 'copy', 'copies') + ' of the sign bit (' + sign + ') fill in on the left, so the sign is kept.';
+  return 'Logical shift: every bit moves ' + plural(count, 'place') + ' right. The ' + plural(count, 'bit') + ' pushed off the right end ' + (count === 1 ? 'is' : 'are') + ' dropped, and ' + plural(count, 'zero') + ' fill in on the left.';
+}
+function rotateDesc(name, k, typed) {
+  const wrapNote = typed !== k ? ' (' + typed + ' mod ' + bitWidth + ' = ' + k + ')' : '';
+  if (k === 0) return 'Rotating by a multiple of the width' + wrapNote + ' leaves every bit where it is.';
+  return name === 'rol'
+    ? 'Every bit moves ' + plural(k, 'place') + ' left' + wrapNote + ', and the ' + plural(k, 'bit') + ' pushed off the left end come back in on the right. Nothing is lost.'
+    : 'Every bit moves ' + plural(k, 'place') + ' right' + wrapNote + ', and the ' + plural(k, 'bit') + ' pushed off the right end come back in on the left. Nothing is lost.';
+}
+// Cells for one row: main holds bitWidth cells (MSB first), gutter sits past one edge
+function moveCells(cells) {
+  let h = '';
+  cells.forEach((c, idx) => {
+    if (c.edge) { h += '<div class="shift-edge" aria-hidden="true"></div>'; return; }
+    if (c.gap) { h += '<div class="nibble-gap"></div>'; return; }
+    h += '<div class="bit-cell bit-small' + (c.bit === null ? ' spacer' : (c.bit ? ' b1' : ' b0')) + (c.cls ? ' ' + c.cls : '') + '"' + (c.title ? ' title="' + c.title + '"' : '') + '>' + (c.bit === null ? '' : c.bit) + '</div>';
+  });
+  return h;
+}
+function withGaps(list) {
+  const out = [];
+  list.forEach((c, i) => { if (i > 0 && (bitWidth - i) % 4 === 0) out.push({ gap: true }); out.push(c); });
+  return out;
+}
+function renderMove(step) {
+  const W = bitWidth, op = step.move.op, k = step.move.count;
+  const v = toUnsigned(step.operands[0].value), r = toUnsigned(step.result);
+  const bitAt = (x, i) => (x >>> i) & 1;               // i = 0 is the least significant bit
+  const isShift = op === '<<' || op === '>>' || op === '>>>';
+  const kk = Math.min(k, W);                            // places that move off (all of them past the width)
+  // Operand row and result row, both MSB first
+  const inRow = [], outRow = [];
+  for (let i = W - 1; i >= 0; i--) {
+    inRow.push({ bit: bitAt(v, i) });
+    let cls = '', title = '';
+    if (isShift && op === '<<' && i < kk) { cls = 'fill'; title = 'filled in with 0'; }
+    if (isShift && op !== '<<' && i >= W - kk) { cls = 'fill'; title = op === '>>' ? 'copy of the sign bit' : 'filled in with 0'; }
+    if (op === 'rol' && i < k) { cls = 'wrap'; title = 'came back in from the left end'; }
+    if (op === 'ror' && i >= W - k) { cls = 'wrap'; title = 'came back in from the right end'; }
+    outRow.push({ bit: bitAt(r, i), cls, title });
+  }
+  // The bits pushed off a shift sit past the edge they left by, in the columns they moved into
+  const lost = [], blank = [];
+  if (isShift && kk > 0) {
+    for (let j = 0; j < kk; j++) {
+      const i = op === '<<' ? W - kk + j : kk - 1 - j;  // left: top kk bits, MSB first; right: low kk bits
+      lost.push({ bit: bitAt(v, i), cls: 'ghost', title: 'pushed off and dropped' });
+      blank.push({ bit: null });
+    }
+  }
+  const left = isShift && op === '<<' && kk > 0, right = isShift && op !== '<<' && kk > 0;
+  const rowIn = (left ? blank.concat([{ edge: true }]) : []).concat(withGaps(inRow)).concat(right ? [{ edge: true }].concat(blank) : []);
+  const rowOut = (left ? lost.concat([{ edge: true }]) : []).concat(withGaps(outRow)).concat(right ? [{ edge: true }].concat(lost) : []);
+  const opName = { '<<': '<<', '>>': '>>', '>>>': '>>>', rol: 'rol', ror: 'ror' }[op];
+  // One grid for both rows, so the bits line up column for column whatever the labels say
+  const vals = x => '<span class="step-vals">' + escHtml(toSigned(x).toString()) + '&nbsp;&nbsp;' + escHtml(fmtHex(x)) + '</span>';
+  let h = '<div class="shift-viz"><div class="move-grid">';
+  h += '<span class="step-operand-expr">' + escHtml(step.operands[0].expr) + '</span><span class="step-eq">=</span><div class="bit-row move-row">' + moveCells(rowIn) + '</div>' + vals(v);
+  h += '<span class="step-operand-expr">' + opName + ' ' + k + '</span><span class="step-eq">=</span><div class="bit-row move-row">' + moveCells(rowOut) + '</div>' + vals(r);
+  h += '</div>';
+  const notes = [];
+  if (step.operands[0].fromStep) notes.push(escHtml(step.operands[0].expr) + ' comes from step ' + step.operands[0].fromStep);
+  if (step.move.countText !== String(k)) notes.push('count: ' + escHtml(step.move.countText));
+  if (notes.length) h += '<div class="move-key">' + notes.join('; ') + '</div>';
+  const keys = [];
+  if (isShift && kk > 0) keys.push('<span class="bit-cell bit-small fill b0" aria-hidden="true"></span> filled in', '<span class="bit-cell bit-small ghost b0" aria-hidden="true"></span> pushed off');
+  if (!isShift && k > 0) keys.push('<span class="bit-cell bit-small wrap b0" aria-hidden="true"></span> came back around');
+  if (keys.length) h += '<div class="move-key">' + keys.join('') + '</div>';
+  return h + '</div>';
+}
+
 // Evaluator with hierarchical step collection and overflow detection
 function evalAST(node, env) {
   let steps = [];
+  // A child joined by a looser operator keeps its parentheses in the step text: B << (1 + 2), not B << 1 + 2
+  const PREC = { '==': 1, '!=': 1, '|': 2, '^': 3, '&': 4, '<<': 5, '>>': 5, '>>>': 5, '+': 6, '-': 6, '*': 7, '/': 7, '%': 7 };
+  const wrap = (c, parentOp, right) => c.prec !== undefined && (c.prec < PREC[parentOp] || (right && c.prec === PREC[parentOp])) ? '(' + c.expr + ')' : c.expr;
+  // A count typed in the box (or a variable) is shown as it was typed; a computed one says where it came from
+  const countText = c => c.stepRef ? c.expr + ' = ' + toUnsigned(c.value) + ' (from step ' + c.stepRef + ')'
+    : c.literal ? c.expr : c.expr + ' = ' + toUnsigned(c.value);
 
   function ev(n) {
     if (n.type === 'num') {
       let v = applyMask(n.value);
-      return { value: v, expr: n.raw, count: n.value };
+      return { value: v, expr: n.raw, count: n.value, literal: true };
     }
     if (n.type === 'var') {
       let name = n.name;
@@ -1008,6 +1108,11 @@ function evalAST(node, env) {
         operation: fn.desc,
         overflow: null
       };
+      if (n.name === 'rol' || n.name === 'ror') {
+        const k = ((args[1].value % bitWidth) + bitWidth) % bitWidth;
+        step.move = { op: n.name, count: k, countText: countText(args[1]) };
+        step.operation = rotateDesc(n.name, k, toUnsigned(args[1].value));
+      }
       steps.push(step);
       return { value: result, expr: exprStr, stepRef: steps.length };
     }
@@ -1052,15 +1157,15 @@ function evalAST(node, env) {
         case '<<':
           result = count >= bitWidth ? 0 : applyMask(leftVal << count);
           overflow = checkOverflow(sl * Math.pow(2, count), ul * Math.pow(2, count));
-          desc = 'shifted left ' + count;
+          desc = shiftDesc('<<', count, leftVal);
           break;
         case '>>':
           result = count >= bitWidth ? applyMask(sl < 0 ? -1 : 0) : applyMask(sl >> count);
-          desc = 'arithmetic shift right ' + count;
+          desc = shiftDesc('>>', count, leftVal);
           break;
         case '>>>':
           result = count >= bitWidth ? 0 : applyMask(ul >>> count);
-          desc = 'logical shift right ' + count;
+          desc = shiftDesc('>>>', count, leftVal);
           break;
         case '&':
           result = applyMask(leftVal & rightVal);
@@ -1085,7 +1190,7 @@ function evalAST(node, env) {
       }
 
 
-      let exprStr = left.expr + ' ' + n.op + ' ' + right.expr;
+      let exprStr = wrap(left, n.op, false) + ' ' + n.op + ' ' + wrap(right, n.op, true);
       let step = {
         expr: exprStr,
         result: result,
@@ -1096,8 +1201,11 @@ function evalAST(node, env) {
         operation: desc,
         overflow: overflow
       };
+      if (n.op === '<<' || n.op === '>>' || n.op === '>>>') {
+        step.move = { op: n.op, count: count, countText: countText(right) };
+      }
       steps.push(step);
-      return { value: result, expr: exprStr, stepRef: steps.length };
+      return { value: result, expr: exprStr, stepRef: steps.length, prec: PREC[n.op] };
     }
   }
 
@@ -1202,9 +1310,18 @@ function evaluate() {
         sHtml += '<span class="step-label">Step ' + (i + 1) + '</span>';
         sHtml += '<span class="step-expr">' + escHtml(step.expr) + '</span>';
         sHtml += '<span class="step-eq">=</span>';
-        sHtml += renderSmallBitCells(step.result, prevVal);
+        // Unary and binary steps mark the bits that differ from their own first input; a move marks its own cells
+        sHtml += renderSmallBitCells(step.result, step.move ? undefined : step.operands[0].value);
         sHtml += '<span class="step-vals">' + escHtml(toSigned(step.result).toString()) + '&nbsp;&nbsp;' + escHtml(fmtHex(step.result)) + '</span>';
         sHtml += '</div>';
+
+        if (step.move) {
+          sHtml += renderMove(step);
+          sHtml += '<div class="step-applied">' + escHtml(step.operation) + '</div>';
+          sHtml += step.overflow ? '<div class="format-line step-overflow">' + formatLine(step.result, step.overflow) + '</div>' : '';
+          sHtml += '</div>';
+          continue;
+        }
 
         // Operand rows
         for (let j = 0; j < step.operands.length; j++) {
