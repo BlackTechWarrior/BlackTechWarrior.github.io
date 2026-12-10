@@ -256,7 +256,7 @@
           <li><strong>Equality:</strong> <code>==</code> and <code>!=</code> compare two expressions and return 1 (true) or 0 (false), e.g. <code>A &amp; 1 == 0</code>.</li>
           <li><strong>Functions:</strong> <code>rol(val, n)</code> and <code>ror(val, n)</code> for bitwise rotate left/right. <code>popcount(val)</code> counts set bits, <code>clz(val)</code> counts leading zeros, <code>ctz(val)</code> counts trailing zeros. <code>udiv(a, b)</code> and <code>urem(a, b)</code> divide reading both operands as unsigned.</li>
           <li><strong>Division:</strong> <code>/</code> and <code>%</code> read both operands as signed (two&rsquo;s complement) and truncate toward zero, like C on signed integers. The remainder takes the sign of the dividend. In 8-bit, <code>255 / 2</code> is <code>-1 / 2</code> = 0; use <code>udiv(255, 2)</code> for 127.</li>
-          <li><strong>Shifts:</strong> <code>&lt;&lt;</code> and <code>&gt;&gt;&gt;</code> fill with zeros, <code>&gt;&gt;</code> copies the sign bit (arithmetic shift). The count is read as unsigned and is not reduced: a count equal to the bit width or more gives 0, or all copies of the sign bit for <code>&gt;&gt;</code>. JavaScript would take the count mod 32, and C leaves it undefined.</li>
+          <li><strong>Shifts:</strong> <code>&lt;&lt;</code> and <code>&gt;&gt;&gt;</code> fill with zeros, <code>&gt;&gt;</code> copies the sign bit (arithmetic shift). The count is read as unsigned and is not taken mod the width: a count equal to the bit width or more gives 0, or all copies of the sign bit for <code>&gt;&gt;</code>. A computed count, like <code>(200+56)</code>, is itself a value in the chosen width, so it wraps first like any other result (256 is 0 in 8 bits). JavaScript would take the count mod 32, and C leaves it undefined.</li>
           <li><strong>Operator precedence</strong> (low to high): <code>== !=</code>, then <code>|</code>, <code>^</code>, <code>&amp;</code>, shifts <code>&lt;&lt; &gt;&gt; &gt;&gt;&gt;</code>, <code>+ -</code>, <code>* / %</code>, unary <code>~ -</code>, then functions. Use parentheses to override.</li>
           <li><strong>Chain mode:</strong> toggle it on to pipe results between expressions. Use <code>$</code> to reference the previous step's result, e.g. <code>A &gt;&gt; 4</code> then <code>$ &amp; 0xF</code>.</li>
           <li>Arrow keys <strong>Up/Down</strong> in the expression input to cycle through history. Press <strong>Escape</strong> to clear.</li>
@@ -447,6 +447,15 @@ function snapVars() {
   };
 }
 
+// A literal's value. Past 2^53 parseInt drops low bits, so big literals are read exactly and kept
+// as 2^32 + (value mod 2^32): masking still sees the right low bits, and it still reads as too big.
+function parseLit(digits, radix) {
+  const v = parseInt(digits, radix);
+  if (!(v > 0xFFFFFFFF)) return v;
+  const prefix = { 16: '0x', 2: '0b', 8: '0o', 10: '' }[radix];
+  return Number(BigInt(prefix + digits) % 0x100000000n) + 0x100000000;
+}
+
 function parseValue(str) {
   str = str.trim().replace(/[uU][lL]{0,2}$/, '').replace(/[lL]{1,2}$/, '');
   if (!str) return 0;
@@ -455,10 +464,10 @@ function parseValue(str) {
   if (str[0] === '-') { neg = true; str = str.substring(1).trim(); }
 
   let val;
-  if (/^0[xX]/.test(str)) val = parseInt(str.substring(2), 16);
-  else if (/^0[bB]/.test(str)) val = parseInt(str.substring(2), 2);
-  else if (/^0[oO]/.test(str)) val = parseInt(str.substring(2), 8);
-  else val = parseInt(str, 10);
+  if (/^0[xX]/.test(str)) val = parseLit(str.substring(2), 16);
+  else if (/^0[bB]/.test(str)) val = parseLit(str.substring(2), 2);
+  else if (/^0[oO]/.test(str)) val = parseLit(str.substring(2), 8);
+  else val = /^\d+$/.test(str) ? parseLit(str, 10) : parseInt(str, 10);
 
   if (isNaN(val)) return 0;
   if (neg) val = -val;
@@ -734,26 +743,26 @@ function tokenize(expr) {
           i += 2;
           while (i < s.length && /[0-9a-fA-F]/.test(s[i])) i++;
           if (i === start + 2) throw new Error('"' + s.substring(start, i) + '" needs at least one hex digit after it, e.g. 0xFF');
-          tokens.push({ type: TK.NUM, value: parseInt(s.substring(start, i), 16), raw: s.substring(start, i) });
+          tokens.push({ type: TK.NUM, value: parseLit(s.substring(start + 2, i), 16), raw: s.substring(start, i) });
           continue;
         }
         if (s[i+1] === 'b' || s[i+1] === 'B') {
           i += 2;
           while (i < s.length && (s[i] === '0' || s[i] === '1')) i++;
           if (i === start + 2) throw new Error('"' + s.substring(start, i) + '" needs at least one binary digit after it, e.g. 0b1010');
-          tokens.push({ type: TK.NUM, value: parseInt(s.substring(start + 2, i), 2), raw: s.substring(start, i) });
+          tokens.push({ type: TK.NUM, value: parseLit(s.substring(start + 2, i), 2), raw: s.substring(start, i) });
           continue;
         }
         if (s[i+1] === 'o' || s[i+1] === 'O') {
           i += 2;
           while (i < s.length && s[i] >= '0' && s[i] <= '7') i++;
           if (i === start + 2) throw new Error('"' + s.substring(start, i) + '" needs at least one octal digit after it, e.g. 0o17');
-          tokens.push({ type: TK.NUM, value: parseInt(s.substring(start + 2, i), 8), raw: s.substring(start, i) });
+          tokens.push({ type: TK.NUM, value: parseLit(s.substring(start + 2, i), 8), raw: s.substring(start, i) });
           continue;
         }
       }
       while (i < s.length && s[i] >= '0' && s[i] <= '9') i++;
-      tokens.push({ type: TK.NUM, value: parseInt(s.substring(start, i), 10), raw: s.substring(start, i) });
+      tokens.push({ type: TK.NUM, value: parseLit(s.substring(start, i), 10), raw: s.substring(start, i) });
       continue;
     }
 
