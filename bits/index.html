@@ -41,7 +41,8 @@
     .var-controls .mode-selector { margin-bottom: 0; }
     .var-row { padding: var(--s-4) 0; border-top: 1px solid var(--border-soft); }
     /* Practice flips A only: the other variables step aside */
-    body[data-quiz="target"] #varBank .var-row:not(:first-child) { display: none; }
+    body[data-quiz="target"] #varBank .var-row:not(:first-child),
+    body[data-quiz="target"] #addVarBtn { display: none; }
     body[data-quiz="target"] #varBank .var-row:first-child { padding-bottom: 0; }
     .var-row:first-child { border-top: 0; padding-top: 0; }
     .var-row:last-child { padding-bottom: 0; }
@@ -50,6 +51,16 @@
     .var-value-input { flex: 1; max-width: 180px; padding: 6px 10px; }
     .var-eq { color: var(--muted); font-size: var(--fs-sm); }
     .var-bits { overflow-x: auto; max-width: 100%; padding-bottom: 2px; }
+    .var-icon-btn {
+      display: inline-grid; place-items: center; width: 36px; height: 36px; padding: 0;
+      border: 1px solid var(--border); border-radius: 999px; background: transparent;
+      color: var(--ink-2); flex-shrink: 0; margin-left: auto;
+      transition: background var(--dur-quick) var(--ease-out), color var(--dur-quick) var(--ease-out), border-color var(--dur-quick) var(--ease-out), transform var(--dur-quick) var(--ease-out);
+    }
+    .var-icon-btn svg { width: 16px; height: 16px; }
+    @media (hover: hover) { .var-icon-btn:hover:not(:disabled) { background: var(--hover); color: var(--ink); border-color: var(--border-strong); } }
+    .var-icon-btn:active:not(:disabled) { transform: scale(0.95); }
+    .var-icon-btn:disabled { opacity: 0.35; cursor: not-allowed; }
 
     /* ── Bit sprint ── */
     .sprint-head { display: flex; align-items: baseline; justify-content: space-between; gap: var(--s-2) var(--s-3); flex-wrap: wrap; margin-bottom: var(--s-3); }
@@ -75,7 +86,7 @@
     .target-more { margin: 0 0 var(--s-4); }
     .target-line b { font-family: var(--font-mono); color: var(--ink); font-weight: 600; }
     .target-line .right { color: var(--success); }
-    .var-head { display: flex; align-items: baseline; justify-content: space-between; gap: var(--s-2) var(--s-3); flex-wrap: wrap; margin-bottom: var(--s-3); }
+    .var-head { display: flex; align-items: center; justify-content: space-between; gap: var(--s-2) var(--s-3); flex-wrap: wrap; margin-bottom: var(--s-3); }
     .var-head .result-label { margin: 0; }
     .magic-note { font-size: var(--fs-md); color: var(--muted); margin: var(--s-2) 0 0; }
 
@@ -98,17 +109,41 @@
     .bit-cell.click:hover { border-color: var(--border-strong); }
     .bit-cell.click:focus-visible { outline: 2px solid var(--accent-ink); outline-offset: 1px; }
     .bit-cell.highlight { background: var(--d1-wash); border-color: var(--d1); color: var(--d1); }
-    /* Shifts and rotates drawn as moves: one scroller so both rows stay in step */
-    .shift-viz { overflow-x: auto; }
-    .move-grid { display: grid; grid-template-columns: max-content max-content max-content max-content; column-gap: var(--s-3); row-gap: 6px; align-items: center; width: max-content; padding: 3px 0 3px 60px; font-family: var(--font-mono); font-size: var(--fs-xs); color: var(--ink-2); }
-    .shift-viz .move-row { max-width: none; overflow: visible; }
+    /* Shifts, rotates, and step working: one aligned grid per step inside one scroller */
+    .step-scroll { overflow-x: auto; -webkit-overflow-scrolling: touch; touch-action: pan-x pan-y; max-width: 100%; padding-bottom: 4px; }
+    .step-grid {
+      display: grid;
+      grid-template-columns: max-content max-content max-content max-content max-content;
+      column-gap: var(--s-2);
+      row-gap: 5px;
+      align-items: center;
+      width: max-content;
+      padding: 4px 2px;
+      font-family: var(--font-mono);
+      font-variant-numeric: tabular-nums;
+      font-size: var(--fs-xs);
+      color: var(--ink-2);
+    }
+    .step-grid .bit-row { max-width: none; overflow: visible; }
+    .step-grid .step-row-lbl { text-align: right; padding-right: 2px; white-space: nowrap; color: var(--ink-2); }
+    .step-grid .step-row-lbl.is-res { color: var(--ink); font-weight: 600; }
+    .step-grid .step-row-op { color: var(--accent-ink); font-weight: 600; margin-right: 4px; }
+    .step-grid .step-eq { color: var(--muted); text-align: center; }
+    .step-grid .step-dec { text-align: right; padding-left: var(--s-2); color: var(--ink-2); white-space: nowrap; }
+    .step-grid .step-hex { text-align: right; padding-left: var(--s-1); color: var(--muted); white-space: nowrap; }
+    .step-grid .is-res-val { color: var(--ink); font-weight: 600; }
+    .step-grid .step-rule { grid-column: 1 / -1; height: 1px; background: var(--border); margin: 2px 0; }
+    .step-grid .step-ruler { display: flex; align-items: flex-end; gap: 1px; }
+    .step-grid .step-ridx { width: 20px; text-align: center; font-size: 9px; line-height: 11px; color: var(--muted); flex-shrink: 0; }
+    .step-grid .step-ridx.edge { width: 2px; margin: 0 5px; }
     .bit-cell.spacer { visibility: hidden; }
     .bit-cell.fill { border-style: dashed; border-color: var(--d1); color: var(--d1); background: var(--d1-wash); }
     .bit-cell.wrap { border-color: var(--d1); color: var(--d1); background: var(--d1-wash); }
     .bit-cell.ghost { background: transparent; border-style: dashed; color: var(--muted); opacity: 0.7; text-decoration: line-through; }
     .shift-edge { width: 2px; align-self: stretch; background: var(--border-strong); margin: 0 5px; border-radius: 1px; flex-shrink: 0; }
-    .move-key { display: flex; flex-wrap: wrap; gap: 4px var(--s-4); align-items: center; padding: 2px 0 2px 60px; font-size: var(--fs-xs); color: var(--muted); }
-    .move-key .bit-cell { display: inline-flex; width: 12px; height: 12px; margin-right: 6px; vertical-align: -2px; }
+    .move-key { display: flex; flex-wrap: wrap; gap: 6px var(--s-4); align-items: center; padding: 4px 0 2px; font-size: var(--fs-xs); color: var(--muted); }
+    .move-key-item { display: inline-flex; align-items: center; gap: 6px; }
+    .move-key .bit-cell { display: inline-flex; width: 12px; height: 12px; }
     .bit-4 { width: 32px; height: 32px; font-size: 14px; }
     .bit-8 { width: 28px; height: 28px; font-size: 13px; }
     .bit-16 { width: 24px; height: 24px; font-size: 12px; }
@@ -140,18 +175,14 @@
     .result-box { display: flex; align-items: center; gap: var(--s-3); margin-top: var(--s-2); flex-wrap: wrap; }
     .result-dec { font-family: var(--font-mono); font-size: var(--fs-ui); font-weight: 600; font-variant-numeric: tabular-nums; }
     .result-hex { font-family: var(--font-mono); font-size: var(--fs-xs); color: var(--muted); }
-    .step-group { padding: var(--s-2) 0; border-top: 1px solid var(--border-soft); }
+    .step-group { padding: var(--s-3) 0; border-top: 1px solid var(--border-soft); }
     .step-group:first-of-type { border-top: 0; }
-    .step-header { display: flex; align-items: center; gap: var(--s-3); padding: 4px 0; font-family: var(--font-mono); font-size: var(--fs-sm); flex-wrap: wrap; }
-    .step-label { font-family: var(--font-sans); font-weight: 500; font-size: var(--fs-xs); color: var(--muted); min-width: 48px; flex-shrink: 0; }
-    .step-expr { min-width: 120px; flex-shrink: 0; font-weight: 500; }
-    .step-eq { color: var(--muted); flex-shrink: 0; }
-    .step-vals { font-size: var(--fs-xs); color: var(--muted); flex-shrink: 0; }
-    .step-operand { display: flex; align-items: center; gap: var(--s-3); padding: 3px 0 3px 60px; font-family: var(--font-mono); font-size: var(--fs-xs); color: var(--ink-2); flex-wrap: wrap; }
-    .step-operand-expr { min-width: 80px; flex-shrink: 0; }
-    .step-applied { padding: 2px 0 4px 60px; font-size: var(--fs-xs); color: var(--muted); }
-    .step-from-ref { font-family: var(--font-sans); font-size: var(--fs-2xs); color: var(--muted); }
-    .step-overflow { padding-left: 60px; margin-top: 2px; }
+    .step-header { display: flex; align-items: baseline; gap: var(--s-2) var(--s-3); margin-bottom: var(--s-2); flex-wrap: wrap; }
+    .step-label { font-family: var(--font-sans); font-weight: 600; font-size: var(--fs-xs); color: var(--muted); flex-shrink: 0; }
+    .step-expr { font-family: var(--font-mono); font-size: var(--fs-sm); font-weight: 600; color: var(--ink); }
+    .step-applied { padding: 4px 0 0; font-size: var(--fs-xs); color: var(--muted); line-height: 1.5; }
+    .step-from-ref { font-family: var(--font-sans); font-size: var(--fs-2xs); color: var(--muted); margin-left: 4px; font-weight: 400; }
+    .step-overflow { margin-top: 4px; }
 
     /* ── History ── */
     .history-list { max-height: 200px; overflow-y: auto; margin-top: var(--s-2); }
@@ -178,13 +209,11 @@
       .bit-8 { width: 24px; height: 24px; font-size: 12px; }
       .bit-16 { width: 20px; height: 20px; font-size: 10px; }
       .bit-32 { width: 18px; height: 18px; font-size: 9px; }
-      .bit-small { width: 16px; height: 16px; font-size: 9px; }
+      .bit-small { width: 18px; height: 18px; font-size: 9px; }
+      .step-grid .step-ridx { width: 18px; }
       .var-top { flex-wrap: wrap; }
       .var-value-input { max-width: 140px; }
-      .step-header, .trick-row { font-size: var(--fs-xs); gap: var(--s-2); }
-      .step-operand, .step-applied, .step-overflow, .move-key, .move-grid { padding-left: 0; }
-      .step-label { min-width: 0; }
-      .step-expr { min-width: 0; }
+      .trick-row { font-size: var(--fs-xs); gap: var(--s-2); }
       .trick-name { min-width: 100px; }
       .trick-expr { min-width: 0; }
       .ref-table tr { display: flex; flex-wrap: wrap; gap: 2px 0; }
@@ -293,8 +322,6 @@
             </div>
           </div>
           <div class="var-controls" style="margin-bottom:0;">
-            <button class="btn-t" id="addVarBtn">Add variable</button>
-            <button class="btn-t" id="rmVarBtn">Remove variable</button>
             <button class="btn-t btn-reset" type="button" id="resetBtn" title="Back to how the tool opens (Ctrl+Z undoes it)">Reset</button>
           </div>
         </div>
@@ -601,6 +628,11 @@ function renderVarBank() {
     html += '<input class="inp var-name-input" value="' + escHtml(v.name) + '" data-var-idx="' + i + '" data-field="name" maxlength="4" spellcheck="false" aria-label="Variable name">';
     html += '<span class="var-eq">=</span>';
     html += '<input class="inp var-value-input" value="' + escHtml(toSigned(v.value).toString()) + '" data-var-idx="' + i + '" data-field="value" placeholder="0" spellcheck="false" data-literal data-step' + (i < 2 ? ' data-param="' + 'ab'[i] + '"' : '') + ' aria-label="Value for variable ' + escHtml(v.name) + '">';
+    if (i === 0) {
+      html += '<button class="var-icon-btn" type="button" id="addVarBtn" aria-label="Add variable" title="Add variable"' + (variables.length >= 6 ? ' disabled' : '') + '><svg viewBox="0 0 256 256" aria-hidden="true"><path d="M40 128h176M128 40v176" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="16"/></svg></button>';
+    } else {
+      html += '<button class="var-icon-btn var-rm-btn" type="button" data-rm-idx="' + i + '" aria-label="Remove variable ' + escHtml(v.name) + '" title="Remove variable ' + escHtml(v.name) + '"><svg viewBox="0 0 256 256" aria-hidden="true"><path d="M40 128h176" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="16"/></svg></button>';
+    }
     html += '</div>';
     html += '<div class="var-bits" data-var-idx="' + i + '" data-rove="bits-' + i + '">';
     html += renderBitCells(v.value, true);
@@ -610,10 +642,24 @@ function renderVarBank() {
   });
   container.innerHTML = html;
 
-  const rmBtn = document.getElementById('rmVarBtn');
   const addBtn = document.getElementById('addVarBtn');
-  if (rmBtn) rmBtn.disabled = variables.length <= 1;
-  if (addBtn) addBtn.disabled = variables.length >= 6;
+  if (addBtn) {
+    addBtn.addEventListener('click', addVariable);
+  }
+
+  // Attach remove handlers on added variables
+  container.querySelectorAll('.var-rm-btn').forEach(btn => {
+    btn.addEventListener('click', function() {
+      let idx = parseInt(this.dataset.rmIdx);
+      if (idx <= 0 || idx >= variables.length) return;
+      P14M.history.push(snapVars());
+      variables.splice(idx, 1);
+      if (activeVarIndex === idx) activeVarIndex = Math.min(idx, variables.length - 1);
+      else if (activeVarIndex > idx) activeVarIndex--;
+      renderAll();
+      if (document.getElementById('exprInput').value.trim()) evaluate();
+    });
+  });
 
   // Attach click handlers for bit cells
   container.querySelectorAll('.bit-cell.click').forEach(cell => {
@@ -975,13 +1021,26 @@ function withGaps(list) {
   list.forEach((c, i) => { if (i > 0 && (bitWidth - i) % 4 === 0) out.push({ gap: true }); out.push(c); });
   return out;
 }
+function renderBitRuler(leftPad, rightPad) {
+  let h = '<div class="step-ruler" aria-hidden="true">';
+  for (let j = 0; j < leftPad; j++) h += '<span class="step-ridx"></span>';
+  if (leftPad > 0) h += '<span class="step-ridx edge"></span>';
+  for (let i = bitWidth - 1; i >= 0; i--) {
+    if (i < bitWidth - 1 && (i + 1) % 4 === 0) h += '<div class="nibble-gap"></div>';
+    const show = (i === bitWidth - 1 || i === 0 || i % 4 === 0);
+    h += '<span class="step-ridx">' + (show ? i : '') + '</span>';
+  }
+  if (rightPad > 0) h += '<span class="step-ridx edge"></span>';
+  for (let j = 0; j < rightPad; j++) h += '<span class="step-ridx"></span>';
+  return h + '</div>';
+}
+
 function renderMove(step) {
   const W = bitWidth, op = step.move.op, k = step.move.count;
   const v = toUnsigned(step.operands[0].value), r = toUnsigned(step.result);
   const bitAt = (x, i) => (x >>> i) & 1;               // i = 0 is the least significant bit
   const isShift = op === '<<' || op === '>>' || op === '>>>';
   const kk = Math.min(k, W);                            // places that move off (all of them past the width)
-  // Operand row and result row, both MSB first
   const inRow = [], outRow = [];
   for (let i = W - 1; i >= 0; i--) {
     inRow.push({ bit: bitAt(v, i) });
@@ -992,11 +1051,10 @@ function renderMove(step) {
     if (op === 'ror' && i >= W - k) { cls = 'wrap'; title = 'came back in from the right end'; }
     outRow.push({ bit: bitAt(r, i), cls, title });
   }
-  // The bits pushed off a shift sit past the edge they left by, in the columns they moved into
   const lost = [], blank = [];
   if (isShift && kk > 0) {
     for (let j = 0; j < kk; j++) {
-      const i = op === '<<' ? W - kk + j : kk - 1 - j;  // left: top kk bits, MSB first; right: low kk bits
+      const i = op === '<<' ? W - kk + j : kk - 1 - j;
       lost.push({ bit: bitAt(v, i), cls: 'ghost', title: 'pushed off and dropped' });
       blank.push({ bit: null });
     }
@@ -1005,21 +1063,33 @@ function renderMove(step) {
   const rowIn = (left ? blank.concat([{ edge: true }]) : []).concat(withGaps(inRow)).concat(right ? [{ edge: true }].concat(blank) : []);
   const rowOut = (left ? lost.concat([{ edge: true }]) : []).concat(withGaps(outRow)).concat(right ? [{ edge: true }].concat(lost) : []);
   const opName = { '<<': '<<', '>>': '>>', '>>>': '>>>', rol: 'rol', ror: 'ror' }[op];
-  // One grid for both rows, so the bits line up column for column whatever the labels say
-  const vals = x => '<span class="step-vals">' + escHtml(toSigned(x).toString()) + '&nbsp;&nbsp;' + escHtml(fmtHex(x)) + '</span>';
-  let h = '<div class="shift-viz"><div class="move-grid">';
-  h += '<span class="step-operand-expr">' + escHtml(step.operands[0].expr) + '</span><span class="step-eq">=</span><div class="bit-row move-row">' + moveCells(rowIn) + '</div>' + vals(v);
-  h += '<span class="step-operand-expr">' + opName + ' ' + k + '</span><span class="step-eq">=</span><div class="bit-row move-row">' + moveCells(rowOut) + '</div>' + vals(r);
-  h += '</div>';
+  const refNote = step.operands[0].fromStep ? '<span class="step-from-ref">(step ' + step.operands[0].fromStep + ')</span>' : '';
+  let h = '<div class="step-scroll"><div class="step-grid">';
+  // Bit index ruler
+  h += '<span></span><span></span>' + renderBitRuler(left ? kk : 0, right ? kk : 0) + '<span></span><span></span>';
+  // Input row
+  h += '<span class="step-row-lbl">' + escHtml(step.operands[0].expr) + refNote + '</span>';
+  h += '<span class="step-eq">=</span>';
+  h += '<div class="bit-row">' + moveCells(rowIn) + '</div>';
+  h += '<span class="step-dec">' + escHtml(toSigned(v).toString()) + '</span>';
+  h += '<span class="step-hex">' + escHtml(fmtHex(v)) + '</span>';
+  // Divider
+  h += '<div class="step-rule"></div>';
+  // Result row
+  h += '<span class="step-row-lbl is-res"><span class="step-row-op">' + opName + '</span>' + k + '</span>';
+  h += '<span class="step-eq">=</span>';
+  h += '<div class="bit-row">' + moveCells(rowOut) + '</div>';
+  h += '<span class="step-dec is-res-val">' + escHtml(toSigned(r).toString()) + '</span>';
+  h += '<span class="step-hex is-res-val">' + escHtml(fmtHex(r)) + '</span>';
+  h += '</div></div>';
   const notes = [];
-  if (step.operands[0].fromStep) notes.push(escHtml(step.operands[0].expr) + ' comes from step ' + step.operands[0].fromStep);
   if (step.move.countText !== String(k)) notes.push('count: ' + escHtml(step.move.countText));
   if (notes.length) h += '<div class="move-key">' + notes.join('; ') + '</div>';
   const keys = [];
-  if (isShift && kk > 0) keys.push('<span class="bit-cell bit-small fill b0" aria-hidden="true"></span> filled in', '<span class="bit-cell bit-small ghost b0" aria-hidden="true"></span> pushed off');
-  if (!isShift && k > 0) keys.push('<span class="bit-cell bit-small wrap b0" aria-hidden="true"></span> came back around');
+  if (isShift && kk > 0) keys.push('<span class="move-key-item"><span class="bit-cell bit-small fill b0" aria-hidden="true"></span> filled in</span>', '<span class="move-key-item"><span class="bit-cell bit-small ghost b0" aria-hidden="true"></span> pushed off</span>');
+  if (!isShift && k > 0) keys.push('<span class="move-key-item"><span class="bit-cell bit-small wrap b0" aria-hidden="true"></span> came back around</span>');
   if (keys.length) h += '<div class="move-key">' + keys.join('') + '</div>';
-  return h + '</div>';
+  return h;
 }
 
 // Evaluator with hierarchical step collection and overflow detection
@@ -1060,6 +1130,7 @@ function evalAST(node, env) {
       let exprStr = n.op + '(' + operand.expr + ')';
       let step = {
         expr: exprStr,
+        op: n.op,
         result: result,
         operands: [{ expr: operand.expr, value: operand.value, fromStep: operand.stepRef || null }],
         operation: desc,
@@ -1103,6 +1174,7 @@ function evalAST(node, env) {
       let operands = args.map(a => ({ expr: a.expr, value: a.value, fromStep: a.stepRef || null }));
       let step = {
         expr: exprStr,
+        op: n.op,
         result: result,
         operands: operands,
         operation: fn.desc,
@@ -1193,6 +1265,7 @@ function evalAST(node, env) {
       let exprStr = wrap(left, n.op, false) + ' ' + n.op + ' ' + wrap(right, n.op, true);
       let step = {
         expr: exprStr,
+        op: n.op,
         result: result,
         operands: [
           { expr: left.expr, value: left.value, fromStep: left.stepRef || null },
@@ -1296,55 +1369,54 @@ function evaluate() {
     if (bitWidth === 32 && MAGIC[toUnsigned(rv)]) html += '<p class="magic-note">' + fmtHex(rv) + ': ' + MAGIC[toUnsigned(rv)] + '.</p>';
     resultDiv.innerHTML = html;
 
-    // Render hierarchical steps
+    // Render hierarchical steps: each step aligns operands above a divider and the result directly underneath
     if (steps.length > 0) {
+      const opBadge = (step) => (step.operands.length === 2 && step.op)
+        ? '<span class="step-row-op">' + escHtml(step.op) + '</span>'
+        : '';
       let sHtml = '<div class="result-label">Steps</div>';
       for (let i = 0; i < steps.length; i++) {
         let step = steps[i];
-        let prevVal = i > 0 ? steps[i - 1].result : undefined;
 
         sHtml += '<div class="step-group">';
-
-        // Step header
         sHtml += '<div class="step-header">';
         sHtml += '<span class="step-label">Step ' + (i + 1) + '</span>';
         sHtml += '<span class="step-expr">' + escHtml(step.expr) + '</span>';
-        sHtml += '<span class="step-eq">=</span>';
-        // Unary and binary steps mark the bits that differ from their own first input; a move marks its own cells
-        sHtml += renderSmallBitCells(step.result, step.move ? undefined : step.operands[0].value);
-        sHtml += '<span class="step-vals">' + escHtml(toSigned(step.result).toString()) + '&nbsp;&nbsp;' + escHtml(fmtHex(step.result)) + '</span>';
         sHtml += '</div>';
 
         if (step.move) {
           sHtml += renderMove(step);
           sHtml += '<div class="step-applied">' + escHtml(step.operation) + '</div>';
-          sHtml += step.overflow ? '<div class="format-line step-overflow">' + formatLine(step.result, step.overflow) + '</div>' : '';
+          if (step.overflow) sHtml += '<div class="format-line step-overflow">' + formatLine(step.result, step.overflow) + '</div>';
           sHtml += '</div>';
           continue;
         }
 
-        // Operand rows
+        // Unified column-aligned grid: ruler -> operands -> hairline -> result
+        sHtml += '<div class="step-scroll"><div class="step-grid">';
+        sHtml += '<span></span><span></span>' + renderBitRuler(0, 0) + '<span></span><span></span>';
+        const opSym = opBadge(step);
         for (let j = 0; j < step.operands.length; j++) {
           let op = step.operands[j];
-          sHtml += '<div class="step-operand">';
-          sHtml += '<span class="step-operand-expr">' + escHtml(op.expr) + '</span>';
+          const ref = op.fromStep ? '<span class="step-from-ref">(step ' + op.fromStep + ')</span>' : '';
+          sHtml += '<span class="step-row-lbl">' + (j === 1 ? opSym : '') + escHtml(op.expr) + ref + '</span>';
           sHtml += '<span class="step-eq">=</span>';
           sHtml += renderSmallBitCells(op.value);
-          sHtml += '<span class="step-vals">' + escHtml(toSigned(op.value).toString()) + '&nbsp;&nbsp;' + escHtml(fmtHex(op.value)) + '</span>';
-          if (op.fromStep) {
-            sHtml += '<span class="step-from-ref">(from step ' + op.fromStep + ')</span>';
-          }
-          sHtml += '</div>';
+          sHtml += '<span class="step-dec">' + escHtml(toSigned(op.value).toString()) + '</span>';
+          sHtml += '<span class="step-hex">' + escHtml(fmtHex(op.value)) + '</span>';
         }
+        sHtml += '<div class="step-rule"></div>';
+        sHtml += '<span class="step-row-lbl is-res">Result</span>';
+        sHtml += '<span class="step-eq">=</span>';
+        sHtml += renderSmallBitCells(step.result, step.operands[0].value);
+        sHtml += '<span class="step-dec is-res-val">' + escHtml(toSigned(step.result).toString()) + '</span>';
+        sHtml += '<span class="step-hex is-res-val">' + escHtml(fmtHex(step.result)) + '</span>';
+        sHtml += '</div></div>';
 
-        // Operation description
         sHtml += '<div class="step-applied">' + escHtml(step.operation) + '</div>';
-
-        // Format line with overflow indicators for this step
         if (step.overflow) {
           sHtml += '<div class="format-line step-overflow">' + formatLine(step.result, step.overflow) + '</div>';
         }
-
         sHtml += '</div>';
       }
       stepsDiv.innerHTML = sHtml;
@@ -1561,8 +1633,9 @@ document.getElementById('bitWidthSelector').addEventListener('click', function(e
 
 /* ═══════════════════════ Add/Remove Variables ═══════════════════════ */
 
-document.getElementById('addVarBtn').addEventListener('click', function() {
+function addVariable() {
   if (variables.length >= 6) return;
+  P14M.history.push(snapVars());
   let names = 'ABCDEF';
   let usedNames = new Set(variables.map(v => v.name));
   let newName = '';
@@ -1572,14 +1645,7 @@ document.getElementById('addVarBtn').addEventListener('click', function() {
   if (!newName) newName = 'V' + variables.length;
   variables.push({ name: newName, value: 0 });
   renderAll();
-});
-
-document.getElementById('rmVarBtn').addEventListener('click', function() {
-  if (variables.length <= 1) return;
-  variables.pop();
-  if (activeVarIndex >= variables.length) activeVarIndex = variables.length - 1;
-  renderAll();
-});
+}
 
 /* ═══════════════════════ Expression Input Events ═══════════════════════ */
 

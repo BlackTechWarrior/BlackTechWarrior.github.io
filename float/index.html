@@ -322,9 +322,23 @@
       line-height: 1.8;
       color: var(--ink-2);
       overflow-x: auto;
+      -webkit-overflow-scrolling: touch;
+      touch-action: pan-x pan-y;
     }
     .fp-formula .fp-formula-line { display: block; }
     .fp-formula .fp-formula-line + .fp-formula-line { margin-top: 4px; }
+    .fp-eq-grid {
+      display: grid;
+      grid-template-columns: max-content max-content max-content;
+      column-gap: 8px;
+      row-gap: 4px;
+      width: max-content;
+      align-items: baseline;
+    }
+    .fp-eq-lhs { color: var(--muted); text-align: right; white-space: nowrap; }
+    .fp-eq-op { color: var(--muted); }
+    .fp-eq-rhs { white-space: nowrap; }
+    .fp-eq-note { margin-top: 6px; font-family: var(--font-sans); font-size: var(--fs-sm); color: var(--muted); line-height: 1.5; }
 
     /* ── bias note ─────────────────────────────────────── */
     .fp-note {
@@ -1476,25 +1490,24 @@ function buildFormula(bits, fmt) {
   const mantStr = formatMantissa(mant, fmt, cat === 'subnormal');
 
   if (cat === 'subnormal') {
-    return '' +
-      '<span class="fp-formula-line">value = (−1)<sup><span class="s-sign">' + s + '</span></sup>' +
+    return '<div class="fp-eq-grid">' +
+      '<span class="fp-eq-lhs">value</span><span class="fp-eq-op">=</span><span class="fp-eq-rhs">(−1)<sup><span class="s-sign">' + s + '</span></sup>' +
       ' × <span class="s-mant">0.' + binString(mant, fmt.mantBits) + '</span><sub>₂</sub>' +
       ' × 2<sup>1 − <span class="s-exp">' + bias + '</span></sup></span>' +
-      '<span class="fp-formula-line">      = (−1)<sup><span class="s-sign">' + s + '</span></sup>' +
+      '<span class="fp-eq-lhs"></span><span class="fp-eq-op">=</span><span class="fp-eq-rhs">(−1)<sup><span class="s-sign">' + s + '</span></sup>' +
       ' × <span class="s-mant">' + mantStr + '</span>' +
       ' × 2<sup><span class="s-exp">' + fmt.emin + '</span></sup></span>' +
-      '<span class="fp-formula-line" style="color:var(--muted);font-size:var(--fs-sm)">' +
-      'Exponent field is 0, so the value is subnormal and its implicit leading bit is 0</span>';
+      '</div><div class="fp-eq-note">Exponent field is 0, so the value is subnormal and its implicit leading bit is 0.</div>';
   }
 
   // normal
-  return '' +
-    '<span class="fp-formula-line">value = (−1)<sup><span class="s-sign">' + s + '</span></sup>' +
+  return '<div class="fp-eq-grid">' +
+    '<span class="fp-eq-lhs">value</span><span class="fp-eq-op">=</span><span class="fp-eq-rhs">(−1)<sup><span class="s-sign">' + s + '</span></sup>' +
     ' × <span class="s-mant">1.' + binString(mant, fmt.mantBits) + '</span><sub>₂</sub>' +
-    ' × 2<sup><span class="s-exp">' + expNum + '</span> − <span style="color:var(--accent)">' + bias + '</span></sup></span>' +
-    '<span class="fp-formula-line">      = (−1)<sup><span class="s-sign">' + s + '</span></sup>' +
+    ' × 2<sup><span class="s-exp">' + expNum + '</span> − <span style="color:var(--accent-ink)">' + bias + '</span></sup></span>' +
+    '<span class="fp-eq-lhs"></span><span class="fp-eq-op">=</span><span class="fp-eq-rhs">(−1)<sup><span class="s-sign">' + s + '</span></sup>' +
     ' × <span class="s-mant">' + mantStr + '</span>' +
-    ' × 2<sup><span class="s-exp">' + (expNum - bias) + '</span></sup></span>';
+    ' × 2<sup><span class="s-exp">' + (expNum - bias) + '</span></sup></span></div>';
 }
 
 function formatMantissa(mant, fmt, subnormal) {
