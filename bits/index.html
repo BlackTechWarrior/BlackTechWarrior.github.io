@@ -304,7 +304,7 @@
           <li><strong>Division:</strong> <code>/</code> and <code>%</code> read both operands as signed (two&rsquo;s complement) and truncate toward zero, like C on signed integers. The remainder takes the sign of the dividend. In 8-bit, <code>255 / 2</code> is <code>-1 / 2</code> = 0; use <code>udiv(255, 2)</code> for 127.</li>
           <li><strong>Shifts:</strong> <code>&lt;&lt;</code> and <code>&gt;&gt;&gt;</code> fill with zeros, <code>&gt;&gt;</code> copies the sign bit (arithmetic shift). The count is read as unsigned and is not taken mod the width: a count equal to the bit width or more gives 0, or all copies of the sign bit for <code>&gt;&gt;</code>. A computed count, like <code>(200+56)</code>, is itself a value in the chosen width, so it wraps first like any other result (256 is 0 in 8 bits). JavaScript would take the count mod 32, and C leaves it undefined.</li>
           <li><strong>Operator precedence</strong> (low to high): <code>== !=</code>, then <code>|</code>, <code>^</code>, <code>&amp;</code>, shifts <code>&lt;&lt; &gt;&gt; &gt;&gt;&gt;</code>, <code>+ -</code>, <code>* / %</code>, unary <code>~ -</code>, then functions. Use parentheses to override.</li>
-          <li><strong>Chain mode:</strong> toggle it on to pipe results between expressions. Use <code>$</code> to reference the previous step's result, e.g. <code>A &gt;&gt; 4</code> then <code>$ &amp; 0xF</code>.</li>
+          <li><strong>Chain mode:</strong> toggle it on to pipe results between expressions. Use <code>$</code> to reference the previous step's result, e.g. <code>A &gt;&gt; 4</code> then <code>$ &amp; 0xF</code>. If a result is already on screen, it becomes step 1, and typing <code>$</code> outside chain mode turns chain mode on the same way.</li>
           <li>Arrow keys <strong>Up/Down</strong> in the expression input to cycle through history. Press <strong>Escape</strong> to clear.</li>
           <li>Changing <strong>bit width</strong> resets all variable values to 0 and clears the chain.</li>
           <li>A <span class="overflow-val">red Dec value</span> means signed overflow: the true result, reading the operands as signed, does not fit in the bit width. A <span class="overflow-val">red Unsigned value</span> means unsigned overflow: reading the operands as unsigned, the true result does not fit (a carry or borrow out).</li>
@@ -436,6 +436,7 @@ let history = [];
 let historyIndex = -1;
 let chainMode = false;
 let chainSteps = [];
+let shownExpr = null;   // the expression whose result is on screen outside chain mode; chaining starts from it
 
 /* ═══════════════════════ Helpers ═══════════════════════ */
 
@@ -1305,16 +1306,18 @@ function evaluate() {
   resultDiv.innerHTML = '';
   stepsDiv.innerHTML = '';
 
-  if (!expr) return;
+  if (!expr) { if (!chainMode) shownExpr = null; return; }
 
   try {
     // Check for $ usage
     let hasDollar = /\$/.test(expr);
+    // $ outside chain mode means the result on screen: chain mode turns on with it as step 1
     if (hasDollar && !chainMode) {
-      throw new Error('$ is only available in chain mode');
+      if (!shownExpr) throw new Error('$ is the previous result: evaluate an expression first');
+      setChainMode(true);
     }
     if (hasDollar && chainMode && chainSteps.length === 0) {
-      throw new Error('No previous result: $ is not available in the first step');
+      throw new Error('$ is the previous result: evaluate an expression first');
     }
 
     // Build env from variables
@@ -1339,6 +1342,8 @@ function evaluate() {
       chainSteps.push({ expr: expr, result: evalResult.result });
       renderChainPipeline();
       input.value = '';
+    } else {
+      shownExpr = expr;
     }
 
     // Add to history — in chain mode, substitute $ with its concrete value
@@ -1430,6 +1435,7 @@ function evaluate() {
 
     renderHistory();
   } catch (e) {
+    if (!chainMode) shownExpr = null;
     errBox.textContent = e.message;
     errBox.style.display = 'block';
   }
@@ -1678,6 +1684,7 @@ document.getElementById('exprInput').addEventListener('keydown', function(e) {
   } else if (e.key === 'Escape') {
     this.value = '';
     historyIndex = -1;
+    if (!chainMode) shownExpr = null;
     document.getElementById('exprError').style.display = 'none';
     document.getElementById('exprResult').innerHTML = '';
     document.getElementById('exprSteps').innerHTML = '';
@@ -1687,17 +1694,38 @@ document.getElementById('exprInput').addEventListener('keydown', function(e) {
 /* ═══════════════════════ Chain Mode ═══════════════════════ */
 
 function toggleChainMode() {
-  chainMode = !chainMode;
+  setChainMode(!chainMode);
+  document.getElementById('exprInput').focus();
+}
+
+// Turning chain mode on while a result is on screen makes that expression step 1, so the next
+// expression can use $ right away. With nothing on screen the chain starts empty.
+function setChainMode(on) {
+  chainMode = on;
   chainSteps = [];
   document.getElementById('chainToggle').classList.toggle('on', chainMode);
   document.getElementById('chainToggle').setAttribute('aria-pressed', chainMode ? 'true' : 'false');
   document.getElementById('chainClear').style.display = chainMode ? '' : 'none';
   document.getElementById('chainHint').style.display = chainMode ? '' : 'none';
   document.getElementById('chainPipeline').innerHTML = '';
-  // Clear expression result when toggling
   document.getElementById('exprError').style.display = 'none';
-  document.getElementById('exprResult').innerHTML = '';
-  document.getElementById('exprSteps').innerHTML = '';
+  let seeded = false;
+  if (chainMode && shownExpr) {
+    try {
+      let env = {};
+      variables.forEach(v => { env[v.name] = v.value; });
+      chainSteps.push({ expr: shownExpr, result: evalAST(parseExpr(tokenize(shownExpr)), env).result });
+      seeded = true;
+    } catch (e) { chainSteps = []; }
+    const input = document.getElementById('exprInput');
+    if (input.value.trim() === shownExpr) input.value = '';
+    renderChainPipeline();
+  }
+  shownExpr = null;
+  if (!seeded) {
+    document.getElementById('exprResult').innerHTML = '';
+    document.getElementById('exprSteps').innerHTML = '';
+  }
 }
 
 // Reset: back to variable A = 0 and the expression cleared; Ctrl/Cmd+Z brings them back
@@ -1719,6 +1747,7 @@ document.addEventListener('DOMContentLoaded', () => {
 
 function clearChain() {
   chainSteps = [];
+  shownExpr = null;
   document.getElementById('chainPipeline').innerHTML = '';
   document.getElementById('exprError').style.display = 'none';
   document.getElementById('exprResult').innerHTML = '';

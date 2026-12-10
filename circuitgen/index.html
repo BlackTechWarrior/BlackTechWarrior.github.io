@@ -53,9 +53,19 @@
       min-height: 240px; position: relative; touch-action: pan-x pan-y pinch-zoom;
     }
     .diagram-wrap svg { display: block; margin: 0 auto; }
+    /* Empty state: an AND gate draws itself, then its output lights */
+    .diagram-wrap svg.cg-mark { width: 42px; height: 42px; overflow: visible; fill: none; stroke: currentColor; stroke-width: 1.6; stroke-linecap: round; stroke-linejoin: round; }
+    .cg-mark path { stroke-dasharray: 1; stroke-dashoffset: 1; animation: cg-draw var(--dur, 420ms) var(--ease-out) var(--d, 0ms) forwards; }
+    .cg-mark .cg-mark-led { fill: var(--accent); stroke: none; opacity: 0; transform-box: fill-box; transform-origin: center; animation: cg-led 340ms var(--ease-out) 560ms forwards; }
+    @keyframes cg-draw { to { stroke-dashoffset: 0; } }
+    @keyframes cg-led { 0% { opacity: 0; transform: scale(0.25); } 65% { opacity: 1; transform: scale(1.25); } 100% { opacity: 1; transform: scale(1); } }
+    @media (prefers-reduced-motion: reduce) {
+      .cg-mark path { stroke-dashoffset: 0; animation: none; }
+      .cg-mark .cg-mark-led { opacity: 1; animation: none; }
+    }
     .diagram-full { overflow: auto; }
     .diagram-empty {
-      display: flex; align-items: center; justify-content: center;
+      display: flex; flex-direction: column; align-items: center; justify-content: center; gap: var(--s-3);
       min-height: 240px; padding: var(--s-4); text-align: center;
       color: var(--muted); font-size: var(--fs-md);
     }
@@ -231,7 +241,7 @@
           </div>
         </div>
         <div class="diagram-wrap" id="diagramWrap">
-          <div class="diagram-empty">Type an expression to draw its circuit</div>
+          <div class="diagram-empty"><svg class="cg-mark" viewBox="0 0 28 28" aria-hidden="true"><path pathLength="1" d="M3 10.5H9" style="--d:0ms"/><path pathLength="1" d="M3 17.5H9" style="--d:70ms"/><path pathLength="1" d="M9 6.5H14.5A7.5 7.5 0 0 1 14.5 21.5H9Z" style="--d:130ms;--dur:480ms"/><path pathLength="1" d="M22 14H24.2" style="--d:480ms;--dur:200ms"/><circle class="cg-mark-led" cx="25" cy="14" r="2.2"/></svg><span>Type an expression to draw its circuit</span></div>
         </div>
         <div id="overlayInfo" class="overlay-info" aria-live="polite" hidden></div>
         <p id="cgEgg" class="cg-egg" hidden></p>
@@ -444,12 +454,12 @@ function fitDiagram(svg) {
 }
 function syncExpand() {
   var wrap = document.getElementById('diagramWrap');
-  var svg = wrap.querySelector('svg');
+  var svg = wrap.querySelector('svg:not(.cg-mark)');
   document.getElementById('btnExpand').hidden = !svg || wrap.scrollWidth <= wrap.clientWidth + 1;
 }
 if ('ResizeObserver' in window) new ResizeObserver(syncExpand).observe(document.getElementById('diagramWrap'));
 document.getElementById('btnExpand').addEventListener('click', function () {
-  var svg = document.querySelector('#diagramWrap svg');
+  var svg = document.querySelector('#diagramWrap svg:not(.cg-mark)');
   if (!svg || !window.p14mSheet) return;
   var copy = svg.cloneNode(true);
   copy.removeAttribute('style');
@@ -471,7 +481,7 @@ function generate() {
 
   var ttBtn = document.getElementById('btnTT'); ttBtn.setAttribute('aria-pressed', 'false');
   if (!expr) {
-    wrap.innerHTML = '<div class="diagram-empty">Type an expression to draw its circuit</div>';
+    wrap.innerHTML = '<div class="diagram-empty"><svg class="cg-mark" viewBox="0 0 28 28" aria-hidden="true"><path pathLength="1" d="M3 10.5H9" style="--d:0ms"/><path pathLength="1" d="M3 17.5H9" style="--d:70ms"/><path pathLength="1" d="M9 6.5H14.5A7.5 7.5 0 0 1 14.5 21.5H9Z" style="--d:130ms;--dur:480ms"/><path pathLength="1" d="M22 14H24.2" style="--d:480ms;--dur:200ms"/><circle class="cg-mark-led" cx="25" cy="14" r="2.2"/></svg><span>Type an expression to draw its circuit</span></div>';
     document.getElementById('exportRow').hidden = true;
     showError(''); currentCircuit = null; currentAst = null; currentVars = [];
     updateKmapLink(); applyOverlay(); checkFullAdder(); return;
@@ -566,7 +576,7 @@ function stopSim() { simTimers.forEach(clearTimeout); simTimers = []; }
 // Replays a change of inputs: frame 0 is the old settled state with the new inputs, frame t
 // gives every gate the value of its inputs at frame t - 1, until the circuit settles.
 function applyEnv(newEnv) {
-  var svg = document.querySelector('#diagramWrap svg');
+  var svg = document.querySelector('#diagramWrap svg:not(.cg-mark)');
   if (!svg || !currentCircuit) return;
   stopSim();
   var byId = {};
@@ -660,7 +670,7 @@ function renderCrit(svg) {
 function applyOverlay() {
   stopSim();
   simShown = null;
-  var svg = document.querySelector('#diagramWrap svg');
+  var svg = document.querySelector('#diagramWrap svg:not(.cg-mark)');
   var info = document.getElementById('overlayInfo');
   document.querySelectorAll('#overlayMode .mode-btn').forEach(function (b) {
     var on = b.dataset.ov === overlay;
@@ -755,7 +765,7 @@ function getExportStyles() {
 }
 
 function exportSVG() {
-  var svg = document.querySelector('#diagramWrap svg');
+  var svg = document.querySelector('#diagramWrap svg:not(.cg-mark)');
   if (!svg) return;
   var clone = svg.cloneNode(true);
   clone.insertAdjacentHTML('afterbegin', getExportStyles());
@@ -764,7 +774,7 @@ function exportSVG() {
 }
 
 function exportPNG() {
-  var svg = document.querySelector('#diagramWrap svg');
+  var svg = document.querySelector('#diagramWrap svg:not(.cg-mark)');
   if (!svg) return;
   var clone = svg.cloneNode(true);
   clone.insertAdjacentHTML('afterbegin', getExportStyles());
