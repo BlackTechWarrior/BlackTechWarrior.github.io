@@ -104,7 +104,7 @@
 
     /* Partial product matrix */
     .pp-matrix { display: flex; flex-direction: column; gap: 2px; margin: var(--s-2) 0; overflow-x: auto; padding-bottom: 2px; }
-    .pp-row { display: flex; gap: 2px; justify-content: flex-end; }
+    .pp-row { display: flex; gap: 2px; min-width: max-content; }
     .pp-spacer { width: 18px; height: 18px; flex-shrink: 0; }
     .pp-dot {
       width: 18px; height: 18px; border-radius: 3px; font-size: 9px;
@@ -114,12 +114,13 @@
     }
     .pp-dot.active { background: var(--d1-wash); color: var(--d1); border-color: var(--d1); }
     .pp-dot.done { background: var(--d5-wash); color: var(--d5); border-color: var(--d5); font-weight: 600; }
-    .pp-dot.neg { background: var(--error-wash); color: var(--error); border-color: var(--error); }
-    .pp-dot.neg-done { background: var(--error-wash); color: var(--error); border-color: var(--d5); font-weight: 600; }
-    .pp-sign { background: none; border: 0; color: var(--ink-2); font-size: 11px; font-weight: 600; }
+    .pp-dot.ht { background: none; border-color: transparent; color: var(--ink-2); font-size: 10px; }
+    .pp-lbl { flex: 0 0 3.25rem; margin-right: auto; padding-right: 4px; align-self: stretch; display: flex; align-items: center; gap: 0.25em; font-family: var(--font-sans); font-size: var(--fs-xs); line-height: 1; color: var(--muted); white-space: nowrap; position: sticky; left: 0; z-index: 1; background: var(--surface); }
+    .pp-lbl .ov, .lane-step .ov { text-decoration: overline; }
+    .pp-gap { margin-right: 6px; }
     .pp-dot.pp-inv { text-decoration: overline; }
     .pp-dot.pp-const { border-style: dashed; color: var(--ink-2); }
-    .result-dots { display: flex; gap: 2px; justify-content: flex-end; margin-top: 4px; padding-top: 4px; border-top: 2px solid var(--ink); }
+    .result-dots { display: flex; gap: 2px; min-width: max-content; margin-top: 4px; padding-top: 4px; border-top: 2px solid var(--ink); }
     .pp-dot.result { background: var(--surface); color: var(--ink); border-color: var(--border-strong); font-weight: 600; }
     .pp-dot.result.done { background: var(--d5-wash); color: var(--d5); border-color: var(--d5); }
 
@@ -134,7 +135,7 @@
     .pp-legend .l-wait i { background: var(--well); border-color: var(--border); }
     .pp-legend .l-active i { background: var(--d1-wash); border-color: var(--d1); }
     .pp-legend .l-done i { background: var(--d5-wash); border-color: var(--d5); }
-    .pp-legend .l-neg i { background: var(--error-wash); border-color: var(--error); }
+    .pp-legend .l-const i { background: var(--well); border-color: var(--ink-2); border-style: dashed; }
     .pp-legend .l-inv b { font-family: var(--font-mono); font-weight: 600; color: var(--ink-2); text-decoration: overline; }
 
     /* Progress */
@@ -161,6 +162,7 @@
       .arch-checks { grid-template-columns: 1fr; }
       .pb-btn { padding: 6px 8px; }
       .pp-dot, .pp-spacer { width: 15px; height: 15px; font-size: 8px; }
+      .pp-lbl { flex-basis: 2.75rem; }
     }
   </style>
 </head>
@@ -230,17 +232,20 @@
     <details class="how-to">
       <summary>How it works</summary>
       <div class="how-to-body">
-        <p>Four multiplier architectures run on the same operands and race against each other, each finishing in proportion to its real gate delay. Watch partial products get generated and reduced step by step, and compare how each design trades area for speed.</p>
+        <p>Four multiplier architectures run on the same operands and race against each other. Each lane computes the product through its own datapath (registers, adder rows or counter tree), and every step lands at the gate delay its hardware needs. Compare how each design trades area for speed.</p>
         <ul>
           <li>Enter operands A and B in <strong>decimal, binary (<code>0b1010</code>), octal (<code>0o200</code>) or hex</strong> (<code>0xFF</code>).</li>
           <li>Pick a <strong>bit width</strong> (4, 8, 12 or 16) and tick the <strong>architectures</strong> to compare.</li>
           <li>Click <strong>Compute product</strong> and the race plays. Pause it, step back and forward to the next point where any lane changes, or drag the timeline; the line under each diagram explains the current step. With the player focused, space plays and pauses and the arrow keys step.</li>
           <li><strong>Call the race</strong> before it runs: pick the multiplier you think finishes first and, if you like, its delay in gate delays. A right call scores a point and an exact delay two more.</li>
           <li>The product line counts the <strong>nonzero partial products</strong> for shift-and-add and for Booth. Look for a B with long runs of ones, where Booth needs far fewer adds and subtracts.</li>
-          <li>The <strong>comparison table</strong> lists area in full-adder equivalents, delay in gate delays, and their product.</li>
-          <li><strong>Booth radix-2</strong> recodes the multiplier into {&minus;1, 0, +1} digits, so a run of ones costs one subtract and one add. Partial products shown in red are subtracted. It handles signed operands directly.</li>
-          <li><strong>Signed mode:</strong> shift-and-add subtracts the last row, because B's top bit weighs &minus;2<sup>n&minus;1</sup>. Array and Wallace use the modified Baugh-Wooley scheme: bits that involve exactly one sign bit are inverted (shown with a bar over them), and a row of 1s at columns n and 2n&minus;1 corrects the sum.</li>
-          <li><strong>Wallace tree</strong> finishes with a carry lookahead adder, the usual textbook pairing. Switch the final adder to ripple carry to see why: the 2n-bit ripple undoes the gain from the tree.</li>
+          <li><strong>Delay</strong> is in gate delays: AND, NAND and XOR 1, a half adder 1, a full adder 2 to its sum and carry, a w-bit ripple-carry adder 2w, a w-bit carry lookahead adder 4&lceil;log<sub>4</sub>w&rceil;. Registers load and shift on the clock edge.</li>
+          <li><strong>Area</strong> is in full-adder equivalents, final adders included: a full adder 1, a half adder 0.4, a two-input gate 0.2 (a full adder is about five gates), a carry lookahead adder 0.6 per bit plus 4 per 4-bit lookahead unit. Registers and control are not counted. The comparison table lists area, delay and their product.</li>
+          <li><strong>Shift-and-add</strong> is the sequential multiplier from Patterson and Hennessy: the product register holds the running sum in its upper half and B in its lower half. Each of n steps tests the lowest bit, adds the multiplicand into the upper half when it is 1 (keeping the carry-out), and shifts the whole register right.</li>
+          <li><strong>Booth radix-2</strong> runs the A, Q, Q<sub>&minus;1</sub> register algorithm. Each cycle looks at Q<sub>0</sub> and Q<sub>&minus;1</sub>: 01 adds M, 10 subtracts it by adding M inverted plus a carry-in of 1, 00 and 11 do nothing; then A, Q and Q<sub>&minus;1</sub> shift right arithmetically. A is n+1 bits so A &plusmn; M always fits, and an unsigned B takes one extra cycle. A run of ones in B costs one subtract and one add.</li>
+          <li><strong>Array multiplier</strong> is a carry-save array: AND gates form every partial product bit at once, each row of adders hands its carries diagonally to the next row instead of rippling them, and a ripple-carry adder merges the last sum and carry vectors.</li>
+          <li><strong>Wallace tree</strong> groups the rows in threes. Full adders (3:2 counters) and half adders (2:2) work on every column at once, so the tallest column shrinks level by level until two rows remain. The final adder spans only the columns that still hold two bits, about 1.5n of them, and is a carry lookahead adder, the usual textbook pairing. Switch it to ripple carry to see why: that ripple is longer than the array's own final adder, so the tree finishes after the array.</li>
+          <li><strong>Signed mode:</strong> shift-and-add sign-extends into an n+1-bit adder, shifts right arithmetically, and in the last step subtracts the multiplicand, because B's top bit weighs &minus;2<sup>n&minus;1</sup>. Array and Wallace use the modified Baugh-Wooley scheme: bits that involve exactly one sign bit are inverted (shown with a bar over them), and a 1 at column n and at column 2n&minus;1 corrects the sum.</li>
           <li>Choose <strong>Signed (two's complement)</strong> to read the operands and the 2n-bit result as signed integers.</li>
         </ul>
       </div>
@@ -319,8 +324,8 @@
             <span class="l-wait"><i></i>waiting</span>
             <span class="l-active"><i></i>being added</span>
             <span class="l-done"><i></i>resolved</span>
-            <span class="l-neg"><i></i>subtracted (Booth)</span>
-            <span class="l-inv" id="legendInv" hidden><b>1</b> inverted bit (Baugh-Wooley)</span>
+            <span class="l-inv" id="legendInv" hidden><b>1</b> inverted bit</span>
+            <span class="l-const" id="legendConst" hidden><i></i>constant or carry-in 1</span>
           </div>
           <div class="race-container" id="raceContainer"></div>
         </div>
@@ -383,7 +388,7 @@ function copyLearnPrompt() {
 1. What problem does Booth's algorithm solve? Why not just use shift-and-add for signed numbers?
 2. How does Booth encoding work? Walk me through how a binary multiplier like 0110 gets recoded into signed digits {-1, 0, +1}, and why consecutive 1s turn into a subtract-then-add.
 3. What does it mean when a partial product is "subtracted" instead of added? How does the hardware handle negative partial products using two's complement?
-4. Why does Booth's naturally handle signed multiplication without needing sign extension tricks?
+4. Why does Booth's algorithm handle signed operands directly, and why must its right shift be arithmetic?
 5. Use a small concrete example (like 5 × -3) and show each step of the encoding and accumulation.`;
   p14mCopy(prompt).then(ok => (ok && p14mCopy.shown) || showToast(ok ? 'Prompt copied. Paste it into any AI chat.' : 'Could not copy the prompt. Your browser blocked clipboard access.'));
 }
@@ -394,7 +399,18 @@ function copyLearnPrompt() {
 
 
 
-/* ═══════════════════════ Constants & Formulas ═══════════════════════ */
+/* ═══════════════════════ Delay and area model ═══════════════════════ */
+
+/* One model for every lane.
+   Delay, in gate delays (Δ): AND, NAND and XOR 1; a half adder 1 (an XOR beside an AND);
+   a full adder 2 to its sum and to its carry; a w-bit ripple-carry adder 2w; a w-bit carry
+   lookahead adder 4⌈log₄w⌉ (4 per lookahead level). Registers load and shift on the clock
+   edge (0Δ). A stage of cells working in parallel costs its slowest cell.
+   Area, in full-adder equivalents: a full adder 1; a two-input gate 0.2 (a full adder is
+   about five gates: two XOR, two AND, one OR); a half adder 0.4; a w-bit ripple adder w;
+   a w-bit carry lookahead adder 0.6 per bit (propagate, generate and sum gates) plus 4 per
+   4-bit lookahead unit. Registers and control are not counted. */
+const AREA = { fa: 1, ha: 0.4, gate: 0.2, unit: 4 };
 
 function wallaceLevels(n) {
   let count = n;
@@ -407,50 +423,36 @@ function wallaceLevels(n) {
   return levels;
 }
 
+// ⌈log₄w⌉ with integers (Math.log rounding would turn log₄16 into 2.0000000000000004)
+function log4ceil(w) {
+  let levels = 0;
+  for (let s = 1; s < w; s *= 4) levels++;
+  return Math.max(1, levels);
+}
+
 function cpaDelay(type, width) {
-  if (type === 'cla') {
-    if (width <= 4) return 4;
-    return 4 * Math.ceil(Math.log(width) / Math.log(4)); // 4 gate delays per lookahead level
-  }
+  if (type === 'cla') return 4 * log4ceil(width);
   return 2 * width; // RCA
 }
 
+function claUnits(w) {
+  let units = 0, g = w;
+  do { g = Math.ceil(g / 4); units += g; } while (g > 1);
+  return units;
+}
+
+function cpaArea(type, w) {
+  if (type === 'cla') return 0.6 * w + AREA.unit * claUnits(w);
+  return w * AREA.fa;
+}
+
+function roundArea(x) { return Math.round(x * 10) / 10; }
+
 const MULTIPLIERS = {
-  saa: {
-    name: 'Shift-and-add',
-    short: 'S&A',
-    area: n => 2 * n,
-    delay: n => 2 * n * n,
-    areaFormula: '2n',
-    delayFormula: '2n\u00B2',
-  },
-  array: {
-    name: 'Array multiplier',
-    short: 'Array',
-    area: n => n * n,
-    delay: n => 4 * (n - 1),
-    areaFormula: 'n\u00B2',
-    delayFormula: '4(n\u22121)',
-  },
-  booth: {
-    name: "Booth radix-2",
-    short: 'Booth',
-    area: n => 2 * n,
-    delay: n => 2 * n * boothDigitCount(n),
-    areaFormula: '2n',
-    delayFormula: '2n\u00B2',
-  },
-  wallace: {
-    name: 'Wallace tree',
-    short: 'Wallace',
-    area: (n, ft) => n * n,
-    delay: (n, ft) => {
-      const wl = wallaceLevels(n);
-      return 1 + 2 * wl + cpaDelay(ft || 'cla', 2 * n);
-    },
-    areaFormula: 'n\u00B2',
-    delayFormula: '1+2L+CPA(2n)',
-  },
+  saa: { name: 'Shift-and-add', short: 'S&A' },
+  array: { name: 'Array multiplier', short: 'Array' },
+  booth: { name: 'Booth radix-2', short: 'Booth' },
+  wallace: { name: 'Wallace tree', short: 'Wallace' },
 };
 
 /* ═══════════════════════ State ═══════════════════════ */
@@ -553,7 +555,8 @@ function fromSigned(val, n) {
   return clamp(val, n); // & wraps negatives to two's complement
 }
 
-// Product as a 2n-bit pattern (n <= 16, so it fits exactly in a double)
+// Test oracle only: the lanes never call this. Each lane computes its product through
+// its own datapath; the test suite checks every lane against this.
 function multiply(a, b, n) {
   if (!state.signed) return a * b;
   const p = toSigned(a, n) * toSigned(b, n);
@@ -561,116 +564,136 @@ function multiply(a, b, n) {
 }
 
 function completeText(a, b, n, result) {
-  if (!state.signed) return `Complete: ${a} \u00D7 ${b} = ${result}`;
-  return `Complete: ${toSigned(a, n)} \u00D7 ${toSigned(b, n)} = ${toSigned2n(result, 2 * n)}`;
+  if (!state.signed) return `Complete: ${a} × ${b} = ${result}`;
+  return `Complete: ${toSigned(a, n)} × ${toSigned(b, n)} = ${toSigned2n(result, 2 * n)}`;
+}
+
+/* ═══════════════════════ Bit vectors ═══════════════════════ */
+
+// Bit arrays, index = weight (bit 0 first)
+function bitsOf(v, w) {
+  const r = [];
+  for (let i = 0; i < w; i++) r.push(bitAt2n(v, i));
+  return r;
+}
+function bitsVal(bits) {
+  let v = 0;
+  for (let i = bits.length - 1; i >= 0; i--) v = v * 2 + bits[i];
+  return v;
+}
+// A ripple-carry adder over equal-length bit arrays
+function rippleAdd(x, y, cin) {
+  const sum = [];
+  let c = cin;
+  for (let i = 0; i < x.length; i++) {
+    const t = x[i] + y[i] + c;
+    sum.push(t & 1);
+    c = t >> 1;
+  }
+  return { sum, cout: c };
 }
 
 /* ═══════════════════════ Simulation ═══════════════════════ */
 
-/* Each simulator returns { steps: [...], result: Number, partialProducts: [[...], ...] }
-   A step = { time, desc, ppState: {row: {col: 'idle'|'active'|'done'}}, resultBits: {col: true} }
-   time = gate-delay timestamp matching actual propagation delay */
+/* Each simulator runs its own datapath and returns
+   { steps, result, delay, area, areaHint, delayHint, W, gaps, resOff }.
+   A step = { time, desc, rows, product, data }:
+   rows    = what the lane draws: [{ label (html), cells: { col: { v, cls, inv, konst } } }]
+   product = product bits known at this step { bit: value }, from the datapath
+   data    = the raw register or vector values, for the tests
+   W is the number of drawn columns, gaps the columns followed by a register boundary,
+   and product bit k sits under column k + resOff. */
 
-// Row i, column j holds A[j]·B[i]. In signed mode (unless plain) this is the modified
-// Baugh-Wooley array: a bit with exactly one sign bit (j = n-1 or i = n-1, not both) is
-// inverted, and 1s are added at columns n and 2n-1. Summing the array mod 2^2n gives the
-// two's complement product.
-function generatePartialProducts(a, b, n, plain) {
-  const pp = [];
-  const bw = state.signed && !plain;
-  pp.inv = [];
-  for (let i = 0; i < n; i++) {
-    const row = [], invRow = [];
-    for (let j = 0; j < n; j++) {
-      const inv = bw && ((j === n - 1) !== (i === n - 1));
-      row.push((bitAt(a, j) & bitAt(b, i)) ^ (inv ? 1 : 0));
-      invRow.push(inv);
-    }
-    pp.push(row);
-    pp.inv.push(invRow);
-  }
-  pp.constCols = bw ? [n, 2 * n - 1] : [];
-  return pp;
+function cellRow(label, bits, from, cls, extra) {
+  const cells = {};
+  bits.forEach((v, i) => { cells[from + i] = Object.assign({ v, cls }, extra ? extra(i) : null); });
+  return { label, cells };
 }
+const blankRow = { label: '', cells: {} };
+const OV = s => `<span class="ov">${s}</span>`;
 
+// Shift-and-add: Patterson and Hennessy's refined sequential multiplier (P&H Fig. 3.5).
+// The 2n-bit product register starts with 0 in its upper half and B in its lower half.
+// Each of n steps tests P[0]; if it is 1 the adder puts the upper half plus the multiplicand
+// back in the upper half, carry-out included; then the whole register shifts right one bit.
+// Signed: the adder is n+1 bits wide and its operands are sign-extended, the shift is
+// arithmetic, and the last step subtracts M (adds M inverted plus a carry-in of 1) because
+// B's top bit weighs -2^(n-1) (Hamacher; Parhami, sequential multiplication of signed numbers).
 function simulateSAA(a, b, n) {
+  const signed = state.signed;
+  const w = signed ? n + 1 : n;            // adder width
+  const stepDelay = (signed ? 1 : 0) + cpaDelay('rca', w); // XOR row (signed only) + ripple adder
+  const W = 2 * n + 1;
+  const M = bitsOf(a, n);
+  const Mx = signed ? M.concat([M[n - 1]]) : M.slice();
+  let P = bitsOf(b, n).concat(new Array(n).fill(0));
   const steps = [];
-  const pp = generatePartialProducts(a, b, n, true);
-  // Signed: B's top bit weighs -2^(n-1), so the last row is subtracted, and A is used as a signed value
-  const aVal = state.signed ? toSigned(a, n) : a;
-  const rowSigns = state.signed ? Array.from({length: n}, (_, i) => i === n - 1 && bitAt(b, i) ? -1 : (bitAt(b, i) ? 1 : 0)) : null;
-  const resultWidth = 2 * n;
-  const result = multiply(a, b, n);
-  const totalDelay = MULTIPLIERS.saa.delay(n); // 2n²
-  const delayPerRow = 2 * n; // each row accumulation takes 2n gate delays (n-bit add + shift)
+  const known = {};
 
-  // Step 0: show all partial products (time 0)
-  const ppState0 = {};
-  for (let i = 0; i < n; i++) {
-    ppState0[i] = {};
-    for (let j = 0; j < n; j++) {
-      ppState0[i][j] = 'idle';
-    }
-  }
   steps.push({
     time: 0,
-    desc: state.signed
-      ? 'Generate all partial products: PP[i][j] = A[j] \u00D7 B[i]. The last row is subtracted, since B\'s top bit weighs \u22122^(n\u22121)'
-      : 'Generate all partial products: PP[i][j] = A[j] \u00D7 B[i]',
-    ppState: JSON.parse(JSON.stringify(ppState0)),
-    resultBits: {},
+    desc: signed
+      ? 'Load the product register: upper half 0, lower half B. The adder is n+1 bits so sign-extended sums fit'
+      : 'Load the product register: upper half 0, lower half B (the multiplier)',
+    rows: [
+      cellRow('P', P, 0, 'idle'),
+      cellRow('M', M, n, 'idle'),
+      ...(signed ? [blankRow] : []),
+      blankRow, blankRow,
+    ],
+    product: {},
+    data: { P: P.slice() },
   });
 
-  // Each iteration: accumulate one row at a time
-  let accumulator = 0;
   for (let i = 0; i < n; i++) {
-    // Mark current row as active
-    const ppS = JSON.parse(JSON.stringify(ppState0));
-    for (let r = 0; r < i; r++) {
-      for (let j = 0; j < n; j++) ppS[r][j] = 'done';
-    }
-    for (let j = 0; j < n; j++) ppS[i][j] = 'active';
+    const lsb = P[0];
+    const sub = signed && i === n - 1 && lsb === 1;
+    const upper = P.slice(n);
+    const x = signed ? upper.concat([upper[n - 1]]) : upper;
+    const y = !lsb ? new Array(w).fill(0) : sub ? Mx.map(v => 1 - v) : Mx;
+    const cin = sub ? 1 : 0;
+    const add = rippleAdd(x, y, cin);
+    // Unsigned keeps the carry-out as bit n of the sum; signed drops it (n+1-bit two's complement)
+    const sum = signed ? add.sum : add.sum.concat([add.cout]);
+    const wide = P.slice(0, n).concat(sum);          // lower half, then the n+1-bit sum
+    const after = wide.slice(1);                       // shift right: drop bit 0
+    for (let k = 0; k <= i; k++) known[k] = after[n - 1 - i + k];
+    if (i === n - 1) after.forEach((v, k) => { known[k] = v; });
 
-    // Add the row (A when B[i] = 1), or subtract it for a signed B's top bit
-    const rowVal = bitAt(b, i) ? aVal * Math.pow(2, i) : 0;
-    if (state.signed && i === n - 1) accumulator -= rowVal;
-    else accumulator += rowVal;
+    const tested = cellRow('P', P, 0, 'idle');
+    tested.cells[0].cls = 'active';
+    const addLabel = !lsb ? '+ 0' : sub ? '+ ' + OV('M') : '+ M';
+    const addRow = cellRow(addLabel, y, n, lsb ? 'active' : 'idle', () => (sub ? { inv: true } : null));
+    const rows = [tested, addRow];
+    if (signed) rows.push(sub ? { label: '+ 1', cells: { [n]: { v: 1, cls: 'active', konst: true } } } : blankRow);
+    rows.push(cellRow('sum', sum, n, 'done'));
+    rows.push(cellRow('shift', after, 0, 'done'));
 
-    // Which result bits are known
-    const rBits = {};
-    if (i < n - 1) {
-      // After adding row i, bit i is finalized (in shift-and-add)
-      for (let b2 = 0; b2 <= i; b2++) rBits[b2] = true;
-    } else {
-      for (let b2 = 0; b2 < resultWidth; b2++) rBits[b2] = true;
-    }
+    let desc;
+    if (!lsb) desc = `Step ${i + 1}: P[0] = 0, so no add. Shift P right${signed ? ' (arithmetic)' : ''}`;
+    else if (sub) desc = `Step ${i + 1}: P[0] = 1 is B's sign bit, worth −2^${n - 1}: subtract M by adding M inverted plus a carry-in of 1, then shift P right (arithmetic)`;
+    else if (signed) desc = `Step ${i + 1}: P[0] = 1, so add M, sign-extended to ${n + 1} bits, to the upper half. Shift P right (arithmetic)`;
+    else desc = `Step ${i + 1}: P[0] = 1, so add M to the upper half, keeping the carry-out. Shift P right`;
+    desc += `. Product bit${i ? 's 0 to ' + i : ' 0'} now final`;
 
     steps.push({
-      time: (i + 1) * delayPerRow,
-      desc: i === 0
-        ? `Add row 0 (B[0]=${bitAt(b,0)}): accumulator = ${accumulator}`
-        : state.signed && i === n - 1
-          ? `Shift and subtract row ${i} (B[${i}]=${bitAt(b,i)} is the sign bit): accumulator = ${accumulator}`
-          : `Shift and add row ${i} (B[${i}]=${bitAt(b,i)}): accumulator = ${accumulator}`,
-      ppState: ppS,
-      resultBits: rBits,
+      time: (i + 1) * stepDelay,
+      desc,
+      rows,
+      product: Object.assign({}, known),
+      data: { P: P.slice(), addend: y, cin, sum, after: after.slice() },
     });
+    P = after;
   }
 
-  // Mark all done
-  const ppFinal = {};
-  for (let i = 0; i < n; i++) {
-    ppFinal[i] = {};
-    for (let j = 0; j < n; j++) ppFinal[i][j] = 'done';
-  }
-  steps.push({
-    time: totalDelay,
-    desc: completeText(a, b, n, result),
-    ppState: ppFinal,
-    resultBits: Object.fromEntries(Array.from({length: resultWidth}, (_, i) => [i, true])),
-  });
-
-  return { steps, result, pp, rowSigns };
+  const result = bitsVal(P);
+  const area = roundArea(w * AREA.fa + (signed ? w * AREA.gate : 0));
+  return {
+    steps, result, W, gaps: [n, 2 * n], resOff: 0,
+    delay: steps[steps.length - 1].time, area,
+    areaHint: signed ? `${w} FA + ${w} XOR` : `${w} FA`,
+    delayHint: signed ? 'n(2n+3)' : '2n²',
+  };
 }
 
 function boothDigitCount(n) {
@@ -689,337 +712,427 @@ function boothEncode(b, n) {
   return digits;
 }
 
-function generateBoothPP(a, b, n) {
-  const digits = boothEncode(b, n);
-  const pp = [];
-  for (let i = 0; i < digits.length; i++) {
-    const row = [];
-    if (digits[i] === 1) {
-      // +A
-      for (let j = 0; j < n; j++) row.push(bitAt(a, j));
-    } else if (digits[i] === -1) {
-      // -A: A's bits, marked with a minus sign and subtracted
-      for (let j = 0; j < n; j++) row.push(bitAt(a, j));
-    } else {
-      // 0
-      for (let j = 0; j < n; j++) row.push(0);
-    }
-    pp.push(row);
-  }
-  return { pp, digits };
-}
-
+// Booth radix-2, the register algorithm (Hamacher; Stallings; Parhami): registers A, Q, Q₋₁
+// and M. Each cycle looks at (Q0, Q₋₁): 10 subtracts M (adds M inverted plus a carry-in of 1),
+// 01 adds M, 00 and 11 do nothing; then A, Q and Q₋₁ shift right arithmetically.
+// A and M are n+1 bits so A ± M never overflows (it would for M = -2^(n-1) with n bits).
+// Unsigned operands are zero-extended to n+1 bits and take n+1 cycles.
 function simulateBooth(a, b, n) {
+  const signed = state.signed;
+  const q = boothDigitCount(n);
+  const w = n + 1;
+  const cycle = 1 + cpaDelay('rca', w);    // XOR row for the subtract, then an (n+1)-bit ripple adder
+  const W = 1 + q + w;                      // Q₋₁ at column 0, Q at 1..q, A above
+  const Mb = bitsOf(a, n);
+  const M = Mb.concat([signed ? Mb[n - 1] : 0]);
+  const digits = boothEncode(b, n);
+  let A = new Array(w).fill(0);
+  let Q = bitsOf(b, n).concat(q > n ? [0] : []);
+  let Q1 = 0;
+  const regs = (A_, Q_, Q1_, cls) => {
+    const cells = { 0: { v: Q1_, cls } };
+    Q_.forEach((v, i) => { cells[1 + i] = { v, cls }; });
+    A_.forEach((v, i) => { cells[1 + q + i] = { v, cls }; });
+    return cells;
+  };
   const steps = [];
-  const { pp, digits } = generateBoothPP(a, b, n);
-  const rows = digits.length;
-  const resultWidth = 2 * n;
-  const result = multiply(a, b, n);
-  const totalDelay = MULTIPLIERS.booth.delay(n); // 2n per digit
-  const delayPerRow = 2 * n; // each digit processing takes 2n gate delays
+  const known = {};
 
-  // Step 0: show Booth encoding (time 0)
-  const ppState0 = {};
-  for (let i = 0; i < rows; i++) {
-    ppState0[i] = {};
-    for (let j = 0; j < n; j++) ppState0[i][j] = 'idle';
-  }
   steps.push({
     time: 0,
-    desc: 'Booth encoding of B: [' + digits.map((d,i) => (d === -1 ? '\u20131' : d === 1 ? '+1' : ' 0')).join(', ') + '] (b[i\u22121] \u2212 b[i])',
-    ppState: JSON.parse(JSON.stringify(ppState0)),
-    resultBits: {},
+    desc: `Load A = 0, Q = B${signed ? '' : ' (zero-extended to ' + q + ' bits)'}, Q₋₁ = 0, and M = A operand as ${w} bits`,
+    rows: [
+      { label: 'A Q Q₋₁', cells: regs(A, Q, Q1, 'idle') },
+      cellRow('M', M, 1 + q, 'idle'),
+      blankRow, blankRow, blankRow,
+    ],
+    product: {},
+    data: { A: A.slice(), Q: Q.slice(), Q1 },
     boothDigits: digits,
   });
 
-  // Each iteration: process one Booth digit
-  let accumulator = 0;
-  const aVal = state.signed ? toSigned(a, n) : a;
-  for (let i = 0; i < rows; i++) {
-    const ppS = JSON.parse(JSON.stringify(ppState0));
-    for (let r = 0; r < i; r++) {
-      for (let j = 0; j < n; j++) ppS[r][j] = digits[r] < 0 ? 'neg-done' : 'done';
-    }
-    for (let j = 0; j < n; j++) ppS[i][j] = digits[i] < 0 ? 'neg' : 'active';
+  for (let i = 0; i < q; i++) {
+    const pair = '' + Q[0] + Q1;
+    const op = pair === '10' ? 'sub' : pair === '01' ? 'add' : 'none';
+    const y = op === 'none' ? new Array(w).fill(0) : op === 'sub' ? M.map(v => 1 - v) : M.slice();
+    const cin = op === 'sub' ? 1 : 0;
+    const sum = rippleAdd(A, y, cin).sum;  // (n+1)-bit two's complement: the carry-out is dropped
+    // Arithmetic shift right of A, Q, Q₋₁ as one register
+    const all = [Q1].concat(Q, sum);
+    const shifted = all.slice(1).concat([all[all.length - 1]]);
+    const Q1n = shifted[0], Qn = shifted.slice(1, 1 + q), An = shifted.slice(1 + q);
+    // Product bit k sits at A:Q bit k; after cycle i, bits below i+1 have left the adder
+    for (let k = 0; k <= i && k < 2 * n; k++) known[k] = Qn[q - 1 - i + k];
+    if (i === q - 1) Qn.concat(An).slice(0, 2 * n).forEach((v, k) => { known[k] = v; });
 
-    // Compute accumulator
-    if (digits[i] === 1) {
-      accumulator += aVal * Math.pow(2, i);
-    } else if (digits[i] === -1) {
-      accumulator -= aVal * Math.pow(2, i);
-    }
-
-    const action = digits[i] === 1 ? 'ADD (+A)' : digits[i] === -1 ? 'SUB (\u2212A)' : 'SKIP (0)';
-
-    const rBits = {};
-    if (i < rows - 1) {
-      for (let b2 = 0; b2 <= i; b2++) rBits[b2] = true;
-    } else {
-      for (let b2 = 0; b2 < resultWidth; b2++) rBits[b2] = true;
-    }
-
+    const before = { label: 'A Q Q₋₁', cells: regs(A, Q, Q1, 'idle') };
+    before.cells[0].cls = 'active';
+    before.cells[1].cls = 'active';
+    const addLabel = op === 'none' ? '+ 0' : op === 'sub' ? '+ ' + OV('M') : '+ M';
+    const rows = [
+      before,
+      cellRow(addLabel, y, 1 + q, op === 'none' ? 'idle' : 'active', () => (op === 'sub' ? { inv: true } : null)),
+      op === 'sub' ? { label: '+ 1', cells: { [1 + q]: { v: 1, cls: 'active', konst: true } } } : blankRow,
+      cellRow('A', sum, 1 + q, 'done'),
+      { label: 'shift', cells: regs(An, Qn, Q1n, 'done') },
+    ];
+    const what = op === 'sub' ? 'subtract M: add M inverted plus a carry-in of 1'
+      : op === 'add' ? 'add M to A' : 'no add';
     steps.push({
-      time: (i + 1) * delayPerRow,
-      desc: `Digit ${i}: ${action}, shift \u2190 ${i}. Accumulator = ${accumulator}`,
-      ppState: ppS,
-      resultBits: rBits,
+      time: (i + 1) * cycle,
+      desc: `Cycle ${i + 1}: Q0 Q₋₁ = ${Q[0]}${Q1}, ${what}. Shift A, Q, Q₋₁ right (arithmetic)`,
+      rows,
+      product: Object.assign({}, known),
+      data: { A: A.slice(), Q: Q.slice(), Q1, op, addend: y, cin, sum, An: An.slice(), Qn: Qn.slice(), Q1n },
       boothDigits: digits,
     });
+    A = An; Q = Qn; Q1 = Q1n;
   }
 
-  // Final step
-  const ppFinal = {};
-  for (let i = 0; i < rows; i++) {
-    ppFinal[i] = {};
-    for (let j = 0; j < n; j++) ppFinal[i][j] = digits[i] < 0 ? 'neg-done' : 'done';
-  }
-  steps.push({
-    time: totalDelay,
-    desc: completeText(a, b, n, result),
-    ppState: ppFinal,
-    resultBits: Object.fromEntries(Array.from({length: resultWidth}, (_, i) => [i, true])),
-    boothDigits: digits,
-  });
-
-  return { steps, result, pp, boothDigits: digits };
+  const result = bitsVal(Q.concat(A).slice(0, 2 * n));
+  return {
+    steps, result, W, gaps: [1, q + 1], resOff: 1, boothDigits: digits,
+    delay: steps[steps.length - 1].time,
+    area: roundArea(w * AREA.fa + w * AREA.gate),
+    areaHint: `${w} FA + ${w} XOR`,
+    delayHint: signed ? 'n(2n+3)' : '(n+1)(2n+3)',
+  };
 }
 
-function simulateArray(a, b, n) {
-  const steps = [];
-  const pp = generatePartialProducts(a, b, n);
-  const resultWidth = 2 * n;
-  const result = multiply(a, b, n);
-  const totalDelay = MULTIPLIERS.array.delay(n); // 4(n-1)
-  const delayPerRow = 4; // each row of adders takes 4 gate delays (2 for sum, 2 for carry through FA)
-
-  // Step 0: show all partial products (time 0 — AND gates, ~1Δ but we use 0 as start)
-  const ppState0 = {};
+// Partial product rows as { column: { v, inv, konst } }. Row i, column i+j holds A[j]·B[i].
+// Signed: the modified Baugh-Wooley array. A bit with exactly one sign bit (j = n-1 or
+// i = n-1, not both) is inverted (a NAND), and a 1 is added at column n and at column 2n-1;
+// they sit in the empty column n of row 0 and column 2n-1 of row n-1, so no row is added.
+function partialProductRows(a, b, n) {
+  const bw = state.signed;
+  const rows = [];
   for (let i = 0; i < n; i++) {
-    ppState0[i] = {};
-    for (let j = 0; j < n; j++) ppState0[i][j] = 'idle';
-  }
-  steps.push({
-    time: 0,
-    desc: state.signed
-      ? 'All partial products in parallel: bits with one sign bit use NAND (overlined), plus 1s at columns n and 2n\u22121 (modified Baugh-Wooley)'
-      : 'All AND gates generate partial products in parallel',
-    ppState: JSON.parse(JSON.stringify(ppState0)),
-    resultBits: {},
-  });
-
-  // Array multiplier: row-by-row reduction
-  // Row 0 + Row 1 -> intermediate, then + Row 2 -> etc.
-  for (let i = 0; i < n - 1; i++) {
-    const ppS = JSON.parse(JSON.stringify(ppState0));
-    // Mark rows <= i+1 as active/done
-    for (let r = 0; r < i; r++) {
-      for (let j = 0; j < n; j++) ppS[r][j] = 'done';
-    }
+    const r = {};
     for (let j = 0; j < n; j++) {
-      ppS[i][j] = 'active';
-      ppS[i + 1][j] = 'active';
+      const inv = bw && ((j === n - 1) !== (i === n - 1));
+      r[i + j] = { v: (bitAt(a, j) & bitAt(b, i)) ^ (inv ? 1 : 0), inv };
     }
-
-    // Result bits known: one more LSB each row
-    const rBits = {};
-    for (let b2 = 0; b2 <= i; b2++) rBits[b2] = true;
-
-    steps.push({
-      time: (i + 1) * delayPerRow,
-      desc: i === 0
-        ? 'Row 0 of adders: add PP[0] + PP[1], produces S[0] and carries'
-        : `Row ${i}: ripple carries through adder row, bit ${i} finalized`,
-      ppState: ppS,
-      resultBits: rBits,
-    });
+    rows.push(r);
   }
-
-  // Final step
-  const ppFinal = {};
-  for (let i = 0; i < n; i++) {
-    ppFinal[i] = {};
-    for (let j = 0; j < n; j++) ppFinal[i][j] = 'done';
+  if (bw) {
+    rows[0][n] = { v: 1, konst: true };
+    rows[n - 1][2 * n - 1] = { v: 1, konst: true };
   }
-  steps.push({
-    time: totalDelay,
-    desc: completeText(a, b, n, result),
-    ppState: ppFinal,
-    resultBits: Object.fromEntries(Array.from({length: resultWidth}, (_, i) => [i, true])),
-  });
-
-  return { steps, result, pp };
+  return rows;
 }
 
-function simulateWallace(a, b, n, finalType) {
-  const steps = [];
-  const pp = generatePartialProducts(a, b, n);
-  const resultWidth = 2 * n;
-  const result = multiply(a, b, n);
-  const levels = wallaceLevels(n);
-  const cpaD = cpaDelay(finalType, 2 * n);
-  const totalDelay = MULTIPLIERS.wallace.delay(n, finalType); // 1 + 2*levels + cpaDelay
+function ppDrawRows(pp, cls) {
+  return pp.map((r, i) => {
+    const cells = {};
+    for (const c in r) cells[c] = Object.assign({ cls: typeof cls === 'function' ? cls(i) : cls }, r[c]);
+    return { label: 'PP' + i, cells };
+  });
+}
+function vecRow(label, vec, cls) {
+  const cells = {};
+  for (const c in vec) cells[c] = { v: vec[c], cls };
+  return { label, cells };
+}
+function cellCount(fa, ha) {
+  const p = [];
+  if (fa) p.push(`${fa} full adder${fa === 1 ? '' : 's'}`);
+  if (ha) p.push(`${ha} half adder${ha === 1 ? '' : 's'}`);
+  return p.join(' and ') || 'no adders';
+}
 
-  // Step 0: generate partial products (time 0 — AND gates, 1Δ)
-  const ppState0 = {};
-  for (let i = 0; i < n; i++) {
-    ppState0[i] = {};
-    for (let j = 0; j < n; j++) ppState0[i][j] = 'idle';
+// The final carry-propagate adder on two vectors { col: bit }. Columns below the lowest one
+// holding two bits are already final; the adder spans from there to the top column.
+// Returns the product bits, the span, and the bit each ripple position settles.
+function finalAdder(x, y, n) {
+  const cols = new Set([...Object.keys(x), ...Object.keys(y)].map(Number));
+  let lo = Infinity, top = -1;
+  for (const c of cols) {
+    if (c in x && c in y) lo = Math.min(lo, c);
+    top = Math.max(top, c);
   }
+  top = Math.min(top, 2 * n - 1);
+  const bits = {};
+  for (let c = 0; c < 2 * n; c++) {
+    if (c < lo) bits[c] = (x[c] || 0) + (y[c] || 0); // one bit at most
+  }
+  let carry = 0;
+  for (let c = lo; c < 2 * n; c++) {
+    const t = (x[c] || 0) + (y[c] || 0) + carry;
+    bits[c] = t & 1;
+    carry = t >> 1;
+  }
+  return { bits, lo, w: top - lo + 1 };
+}
+
+// Array multiplier, the carry-save array (Weste & Harris; Rabaey): AND gates form every
+// partial product bit at once (1Δ). Row k of adders adds partial product k to the sum and
+// carry vectors from the row above; each cell's carry goes diagonally to the next row, one
+// column left, so nothing ripples inside a row (one adder delay per row). Column k is final
+// after row k. A ripple-carry adder merges the last sum and carry vectors.
+function simulateArray(a, b, n) {
+  const pp = partialProductRows(a, b, n);
+  const W = 2 * n;
+  const steps = [];
+  const known = { 0: pp[0][0].v };
+  let fa = 0, ha = 0;
+  const rowCosts = [];
+
   steps.push({
     time: 0,
+    desc: 'Operands in. Every partial product bit has its own AND gate',
+    rows: ppDrawRows(pp, 'idle').concat([blankRow, blankRow]),
+    product: {},
+    data: {},
+  });
+  steps.push({
+    time: 1,
     desc: state.signed
-      ? 'All partial products in parallel: bits with one sign bit use NAND (overlined), plus 1s at columns n and 2n\u22121 (modified Baugh-Wooley)'
-      : 'All AND gates generate partial products in parallel',
-    ppState: JSON.parse(JSON.stringify(ppState0)),
-    resultBits: {},
+      ? 'AND gates (NAND for bits with one sign bit, overlined) form all partial products in parallel; the 1s at columns n and 2n−1 are wired in (modified Baugh-Wooley)'
+      : 'AND gates form all n² partial product bits in parallel. Bit 0 is final',
+    rows: ppDrawRows(pp, 'done').concat([blankRow, blankRow]),
+    product: Object.assign({}, known),
+    data: {},
   });
 
-  // Wallace tree reduction levels — each level takes 2 gate delays (FA: sum + carry)
-  let rowCount = n;
-  for (let l = 0; l < levels; l++) {
-    const groups3 = Math.floor(rowCount / 3);
-    const remaining = rowCount % 3;
-    const newCount = groups3 * 2 + remaining;
-
-    // Mark progress through rows
-    const ppS = JSON.parse(JSON.stringify(ppState0));
-    // Shade proportional progress
-    const doneFraction = (l + 1) / (levels + 1);
-    for (let i = 0; i < n; i++) {
-      for (let j = 0; j < n; j++) {
-        ppS[i][j] = (i / n) < doneFraction ? 'done' : 'active';
-      }
+  let S = {}, C = {};
+  for (const c in pp[0]) S[c] = pp[0][c].v;
+  let t = 1;
+  for (let k = 1; k < n; k++) {
+    const S2 = {}, C2 = {};
+    let rf = 0, rh = 0;
+    const cols = new Set([...Object.keys(pp[k]), ...Object.keys(S), ...Object.keys(C)].map(Number));
+    for (const c of [...cols].sort((x, y) => x - y)) {
+      const ins = [pp[k][c] && pp[k][c].v, S[c], C[c]].filter(v => v !== undefined);
+      if (ins.length === 1) { S2[c] = ins[0]; continue; }
+      const s = ins.reduce((x, y) => x + y, 0);
+      S2[c] = s & 1;
+      if (c + 1 < 2 * n) C2[c + 1] = s >> 1;   // past column 2n-1 the carry is dropped
+      if (ins.length === 3) rf++; else rh++;
     }
-
+    fa += rf; ha += rh;
+    const cost = rf ? 2 : 1;
+    rowCosts.push(cost);
+    t += cost;
+    S = S2; C = C2;
+    known[k] = S[k];
     steps.push({
-      time: 1 + (l + 1) * 2, // AND gate (1Δ) + 2Δ per reduction level
-      desc: `Reduction level ${l + 1}: ${rowCount} rows to ${newCount} rows (${groups3} groups of 3${remaining ? ' + ' + remaining + ' pass-through' : ''})`,
-      ppState: ppS,
-      resultBits: {},
+      time: t,
+      desc: `Adder row ${k}: ${cellCount(rf, rh)} add PP${k} to the sum and carry vectors. Each carry moves to the next row, one column left, instead of rippling. Bit ${k} is final`,
+      rows: ppDrawRows(pp, i => (i < k ? 'done' : i === k ? 'active' : 'idle')).concat([vecRow('sum', S, 'done'), vecRow('carry', C, 'done')]),
+      product: Object.assign({}, known),
+      data: { S: Object.assign({}, S), C: Object.assign({}, C), fa: rf, ha: rh },
     });
-
-    rowCount = newCount;
   }
 
-  // CPA step: final 2 rows added with carry-propagate adder
-  const cpaStartTime = 1 + levels * 2;
-  const ppCPA = {};
-  for (let i = 0; i < n; i++) {
-    ppCPA[i] = {};
-    for (let j = 0; j < n; j++) ppCPA[i][j] = 'done';
+  const fin = finalAdder(S, C, n);
+  const treeEnd = t;
+  for (let c = 0; c < fin.lo; c++) known[c] = fin.bits[c];
+  for (let j = 0; j < fin.w; j++) {
+    known[fin.lo + j] = fin.bits[fin.lo + j];
+    if (j === fin.w - 1) for (let c = fin.lo + j; c < 2 * n; c++) known[c] = fin.bits[c];
+    steps.push({
+      time: treeEnd + cpaDelay('rca', j + 1),
+      desc: `Final ripple-carry adder, ${fin.w} bits (columns ${fin.lo} to ${fin.lo + fin.w - 1}): bit ${fin.lo + j} settles as the carry ripples`,
+      rows: ppDrawRows(pp, 'done').concat([vecRow('sum', S, 'active'), vecRow('carry', C, 'active')]),
+      product: Object.assign({}, known),
+      data: { S, C },
+    });
   }
-  steps.push({
-    time: cpaStartTime + Math.floor(cpaD / 2), // midway through CPA
-    desc: `Final ${MULTIPLIERS.wallace.short} CPA (${finalType.toUpperCase()}): add last 2 rows with ${resultWidth}-bit ${finalType.toUpperCase()}`,
-    ppState: ppCPA,
-    resultBits: {},
-  });
 
-  // Done
-  steps.push({
-    time: totalDelay,
-    desc: completeText(a, b, n, result),
-    ppState: ppCPA,
-    resultBits: Object.fromEntries(Array.from({length: resultWidth}, (_, i) => [i, true])),
-  });
-
-  return { steps, result, pp };
+  const result = bitsVal(Array.from({ length: 2 * n }, (_, c) => known[c]));
+  return {
+    steps, result, W, gaps: [], resOff: 0,
+    delay: steps[steps.length - 1].time,
+    area: roundArea(n * n * AREA.gate + fa * AREA.fa + ha * AREA.ha + cpaArea('rca', fin.w)),
+    areaHint: `${n * n} AND + ${fa} FA + ${ha} HA + RCA(${fin.w})`,
+    // AND 1, a half-adder row 1, n-2 full-adder rows of 2, then the ripple adder: n-1 bits,
+    // or n signed, where the Baugh-Wooley 1 at column 2n-1 adds a column (checked by the tests)
+    delayHint: state.signed ? '4n−2' : '4n−4',
+    rowCosts, rippleWidth: fin.w,
+  };
 }
 
-/* ═══════════════════════ PP Matrix Rendering ═══════════════════════ */
+function heightsOf(rows, n) {
+  const h = {};
+  for (const r of rows) for (const c in r) h[c] = (h[c] || 0) + 1;
+  return h;
+}
+function heightRow(h) {
+  const cells = {};
+  for (const c in h) cells[c] = { v: h[c], cls: 'ht' };
+  return { label: 'height', cells };
+}
 
-function renderPPMatrix(pp, n, resultWidth, boothDigits, rowSigns) {
-  let html = '';
-  const signs = boothDigits || rowSigns;
+// Wallace tree (Wallace 1964; Parhami; Koren): the rows are grouped in threes. In each group
+// every column with three bits gets a full adder (3:2 counter), a column with two bits a half
+// adder (2:2), and a lone bit passes; each group leaves a sum row and a carry row shifted one
+// column left. Rows left over pass to the next level. Levels repeat until two rows remain,
+// then a carry-propagate adder adds them over the columns that still hold two bits.
+function simulateWallace(a, b, n, finalType) {
+  const pp = partialProductRows(a, b, n);
+  const W = 2 * n;
+  const steps = [];
+  const known = {};
+  let fa = 0, ha = 0;
+  const levelCosts = [];
+  let rows = pp.map(r => { const o = {}; for (const c in r) o[c] = Object.assign({ src: 'pp' }, r[c]); return o; });
+  const draw = (rs, labelOf, cls) => rs.map((r, i) => {
+    const cells = {};
+    for (const c in r) cells[c] = Object.assign({}, r[c], { cls: typeof cls === 'function' ? cls(r[c]) : cls });
+    return { label: labelOf(i), cells };
+  });
+  const values = rs => rs.map(r => { const o = {}; for (const c in r) o[c] = r[c].v; return o; });
 
-  // Show Booth encoding if applicable
-  if (boothDigits) {
-    html += '<div class="booth-encoding">Booth encoding: ';
-    for (let i = boothDigits.length - 1; i >= 0; i--) {
-      const d = boothDigits[i];
-      if (d === -1) html += '<span class="booth-neg">\u20131</span> ';
-      else if (d === 1) html += '<span class="booth-pos">+1</span> ';
-      else html += '<span class="booth-zero">&nbsp;0</span> ';
-    }
-    html += '</div>';
-  }
+  steps.push({
+    time: 0,
+    desc: 'Operands in. Every partial product bit has its own AND gate',
+    rows: draw(rows, i => 'PP' + i, 'idle').concat([heightRow(heightsOf(rows, n))]),
+    product: {},
+    data: { rows: values(rows), heights: heightsOf(rows, n) },
+  });
+  steps.push({
+    time: 1,
+    desc: state.signed
+      ? 'AND gates (NAND for bits with one sign bit, overlined) form all partial products; the 1s at columns n and 2n−1 are wired in (modified Baugh-Wooley)'
+      : 'AND gates form all n² partial product bits in parallel. The tallest column holds ' + n + ' bits',
+    rows: draw(rows, i => 'PP' + i, 'done').concat([heightRow(heightsOf(rows, n))]),
+    product: {},
+    data: { rows: values(rows), heights: heightsOf(rows, n) },
+  });
 
-  html += '<div class="pp-matrix">';
-
-  // Each row is shifted by its index (row i starts at column i)
-  for (let i = 0; i < pp.length; i++) {
-    html += '<div class="pp-row">';
-    // Spacers for result-width alignment: total columns = resultWidth
-    // Row i occupies columns i..i+n-1, so (resultWidth - n - i) spacers at left
-    const leftSpacers = resultWidth - n - i;
-    for (let s = 0; s < leftSpacers; s++) {
-      html += '<div class="pp-spacer"></div>';
-    }
-    // Sign indicator for Booth digits and signed shift-and-add
-    if (signs) {
-      const d = signs[i];
-      const sign = d === -1 ? '\u2212' : d === 1 ? '+' : '';
-      if (sign) {
-        html += `<div class="pp-dot pp-sign">${sign}</div>`;
+  let t = 1, level = 0;
+  while (rows.length > 2) {
+    level++;
+    const out = [], labels = [];
+    let lf = 0, lh = 0;
+    const before = Math.max(...Object.values(heightsOf(rows, n)));
+    for (let g = 0; g + 3 <= rows.length; g += 3) {
+      const grp = rows.slice(g, g + 3);
+      const s = {}, cy = {};
+      const cols = new Set(grp.flatMap(r => Object.keys(r).map(Number)));
+      for (const c of cols) {
+        const ins = grp.filter(r => c in r).map(r => r[c].v);
+        if (ins.length === 1) { s[c] = { v: ins[0], src: 'pass' }; continue; }
+        const sum = ins.reduce((x, y) => x + y, 0);
+        const src = ins.length === 3 ? 'fa' : 'ha';
+        s[c] = { v: sum & 1, src };
+        if (c + 1 < 2 * n) cy[c + 1] = { v: sum >> 1, src };
+        if (src === 'fa') lf++; else lh++;
       }
+      out.push(s, cy);
+      labels.push('s' + level, 'c' + level);
     }
-    // PP dots
-    for (let j = n - 1; j >= 0; j--) {
-      const inv = pp.inv && pp.inv[i] && pp.inv[i][j];
-      html += `<div class="pp-dot${inv ? ' pp-inv' : ''}" data-row="${i}" data-col="${j}"${inv ? ' title="Inverted (NAND)"' : ''}>${pp[i][j]}</div>`;
+    for (let r = rows.length - rows.length % 3; r < rows.length; r++) {
+      const o = {};
+      for (const c in rows[r]) o[c] = { v: rows[r][c].v, src: 'pass' };
+      out.push(o);
+      labels.push('pass');
     }
-    // Right spacers
-    for (let s = 0; s < i; s++) {
-      html += '<div class="pp-spacer"></div>';
+    fa += lf; ha += lh;
+    const cost = lf ? 2 : 1;
+    levelCosts.push(cost);
+    t += cost;
+    const from = rows.length;
+    rows = out;
+    const h = heightsOf(rows, n);
+    const after = Math.max(...Object.values(h));
+    steps.push({
+      time: t,
+      desc: `Level ${level}: ${from} rows to ${rows.length}, using ${cellCount(lf, lh)}. Tallest column ${before} to ${after} bits`,
+      rows: draw(rows, i => labels[i], cell => (cell.src === 'pass' ? 'idle' : 'done')).concat([heightRow(h)]),
+      product: {},
+      data: { rows: values(rows), heights: h, fa: lf, ha: lh },
+    });
+  }
+
+  const [x, y] = values(rows);
+  const fin = finalAdder(x, y, n);
+  const treeEnd = t;
+  for (let c = 0; c < fin.lo; c++) known[c] = fin.bits[c];
+  const fRows = draw(rows, i => (i ? 'carry' : 'sum'), 'active').concat([heightRow(heightsOf(rows, n))]);
+  const name = finalType === 'cla' ? 'carry lookahead' : 'ripple-carry';
+  if (finalType === 'cla') {
+    for (let c = 0; c < 2 * n; c++) known[c] = fin.bits[c];
+    steps.push({
+      time: treeEnd + cpaDelay('cla', fin.w),
+      desc: `Final ${fin.w}-bit carry lookahead adder (columns ${fin.lo} to ${fin.lo + fin.w - 1}): ${log4ceil(fin.w)} lookahead level${log4ceil(fin.w) === 1 ? '' : 's'}, all bits settle together`,
+      rows: fRows, product: Object.assign({}, known), data: { x, y },
+    });
+  } else {
+    for (let j = 0; j < fin.w; j++) {
+      known[fin.lo + j] = fin.bits[fin.lo + j];
+      if (j === fin.w - 1) for (let c = fin.lo + j; c < 2 * n; c++) known[c] = fin.bits[c];
+      steps.push({
+        time: treeEnd + cpaDelay('rca', j + 1),
+        desc: `Final ${fin.w}-bit ${name} adder (columns ${fin.lo} to ${fin.lo + fin.w - 1}): bit ${fin.lo + j} settles as the carry ripples`,
+        rows: fRows, product: Object.assign({}, known), data: { x, y },
+      });
+    }
+  }
+
+  const result = bitsVal(Array.from({ length: 2 * n }, (_, c) => known[c]));
+  const tag = finalType.toUpperCase();
+  const allTwo = levelCosts.every(c => c === 2);
+  return {
+    steps, result, W, gaps: [], resOff: 0,
+    delay: steps[steps.length - 1].time,
+    area: roundArea(n * n * AREA.gate + fa * AREA.fa + ha * AREA.ha + cpaArea(finalType, fin.w)),
+    areaHint: `${n * n} AND + ${fa} FA + ${ha} HA + ${tag}(${fin.w})`,
+    delayHint: allTwo ? `1+2×${levelCosts.length}+${tag}(${fin.w})` : `1+${levelCosts.join('+')}+${tag}(${fin.w})`,
+    levelCosts, cpaWidth: fin.w, fa, ha,
+  };
+}
+
+/* ═══════════════════════ Lane drawing ═══════════════════════ */
+
+function renderBoothDigits(boothDigits) {
+  let html = '<div class="booth-encoding">Booth encoding: ';
+  for (let i = boothDigits.length - 1; i >= 0; i--) {
+    const d = boothDigits[i];
+    if (d === -1) html += '<span class="booth-neg">–1</span> ';
+    else if (d === 1) html += '<span class="booth-pos">+1</span> ';
+    else html += '<span class="booth-zero">&nbsp;0</span> ';
+  }
+  return html + '</div>';
+}
+
+// One step of a lane: its rows, then the product row (bits the datapath has settled)
+function renderGrid(sim, step, n) {
+  const { W, gaps, resOff } = sim;
+  const gap = c => (gaps.includes(c) ? ' pp-gap' : '');
+  let html = '';
+  for (const row of step.rows) {
+    html += `<div class="pp-row"><span class="pp-lbl">${row.label}</span>`;
+    for (let c = W - 1; c >= 0; c--) {
+      const cell = row.cells[c];
+      if (!cell) { html += `<div class="pp-spacer${gap(c)}"></div>`; continue; }
+      let cls = 'pp-dot';
+      if (cell.cls && cell.cls !== 'idle') cls += ' ' + cell.cls;
+      if (cell.inv) cls += ' pp-inv';
+      if (cell.konst) cls += ' pp-const';
+      html += `<div class="${cls}${gap(c)}"${cell.inv ? ' title="Inverted"' : cell.konst ? ' title="Constant or carry-in 1"' : ''}>${cell.v}</div>`;
     }
     html += '</div>';
   }
-
-  // Baugh-Wooley correction: constant 1s at columns n and 2n-1
-  if (pp.constCols && pp.constCols.length) {
-    html += '<div class="pp-row" title="Baugh-Wooley correction">';
-    for (let c = resultWidth - 1; c >= 0; c--) {
-      html += pp.constCols.includes(c) ? '<div class="pp-dot pp-const">1</div>' : '<div class="pp-spacer"></div>';
-    }
-    html += '</div>';
+  html += '<div class="result-dots"><span class="pp-lbl">product</span>';
+  for (let c = W - 1; c >= 0; c--) {
+    const k = c - resOff;
+    if (k < 0 || k >= 2 * n) { html += `<div class="pp-spacer${gap(c)}"></div>`; continue; }
+    const has = step.product && k in step.product;
+    html += `<div class="pp-dot result${has ? ' done' : ''}${gap(c)}" data-res="${k}">${has ? step.product[k] : '?'}</div>`;
   }
-
-  // Result row
-  html += '<div class="result-dots">';
-  for (let i = resultWidth - 1; i >= 0; i--) {
-    html += `<div class="pp-dot result" data-res="${i}">?</div>`;
-  }
-  html += '</div>';
-
-  html += '</div>';
-  return html;
+  return html + '</div>';
 }
 
 function updatePPForStep(container, step, sim, n) {
-  const resultWidth = 2 * n;
-
-  // Update PP dots
-  container.querySelectorAll('.pp-dot[data-row]').forEach(el => {
-    const row = parseInt(el.dataset.row);
-    const col = parseInt(el.dataset.col);
-    el.classList.remove('active', 'done', 'neg', 'neg-done');
-    if (step.ppState && step.ppState[row] && step.ppState[row][col]) {
-      const s = step.ppState[row][col];
-      if (s !== 'idle') el.classList.add(s);
-    }
-  });
-
-  // Update result dots
-  container.querySelectorAll('.pp-dot[data-res]').forEach(el => {
-    const idx = parseInt(el.dataset.res);
-    el.classList.remove('done');
-    if (step.resultBits && step.resultBits[idx]) {
-      el.classList.add('done');
-      el.textContent = bitAt2n(sim.result, idx).toString();
-    } else {
-      el.textContent = '?';
-    }
-  });
+  const grid = container.querySelector('.pp-matrix');
+  if (!grid) return;
+  grid.innerHTML = renderGrid(sim, step, n);
+  // Narrow screens scroll the rows: open on the low-order end, where the product settles first
+  if (!grid.dataset.scrolled && grid.clientWidth) {
+    grid.scrollLeft = grid.scrollWidth;
+    grid.dataset.scrolled = '1';
+  }
 }
 
 /* ═══════════════════════ Race View ═══════════════════════ */
@@ -1034,8 +1147,8 @@ function buildRaceLanes() {
     const sim = state.simulations[key];
     if (!sim) continue;
     const info = MULTIPLIERS[key];
-    const areaVal = key === 'wallace' ? info.area(n, state.wtFinal) : info.area(n);
-    const delayVal = key === 'wallace' ? info.delay(n, state.wtFinal) : info.delay(n);
+    const areaVal = sim.area;
+    const delayVal = sim.delay;
 
     const lane = document.createElement('div');
     lane.className = 'race-lane';
@@ -1045,7 +1158,8 @@ function buildRaceLanes() {
         <span class="lane-title">${info.name}${key === 'wallace' ? ' + ' + state.wtFinal.toUpperCase() : ''}</span>
         <span class="lane-stats">Area <b>${areaVal}</b> FA, delay <b class="lane-delay">${game.pending ? '?' : delayVal}</b>&Delta;</span>
       </div>
-      ${renderPPMatrix(sim.pp, n, resultWidth, sim.boothDigits, sim.rowSigns)}
+      ${sim.boothDigits ? renderBoothDigits(sim.boothDigits) : ''}
+      <div class="pp-matrix">${renderGrid(sim, sim.steps[0], n)}</div>
       <div class="progress-bar"><div class="progress-fill" data-pf="${key}" style="width:0%"></div></div>
       <div class="lane-step" data-desc="${key}">Ready</div>
     `;
@@ -1114,18 +1228,14 @@ function updateSummaryTable() {
 
   const rows = [];
   for (const key of state.selected) {
-    const info = MULTIPLIERS[key];
-    const area = key === 'wallace' ? info.area(n, state.wtFinal) : info.area(n);
-    const delay = key === 'wallace' ? info.delay(n, state.wtFinal) : info.delay(n);
-    const ad = area * delay;
-    const label = key === 'wallace' ? info.name + ' + ' + state.wtFinal.toUpperCase() : info.name;
-    const areaF = info.areaFormula;
-    let delayF = info.delayFormula;
-    if (key === 'booth' && !state.signed) delayF = '2n(n+1)';
-    if (key === 'wallace') {
-      const wl = wallaceLevels(n);
-      delayF = `1+2\u00D7${wl}+${state.wtFinal.toUpperCase()}(${2*n})`;
-    }
+    const sim = state.simulations[key];
+    if (!sim) continue;
+    const area = sim.area;
+    const delay = sim.delay;
+    const ad = roundArea(area * delay);
+    const label = laneName(key);
+    const areaF = sim.areaHint;
+    const delayF = sim.delayHint;
     rows.push({ key, label, area, delay, ad, areaF, delayF });
   }
 
@@ -1157,8 +1267,7 @@ function laneName(key) {
   return key === 'wallace' ? MULTIPLIERS.wallace.name + ' + ' + state.wtFinal.toUpperCase() : MULTIPLIERS[key].name;
 }
 function laneDelay(key) {
-  const n = state.bitWidth;
-  return key === 'wallace' ? MULTIPLIERS.wallace.delay(n, state.wtFinal) : MULTIPLIERS[key].delay(n);
+  return state.simulations[key].delay;
 }
 
 function buildTimes() {
@@ -1196,8 +1305,6 @@ function animReset() {
   });
   document.querySelectorAll('.lane-step').forEach(el => el.textContent = 'Ready');
   document.querySelectorAll('.race-lane').forEach(el => el.classList.remove('finished'));
-  document.querySelectorAll('.pp-dot[data-row]').forEach(el => el.classList.remove('active', 'done'));
-  document.querySelectorAll('.pp-dot[data-res]').forEach(el => { el.classList.remove('done'); el.textContent = '?'; });
 }
 
 function setupPlayer() {
@@ -1400,7 +1507,10 @@ function compute(fromUser) {
   }
   hideError();
 
-  document.getElementById('legendInv').hidden = !signed;
+  // Inverted bits and constant 1s appear with Baugh-Wooley (signed) and with any subtract
+  const invShown = signed || state.selected.includes('booth');
+  document.getElementById('legendInv').hidden = !invShown;
+  document.getElementById('legendConst').hidden = !invShown;
 
   // Run simulations
   state.simulations = {};
