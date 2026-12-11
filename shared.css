@@ -615,6 +615,12 @@ body.dark .workbench {
   font-variant-numeric: tabular-nums;
 }
 .expr-box .expr-text { flex: 1; min-width: 0; overflow-x: auto; }
+@media (max-width: 640px) {
+  /* Phones: give the expression the full width; buttons stack beside it. */
+  .expr-box { display: grid; grid-template-columns: 1fr auto; align-content: center; }
+  .expr-box .expr-text { grid-row: 1 / span 9; align-self: center; }
+  .expr-box > .btn-copy { grid-column: 2; margin-left: 0 !important; text-align: center; }
+}
 
 /* Hairline divider */
 .rule { height: 1px; background: var(--border); margin: var(--s-5) 0; }
