@@ -131,6 +131,35 @@
   font-size: var(--fs-sm);
   line-height: 1.55;
 }
+/* Worked math: an aligned grid in a well, scrolling sideways on narrow screens (mathGrid in app.js) */
+.math-scroll {
+  background: var(--well);
+  border-radius: var(--radius-control);
+  padding: var(--s-3) var(--s-4);
+  margin: var(--s-3) 0;
+  overflow-x: auto;
+  -webkit-overflow-scrolling: touch;
+  touch-action: pan-x pan-y;
+}
+.math-grid {
+  display: grid;
+  column-gap: var(--s-2);
+  row-gap: 2px;
+  align-items: baseline;
+  width: max-content;
+  font-family: var(--font-mono);
+  font-variant-numeric: tabular-nums;
+  font-size: var(--fs-sm);
+  line-height: 1.55;
+  color: var(--ink);
+  white-space: nowrap;
+}
+.math-grid .n { text-align: right; }
+.math-grid .o { color: var(--muted); text-align: center; }
+.math-grid .b { color: var(--muted); }
+.math-grid .r { font-weight: 600; }
+.math-grid .s { font-family: var(--font-sans); }
+.math-grid .lbl { font-family: var(--font-sans); color: var(--ink-2); }
 .topic-body table { border-collapse: collapse; font-size: var(--fs-md); margin: var(--s-3) 0; }
 .topic-body th, .topic-body td { padding: 4px 10px; border-bottom: 1px solid var(--border-soft); text-align: left; }
 
@@ -146,19 +175,40 @@
 
 .tradeoffs {
   display: grid;
-  grid-template-columns: max-content minmax(0, 1fr);
+  grid-template-columns: max-content max-content max-content minmax(12rem, 1fr);
+  column-gap: var(--s-3);
   margin: 0;
   font-size: var(--fs-ui);
+  overflow-x: auto;
+  -webkit-overflow-scrolling: touch;
+  touch-action: pan-x pan-y;
 }
-.tradeoffs dt, .tradeoffs dd {
-  margin: 0;
-  padding: var(--s-2) 0;
+.tradeoffs dt, .tradeoffs dd { margin: 0; }
+.tradeoffs dt {
+  grid-column: 1 / -1;
+  padding: var(--s-3) 0 var(--s-1);
   border-top: 1px solid var(--border);
+  font-weight: 500;
+  color: var(--ink);
 }
-.tradeoffs dt { font-weight: 500; color: var(--ink-2); padding-right: var(--s-5); white-space: nowrap; }
-.tradeoffs dd { font-variant-numeric: tabular-nums; }
+.tradeoffs dt .tr-unit { font-weight: 400; color: var(--muted); }
+/* One row per case: case | operator | formula | what it means */
+.tradeoffs .tr-rows {
+  grid-column: 1 / -1;
+  display: grid;
+  grid-template-columns: subgrid;
+  row-gap: var(--s-1);
+  align-items: baseline;
+  padding-bottom: var(--s-3);
+}
+.tr-case { grid-column: 1; color: var(--ink-2); white-space: nowrap; }
+.tr-op { grid-column: 2; font-family: var(--font-mono); color: var(--muted); text-align: center; }
+.tr-f { grid-column: 3; font-family: var(--font-mono); font-size: var(--fs-sm); font-variant-numeric: tabular-nums; color: var(--ink); white-space: nowrap; }
+.tr-note { grid-column: 4; color: var(--ink-2); }
 .tradeoffs .tradeoff-best {
   grid-column: 1 / -1;
+  padding: var(--s-3) 0 var(--s-2);
+  border-top: 1px solid var(--border);
   color: var(--ink-2);
 }
 .tradeoffs .tradeoff-best strong { color: var(--ink); font-weight: 500; }
@@ -400,8 +450,9 @@ body.reading .topic-section h2 { font-size: var(--fs-3xl); }
 @media (max-width: 640px) {
   .learn-row { grid-template-columns: 1fr; }
   .learn-row .learn-tags { grid-column: 1; grid-row: auto; padding-top: 4px; }
-  .tradeoffs { grid-template-columns: 1fr; }
-  .tradeoffs dd { border-top: 0; padding-top: 0; }
+  /* Phones: the explanation drops under its formula */
+  .tradeoffs { grid-template-columns: max-content max-content minmax(10rem, 1fr); }
+  .tr-note { grid-column: 3; font-size: var(--fs-sm); }
 }
 @media (max-width: 520px) {
   .wp-tables { grid-template-columns: 1fr; }

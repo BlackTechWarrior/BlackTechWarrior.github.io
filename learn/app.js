@@ -54,6 +54,35 @@ const CATEGORIES = {
   },
 };
 
+/* Worked math (DESIGN.md, "Worked math"): one aligned grid, like Bits' step grid.
+   rows: arrays of cells; a cell is text or [text, class], where class is
+   n (number, right-aligned), o (operator), b (bit, muted), r (result) or s (sentence, sans).
+   The grid scrolls sideways on narrow screens instead of wrapping. */
+function mathGrid(rows, label) {
+  const cols = Math.max(...rows.map(r => r.length));
+  const cell = c => {
+    const [t, k] = Array.isArray(c) ? c : [c, ''];
+    return `<span${k ? ` class="${k}"` : ''}>${t}</span>`;
+  };
+  const body = rows.map(r => r.map(cell).join('') + '<span></span>'.repeat(cols - r.length)).join('');
+  return `<div class="math-scroll" role="group" aria-label="${label}"><div class="math-grid" style="grid-template-columns: repeat(${cols}, max-content)">${body}</div></div>`;
+}
+
+// A two's complement pattern as its weighted sum: each bit over the term it adds,
+// the MSB weighing −2^(n−1)
+function weightedSum(bits, result, label) {
+  const n = bits.length, top = [], sum = [];
+  for (let i = 0; i < n; i++) {
+    const w = 2 ** (n - 1 - i), b = bits[i];
+    const term = b === '1' ? (i === 0 ? '−' + w : String(w)) : '0';
+    if (i) { top.push(''); sum.push(['+', 'o']); }
+    top.push([b, 'b n']);
+    sum.push([term, 'n']);
+  }
+  sum.push(['=', 'o'], [result, 'r n']);
+  return mathGrid([top, sum], label);
+}
+
 const TOPICS = [
   /* ── Building Blocks ── */
   {
@@ -131,8 +160,14 @@ const TOPICS = [
     content: {
       problem: 'How does hardware represent negative numbers using only 0s and 1s?',
       howItWorks: 'In an n-bit two\'s complement system, the MSB has a <em>negative</em> weight: \u2212(2<sup>n\u22121</sup>) instead of +(2<sup>n\u22121</sup>). The remaining bits have normal positive weights.<br><br>'
-        + 'For example, in 8-bit: <code>11111011</code> = \u2212128 + 64 + 32 + 16 + 8 + 0 + 2 + 1 = <strong>\u22125</strong>.<br><br>'
-        + 'To negate a number: flip all bits, then add 1. So \u22125 = NOT(00000101) + 1 = 11111010 + 1 = 11111011.<br><br>'
+        + 'For example, in 8-bit, <code>11111011</code> adds up to <strong>\u22125</strong>:'
+        + weightedSum('11111011', '\u22125', '11111011 as a weighted sum')
+        + 'To negate a number: flip all bits, then add 1. So for \u22125:'
+        + mathGrid([
+          ['\u22125', ['=', 'o'], 'NOT(00000101)', ['+', 'o'], ['1', 'n']],
+          ['', ['=', 'o'], '11111010', ['+', 'o'], ['1', 'n']],
+          ['', ['=', 'o'], ['11111011', 'r']],
+        ], 'Negating 5')
         + '<strong>Range:</strong> n bits represent \u2212(2<sup>n\u22121</sup>) to +(2<sup>n\u22121</sup> \u2212 1). For 8-bit: \u2212128 to +127.<br><br>'
         + 'The key advantage: addition works identically for signed and unsigned numbers: the same adder hardware handles both. Subtraction is just addition of the negated value.',
       keyInsight: 'Two\'s complement makes the adder "sign-blind": one circuit handles both signed and unsigned addition. This is why Booth\'s algorithm gets signed multiplication "for free."',
@@ -206,7 +241,8 @@ const TOPICS = [
     content: {
       problem: 'How do you widen an N-bit signed number to M bits (M > N) so it keeps the same value?',
       howItWorks: 'In two\u2019s complement, the MSB carries the sign. To extend from N to M bits, copy the sign bit into every new upper bit position. The value is unchanged because each copied bit adds 0 net weight.<br><br>'
-        + 'Example: extend 4-bit \u22123 (<code>1101</code>) to 8 bits \u2192 <code>11111101</code>. The four new MSBs are all 1 (the sign). Evaluating: \u2212128+64+32+16+8+4+0+1 = \u22123. Same value.<br><br>'
+        + 'Example: extend 4-bit \u22123 (<code>1101</code>) to 8 bits \u2192 <code>11111101</code>. The four new MSBs are all 1 (the sign). Evaluating gives the same value:'
+        + weightedSum('11111101', '\u22123', '11111101 as a weighted sum')
         + 'For unsigned numbers, the equivalent is <strong>zero extension</strong>: pad the upper bits with 0. The choice between sign- and zero-extension is why ISAs have separate instructions (e.g., <code>MOVSX</code> vs <code>MOVZX</code> in x86).',
       keyInsight: 'Sign extension is just copying the MSB upward. It\u2019s free in hardware: literally wires, no gates needed.',
     },
@@ -564,8 +600,15 @@ const TOPICS = [
         + '<strong>Each cycle:</strong> inspect the lowest bit. If it is 1, add the multiplicand into the upper half (keeping the carry-out); then shift the whole register right by one bit. After <em>n</em> cycles, the register holds the full 2<em>n</em>-bit product.',
       keyInsight: 'One <em>n</em>-bit adder, reused <em>n</em> times: trades clock cycles for minimal silicon area.',
       tradeoffs: {
-        'Area': '<em>n</em> FA-eq unsigned (one <em>n</em>-bit adder); 1.2(<em>n</em>+1) signed (an (<em>n</em>+1)-bit adder plus <em>n</em>+1 XOR gates)',
-        'Delay': '2<em>n</em><sup>2</sup> gate delays unsigned; <em>n</em>(2<em>n</em>+3) signed (slowest)',
+        // Rows: [case, operator, formula, what it means]
+        'Area': ['FA-eq', [
+          ['unsigned', '', 'n', 'one n-bit adder'],
+          ['signed', '', '1.2(n+1)', 'an (n+1)-bit adder plus n+1 XOR gates'],
+        ]],
+        'Delay': ['gate delays', [
+          ['unsigned', '', '2n<sup>2</sup>', ''],
+          ['signed', '', 'n(2n+3)', 'slowest'],
+        ]],
         bestWhen: 'Area is critical and latency is acceptable.',
       },
     },
@@ -592,8 +635,13 @@ const TOPICS = [
         + '<strong>Worst case:</strong> alternating bits like <code>01010101</code> trigger an operation on every bit and do worse than plain shift-and-add.',
       keyInsight: 'Signed multiplication comes for free: the recoding gives the top bit its weight of \u22122<sup><em>n</em>\u22121</sup>, and the arithmetic right shift preserves the sign.',
       tradeoffs: {
-        'Area': '1.2(<em>n</em>+1) FA-eq: an (<em>n</em>+1)-bit adder plus <em>n</em>+1 XOR gates for subtraction',
-        'Delay': '<em>n</em>(2<em>n</em>+3) gate delays signed; (<em>n</em>+1)(2<em>n</em>+3) unsigned (one extra cycle for the zero-extended multiplier)',
+        'Area': ['FA-eq', [
+          ['', '', '1.2(n+1)', 'an (n+1)-bit adder plus n+1 XOR gates for subtraction'],
+        ]],
+        'Delay': ['gate delays', [
+          ['signed', '', 'n(2n+3)', ''],
+          ['unsigned', '', '(n+1)(2n+3)', 'one extra cycle for the zero-extended multiplier'],
+        ]],
         bestWhen: 'Signed multiplication, or multipliers with long runs of 1s.',
       },
     },
@@ -617,8 +665,17 @@ const TOPICS = [
         + '<strong>Final merge:</strong> an (<em>n</em>\u22121)-bit ripple-carry adder combines the final sum and carry rows into the 2<em>n</em>-bit product.',
       keyInsight: 'The perfectly regular 2D grid maps straight to silicon layout: easy to design, route, and manufacture.',
       tradeoffs: {
-        'Area': '64.6 FA-eq at 8 bits: 0.2<em>n</em><sup>2</sup> AND gates, (<em>n</em>\u22121)(<em>n</em>\u22122) FA, <em>n</em>\u22121 HA, and a final (<em>n</em>\u22121)-bit ripple adder',
-        'Delay': '4<em>n</em>\u22124 gate delays unsigned; 4<em>n</em>\u22122 signed',
+        'Area': ['FA-eq', [
+          ['', '', '0.2n<sup>2</sup>', 'AND gates'],
+          ['', '+', '(n\u22121)(n\u22122)', 'FA'],
+          ['', '+', 'n\u22121', 'HA'],
+          ['', '+', 'RCA(n\u22121)', 'a final (n\u22121)-bit ripple adder'],
+          ['8 bits', '=', '64.6', ''],
+        ]],
+        'Delay': ['gate delays', [
+          ['unsigned', '', '4n\u22124', ''],
+          ['signed', '', '4n\u22122', ''],
+        ]],
         bestWhen: 'Layout regularity matters more than absolute speed.',
       },
     },
@@ -641,8 +698,18 @@ const TOPICS = [
         + '<strong>Final addition:</strong> once only 2 rows remain, a carry-propagate adder (RCA or CLA) produces the final product.',
       keyInsight: 'O(log <em>n</em>) reduction levels instead of O(<em>n</em>), at the cost of irregular wiring that is harder to lay out than an array.',
       tradeoffs: {
-        'Area': '79.4 FA-eq at 8 bits with CLA (0.2<em>n</em><sup>2</sup> AND gates + reduction counters + final adder, larger than an array)',
-        'Delay': '1 + 2<em>L</em> + CPA(<em>w</em>) gate delays, where <em>w</em> is the width of the final 2-row overlap (~1.5<em>n</em>: 11 at 8 bits, 25 at 16)',
+        'Area': ['FA-eq', [
+          ['', '', '0.2n<sup>2</sup>', 'AND gates'],
+          ['', '+', '', 'reduction counters'],
+          ['', '+', '', 'final adder'],
+          ['8 bits, CLA', '=', '79.4', 'larger than an array'],
+        ]],
+        'Delay': ['gate delays', [
+          ['', '', '1 + 2L + CPA(w)', ''],
+          ['', '', 'w ~ 1.5n', 'the width of the final 2-row overlap'],
+          ['8 bits', '', 'w = 11', ''],
+          ['16 bits', '', 'w = 25', ''],
+        ]],
         bestWhen: 'Speed is critical: fastest multiplier architecture when paired with CLA.',
       },
     },
@@ -665,8 +732,14 @@ const TOPICS = [
       howItWorks: 'Chain n full adders in series. Bit 0\u2019s carry-out feeds bit 1\u2019s carry-in, and so on. Each FA must wait for the previous carry: the carry ripples from LSB to MSB sequentially.',
       keyInsight: 'Delay grows linearly with width: doubling n doubles the delay.',
       tradeoffs: {
-        'Area': 'n FA (minimum possible)',
-        'Delay': '2n gate delays worst case (last sum at 2n\u22121, carry out at 2n)',
+        'Area': ['FA-eq', [
+          ['', '', 'n', 'minimum possible'],
+        ]],
+        'Delay': ['gate delays', [
+          ['worst case', '', '2n', ''],
+          ['last sum', '', '2n\u22121', ''],
+          ['carry out', '', '2n', ''],
+        ]],
         bestWhen: 'n is small or area is the primary constraint.',
       },
     },
@@ -690,8 +763,17 @@ const TOPICS = [
         + '<strong>Lookahead units (CLUs):</strong> a CLU combines <em>G</em>, <em>P</em>, and <em>C</em><sub>0</sub> to compute every carry in parallel as a two-level Boolean function. Bits are grouped in 4s per CLU, and wider adders stack CLU levels hierarchically.',
       keyInsight: 'Every carry is a direct Boolean function of the inputs: <code>C<sub>1</sub> = G<sub>0</sub> + P<sub>0</sub>\u00B7C<sub>0</sub></code> settles in constant time, with no ripple.',
       tradeoffs: {
-        'Area': 'about 2.1\u20132.4<em>n</em> FA-eq (17.4 at 8 bits, 76.6 at 32 bits)',
-        'Delay': '4\u2308log<sub>4</sub> <em>n</em>\u2309 gate delays across <em>L</em> lookahead levels (8 at 16 bits, 12 at 32 bits; 1 + 2<em>L</em> + 2(<em>L</em>\u22121) + 1)',
+        'Area': ['FA-eq', [
+          ['n bits', '', '~2.1\u20132.4n', ''],
+          ['8 bits', '', '17.4', ''],
+          ['32 bits', '', '76.6', ''],
+        ]],
+        'Delay': ['gate delays', [
+          ['', '', '4\u2308log<sub>4</sub> n\u2309', 'across L lookahead levels'],
+          ['', '=', '1 + 2L + 2(L\u22121) + 1', ''],
+          ['16 bits', '', '8', ''],
+          ['32 bits', '', '12', ''],
+        ]],
         bestWhen: 'Speed is critical and about 2\u00D7 area overhead is acceptable.',
       },
     },
@@ -713,8 +795,13 @@ const TOPICS = [
         + '<strong>Fast selection:</strong> once the real carry arrives from the previous block, a multiplexer picks the right sum and carry-out in 2 gate delays instead of waiting for another ripple chain.',
       keyInsight: 'Speculate both outcomes, then pick: doubling the adders replaces each block\u2019s ripple chain with a single 2-delay MUX.',
       tradeoffs: {
-        'Area': 'about 2.3\u20132.5<em>n</em> FA-eq (81 at 32 bits)',
-        'Delay': '2<em>k</em> + 2(\u2308<em>n</em>/<em>k</em>\u2309\u22121) gate delays (first block ripples, then one 2-delay MUX per remaining block)',
+        'Area': ['FA-eq', [
+          ['n bits', '', '~2.3\u20132.5n', ''],
+          ['32 bits', '', '81', ''],
+        ]],
+        'Delay': ['gate delays', [
+          ['', '', '2k + 2(\u2308n/k\u2309\u22121)', 'first block ripples, then one 2-delay MUX per remaining block'],
+        ]],
         bestWhen: 'Moderate speedup needed with predictable, regular layout.',
       },
     },
@@ -738,11 +825,13 @@ const TOPICS = [
         + '<strong>Exponent</strong> (8 bits): stored with a bias of 127, so actual exponent = <em>E</em> \u2212 127 (range \u2212126 to +127).<br>'
         + '<strong>Mantissa</strong> (23 bits): the fractional bits after an implied leading 1, giving 24 bits of precision (<code>1.mantissa</code>).<br>'
         + '<pre>value = (\u22121)<sup>sign</sup> \u00D7 2<sup>E \u2212 127</sup> \u00D7 1.mantissa</pre>'
-        + '<strong>Special values:</strong><br>'
-        + '\u2022 <code>E = 0, mantissa = 0</code> \u2192 \u00B10 (signed zero)<br>'
-        + '\u2022 <code>E = 0, mantissa \u2260 0</code> \u2192 subnormal: (\u22121)<sup><em>s</em></sup> \u00D7 2<sup>\u2212126</sup> \u00D7 <code>0.mantissa</code><br>'
-        + '\u2022 <code>E = 255, mantissa = 0</code> \u2192 \u00B1Infinity<br>'
-        + '\u2022 <code>E = 255, mantissa \u2260 0</code> \u2192 NaN (Not a Number)<br><br>'
+        + '<strong>Special values:</strong>'
+        + mathGrid([
+          ['E = 0', 'mantissa = 0', ['\u2192', 'o'], ['\u00B10 (signed zero)', 's']],
+          ['E = 0', 'mantissa \u2260 0', ['\u2192', 'o'], ['subnormal: (\u22121)<sup>s</sup> \u00D7 2<sup>\u2212126</sup> \u00D7 0.mantissa', '']],
+          ['E = 255', 'mantissa = 0', ['\u2192', 'o'], ['\u00B1Infinity', 's']],
+          ['E = 255', 'mantissa \u2260 0', ['\u2192', 'o'], ['NaN (Not a Number)', 's']],
+        ], 'Special values')
         + '<strong>Double precision</strong> (64 bits): 1 sign + 11 exponent (bias 1023) + 52 mantissa.',
       keyInsight: 'The exponent gives huge dynamic range (~10<sup>\u00B138</sup> for single, ~10<sup>\u00B1308</sup> for double) while the mantissa gives ~7 or ~16 decimal digits of precision. The tradeoff vs fixed-point: much more complex hardware (FPU) for much more flexible range.',
     },
@@ -2716,9 +2805,18 @@ function renderTopicHTML(topic) {
   if (c.tradeoffs) {
     onPage.push(['tradeoffs', 'Tradeoffs']);
     html += '<section class="topic-section" id="tradeoffs"><h2>Tradeoffs</h2><dl class="tradeoffs">';
+    // Each metric: [unit, rows]; a row is [case, operator, formula, what it means].
+    // Formulas sit in their own mono column so signed and unsigned line up, and the
+    // explanation stays a sentence beside them (DESIGN.md, "Worked math").
     for (const [k, v] of Object.entries(c.tradeoffs)) {
       if (k === 'bestWhen') continue;
-      html += `<dt>${k}</dt><dd>${v}</dd>`;
+      const [unit, rows] = v;
+      html += `<dt>${k} <span class="tr-unit">(${unit})</span></dt><dd class="tr-rows">`;
+      for (const [cs, op, f, note] of rows) {
+        html += `<span class="tr-case">${cs}</span><span class="tr-op">${op}</span>` + (f ? `<span class="tr-f">${f}</span>` : '');
+        if (note) html += `<span class="tr-note">${note}</span>`;
+      }
+      html += '</dd>';
     }
     if (c.tradeoffs.bestWhen) html += `<dd class="tradeoff-best"><strong>Best when:</strong> ${c.tradeoffs.bestWhen}</dd>`;
     html += '</dl></section>';
