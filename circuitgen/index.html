@@ -262,8 +262,8 @@
         <div class="field" id="truthField" hidden>
           <label class="lbl" for="ttVarsInput">Variables <span class="lbl-hint">(1 to 6)</span></label>
           <input type="text" class="inp" id="ttVarsInput" value="" placeholder="A, B, C" spellcheck="false" autocomplete="off" autocapitalize="off">
-          <p class="tt-edit-hint">Click an output cell to toggle 0, 1 and X (don&rsquo;t-care).</p>
-          <div class="tt-edit-wrap" id="ttEditWrap"></div>
+          <p class="tt-edit-hint" id="ttEditHint" hidden>Click an output cell to toggle 0, 1 and X (don&rsquo;t-care).</p>
+          <div class="tt-edit-wrap" id="ttEditWrap" hidden></div>
         </div>
         <div class="field">
           <span class="lbl" id="gateModeLabel">Gate fan-in</span>
@@ -546,7 +546,7 @@ document.getElementById('btnExpand').addEventListener('click', function () {
 /* ── State ── */
 var currentAst = null, currentVars = [], currentCircuit = null, currentMode = 'natural';
 var inputMode = 'expr'; // 'expr' | 'truth'
-var ttVars = ['A', 'B', 'C'], ttValues = new Array(8).fill(0), lastSynthExpr = '';
+var ttVars = [], ttValues = [], lastSynthExpr = '';
 // A truth table that is an XOR pattern draws with XOR gates by default (fewest gates); SOP draws the two-level AND-OR
 var ttDraw = 'xor';
 
@@ -571,39 +571,17 @@ function parseVarList(raw) {
   return out;
 }
 
-// A blank variable list uses the placeholder's A, B, C, so the empty state is still a table to fill in
-var TT_DEFAULT_VARS = ['A', 'B', 'C'];
+// A blank variable list means no table yet: the table appears once names are typed
 function readTtVars() {
   var raw = document.getElementById('ttVarsInput').value;
-  return raw.trim() ? parseVarList(raw) : TT_DEFAULT_VARS.slice();
+  return raw.trim() ? parseVarList(raw) : [];
 }
 
-// Carry outputs over when the variable list changes. Same names keep their column (so a reorder keeps the
-// function). With the same count, a name that is new takes the place of the old name it replaced: typing
-// X, Y, C over A, B, C is a rename. Added variables don't affect the output (the old table repeats for
-// each value); a removed variable is read at 0.
+// Keep it simple: the same number of variables (a rename) keeps the outputs row for row, and only the
+// column names change; adding or removing a variable starts a fresh all-0 table.
 function resizeTruthTable(oldVars, oldVals, newVars) {
-  var rows = 1 << newVars.length;
-  var next = new Array(rows).fill(0);
-  if (!oldVars || !oldVars.length || !oldVals || !oldVals.length) return next;
-  var oldN = oldVars.length, newN = newVars.length;
-  var oldMap = Object.create(null), newSet = Object.create(null);
-  oldVars.forEach(function (v, idx) { oldMap[v.toLowerCase()] = idx; });
-  newVars.forEach(function (v) { newSet[v.toLowerCase()] = true; });
-  var src = newVars.map(function (v) { var o = oldMap[v.toLowerCase()]; return o === undefined ? -1 : o; });
-  if (oldN === newN) {
-    var freed = oldVars.map(function (v, idx) { return newSet[v.toLowerCase()] ? -1 : idx; })
-      .filter(function (idx) { return idx >= 0; });
-    for (var a = 0; a < newN; a++) if (src[a] < 0) src[a] = freed.shift();
-  }
-  for (var i = 0; i < rows; i++) {
-    var oldIdx = 0;
-    for (var j = 0; j < newN; j++) {
-      if (src[j] >= 0 && ((i >> (newN - 1 - j)) & 1)) oldIdx |= 1 << (oldN - 1 - src[j]);
-    }
-    next[i] = oldVals[oldIdx];
-  }
-  return next;
+  if (oldVars && oldVals && oldVars.length === newVars.length && oldVals.length === 1 << newVars.length) return oldVals.slice();
+  return new Array(1 << newVars.length).fill(0);
 }
 
 function parseIndexList(raw, max) {
@@ -694,6 +672,9 @@ function drawCircuit(ast, vars, warning) {
 function buildTruthEditor() {
   var wrap = document.getElementById('ttEditWrap');
   var n = ttVars.length, rows = 1 << n;
+  wrap.hidden = !n;
+  document.getElementById('ttEditHint').hidden = !n;
+  if (!n) { wrap.innerHTML = ''; return; }
   var html = '<table class="tt-edit"><thead><tr>';
   ttVars.forEach(function (v) { html += '<th>' + escapeHtml(v) + '</th>'; });
   html += '<th class="tt-out">Out</th></tr></thead><tbody>';
@@ -738,6 +719,13 @@ function generate() {
   if (inputMode === 'truth') {
     try {
       var parsedVars = readTtVars();
+      if (!parsedVars.length) {
+        ttVars = []; ttValues = [];
+        buildTruthEditor();
+        showError('');
+        renderEmpty('Type variable names to start a truth table');
+        updateKmapLink(); applyOverlay(); checkFullAdder(); syncUrl(); return;
+      }
       if (parsedVars.join('\0') !== ttVars.join('\0')) {
         ttValues = resizeTruthTable(ttVars, ttValues, parsedVars);
         ttVars = parsedVars;
@@ -810,7 +798,7 @@ function shareQuery() {
   var parts = [];
   var add = function (k, v) { parts.push(k + '=' + encodeURIComponent(v).replace(/%2C/g, ',')); };
   if (inputMode === 'truth') {
-    if (document.getElementById('ttVarsInput').value.trim()) add('vars', ttVars.join(','));
+    if (ttVars.length) add('vars', ttVars.join(','));
     var ones = [], dcs = [];
     for (var i = 0; i < ttValues.length; i++) {
       if (ttValues[i] === 1) ones.push(i);
@@ -1192,8 +1180,8 @@ document.addEventListener('DOMContentLoaded', function() {
     P14M.history.push(function () { restoreState(prev); });
     input.value = '';
     ttVarsEl.value = '';
-    ttVars = TT_DEFAULT_VARS.slice();
-    ttValues = new Array(8).fill(0);
+    ttVars = [];
+    ttValues = [];
     ttDraw = 'xor';
     setGateMode('natural');
     overlay = 'none';
@@ -1301,7 +1289,8 @@ document.addEventListener('DOMContentLoaded', function() {
   } else if (params.get('in') === 'tt' || params.has('m') || params.has('d')) {
     var varsParam = params.get('vars');
     if (varsParam) ttVarsEl.value = varsParam.split(/[,\s]+/).filter(Boolean).join(', ');
-    try { ttVars = readTtVars(); } catch (e) { ttVars = TT_DEFAULT_VARS.slice(); ttVarsEl.value = ''; }
+    if (!ttVarsEl.value.trim() && (params.has('m') || params.has('d'))) ttVarsEl.value = 'A, B, C';   // older links carried m without vars
+    try { ttVars = readTtVars(); } catch (e) { ttVars = ['A', 'B', 'C']; ttVarsEl.value = 'A, B, C'; }
     var total = 1 << ttVars.length;
     ttValues = new Array(total).fill(0);
     parseIndexList(params.get('m'), total).forEach(function (idx) { ttValues[idx] = 1; });

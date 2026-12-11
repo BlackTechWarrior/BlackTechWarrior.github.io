@@ -1057,28 +1057,11 @@ function copyText(text, label) {
     : `Could not copy the ${label}. Select it and copy by hand.`));
 }
 
+// Keep it simple: the same number of variables (a rename) keeps the outputs row for row, and only the
+// column names change; adding or removing a variable starts a fresh all-0 table.
 function resizeTruthTable(oldVars, oldVals, newVars) {
-  const rows = 1 << newVars.length;
-  const next = new Array(rows).fill(0);
-  if (!oldVars || !oldVars.length || !oldVals || !oldVals.length) return next;
-  const oldMap = Object.create(null);
-  oldVars.forEach((v, idx) => { oldMap[v.toLowerCase()] = idx; });
-  const hasShared = newVars.some(v => oldMap[v.toLowerCase()] !== undefined);
-  if (!hasShared && oldVars.length === newVars.length) {
-    for (let k = 0; k < rows && k < oldVals.length; k++) next[k] = oldVals[k];
-    return next;
-  }
-  if (!hasShared) return next;
-  const oldN = oldVars.length, newN = newVars.length;
-  for (let i = 0; i < rows; i++) {
-    let oldIdx = 0;
-    for (let j = 0; j < newN; j++) {
-      const oi = oldMap[newVars[j].toLowerCase()];
-      if (oi !== undefined && ((i >> (newN - 1 - j)) & 1)) oldIdx |= 1 << (oldN - 1 - oi);
-    }
-    if (oldIdx < oldVals.length) next[i] = oldVals[oldIdx];
-  }
-  return next;
+  if (oldVars && oldVals && oldVars.length === newVars.length && oldVals.length === 1 << newVars.length) return oldVals.slice();
+  return new Array(1 << newVars.length).fill(0);
 }
 
 function renderTruthEditor() {
@@ -1472,7 +1455,7 @@ function generate() {
       render();
 
     } else if (state.inputMode === 'truth') {
-      // Truth table mode: resize values to match current variables, preserving shared assignments
+      // Truth table mode: a rename keeps the outputs; a different number of variables starts a fresh table
       if (varNames.join('\0') !== state.ttVars.join('\0') || state.ttValues.length !== (1 << n)) {
         state.ttValues = resizeTruthTable(state.ttVars, state.ttValues, varNames);
         state.ttVars = varNames.slice();
