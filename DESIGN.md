@@ -168,6 +168,24 @@ down a column, the way Bits sets its working (`.step-grid`):
 - A sentence that merely mentions a value stays a sentence. The rule is for
   working the reader has to follow, not for every formula.
 
+## Explanations
+
+Prose explains *why*; anything with a shape gets that shape instead:
+
+- **Things compared on the same attributes** (RCA vs CLA vs carry select,
+  write-through vs write-back, one-hot vs binary) are a table: one row per
+  thing, one column per attribute. Not a paragraph per thing.
+- **A sequence the reader performs** is a numbered list, one action per item.
+- **A set of parallel items** (cases, rules, special values) is a list or a
+  two-column definition list, with the key term first and bold once.
+- **A paragraph carries one idea.** Past about four lines, split it or find
+  the table hiding in it.
+- **Draw only when a picture is the explanation** (a timeline, a bit field, a
+  waveform). A chart that restates a sentence is noise.
+- Keep it plain: no table for two items, no list for one, no nested lists,
+  no decoration. The site's tables (`.how-table`, hairline rows) and lists
+  are the only shapes needed.
+
 ## Controls
 
 - Primary (`.btn-go`): accent pill, 44px tall, `--on-accent` text, 600,
