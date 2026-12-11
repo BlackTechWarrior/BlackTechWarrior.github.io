@@ -1071,11 +1071,15 @@ body.app { padding: 0; }
 .nav-foot .theme-toggle { align-self: flex-start; margin: var(--s-3) 0 0 var(--s-4); }
 
 .app-main {
+  display: flex;
+  flex-direction: column;
   margin-left: var(--nav-w);
   min-height: 100vh;
+  min-height: 100dvh;
   padding: var(--s-6) var(--s-7) var(--s-7);
 }
-.app-main > .container, .app-main > .site-footer { max-width: var(--page-max); margin-left: 0; margin-right: auto; }
+.app-main > .container, .app-main > .site-footer { width: 100%; max-width: var(--page-max); margin-left: 0; margin-right: auto; }
+.app-main > .container { flex: 1 0 auto; }
 
 /* Narrow screens: a top bar and the drawer slides over the page */
 .top-bar { display: none; }
@@ -1449,7 +1453,7 @@ dialog.sheet::backdrop { background: rgba(0, 0, 0, 0.4); }
    Tool pages keep body.app and the drawer above.
    ═════════════════════════════════════════════════════════════ */
 :root { --col: 720px; }
-body.room { padding: 0 var(--s-5) var(--s-7); }
+body.room { display: flex; flex-direction: column; min-height: 100vh; min-height: 100dvh; padding: 0 var(--s-5) var(--s-7); }
 .room-col { max-width: var(--col); margin-left: auto; margin-right: auto; }
 
 .masthead { margin: 0 calc(-1 * var(--s-5)); padding: 0 var(--s-5); }
@@ -1496,9 +1500,9 @@ body.room { padding: 0 var(--s-5) var(--s-7); }
   .masthead-links { margin-left: calc(-1 * var(--s-3)); }
 }
 
-.room main { padding-top: var(--s-7); }
+.room main { flex: 1 0 auto; width: 100%; padding-top: var(--s-7); }
 @media (max-width: 600px) { .room main { padding-top: var(--s-5); } }
-.room .site-footer { max-width: var(--col); }
+.room .site-footer { width: 100%; max-width: var(--col); }
 
 /* Editorial building blocks */
 .room-section { margin-top: var(--s-8); }
