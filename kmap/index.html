@@ -175,6 +175,10 @@
     .km-eq-v { color: var(--ink); overflow-wrap: anywhere; }
     .steps-head { display: flex; align-items: center; justify-content: space-between; gap: 12px; flex-wrap: wrap; margin-bottom: 12px; }
     .steps-head .result-label { margin: 0; }
+    .circuit-actions { display: flex; align-items: center; gap: 6px; flex-wrap: wrap; }
+    .circuit-actions .btn-copy { display: inline-flex; align-items: center; gap: 4px; text-decoration: none; cursor: pointer; }
+    .mint-box { display: flex; align-items: center; justify-content: space-between; gap: var(--s-3); }
+    .mint-box > .btn-copy { flex-shrink: 0; }
     .steps-head .mode-selector { margin-bottom: 0; max-width: 100%; }
     /* Algebra derivation: F = and every step's = share the same left rail */
     .alg-row { display: grid; grid-template-columns: 3.5ch minmax(0, 1fr); gap: 8px; font-family: var(--f-mono); font-size: var(--fs-sm); line-height: 1.6; }
@@ -591,7 +595,12 @@
     <div id="circuitPanel" class="section" style="display: none;">
       <div class="steps-head" style="margin-bottom:var(--s-3);">
         <div class="result-label" style="margin-top:0;">Circuit diagram</div>
-        <button class="btn-t" type="button" id="kmapCircuitXor" aria-pressed="true" title="Draw with XOR/XNOR gates when the function has that pattern" hidden>XOR gates</button>
+        <div class="circuit-actions">
+          <button class="btn-t" type="button" id="kmapCircuitXor" aria-pressed="true" title="Draw with XOR/XNOR gates when the function has that pattern" hidden>XOR gates</button>
+          <button class="btn-copy" type="button" id="kmapCircuitSvg" title="Download the diagram as SVG"><svg width="12" height="12" viewBox="0 0 16 16" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M8 2v8M4.5 6.5 8 10l3.5-3.5M3 13h10"/></svg> SVG</button>
+          <button class="btn-copy" type="button" id="kmapCircuitPng" title="Download the diagram as PNG"><svg width="12" height="12" viewBox="0 0 16 16" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M8 2v8M4.5 6.5 8 10l3.5-3.5M3 13h10"/></svg> PNG</button>
+          <a class="btn-copy" id="kmapCircuitOpen" href="/circuitgen/">Open in CircuitGen</a>
+        </div>
       </div>
       <div id="circuitWrap" class="circuit-wrap"></div>
     </div>
@@ -2089,7 +2098,6 @@ function render() {
       <div class="expr-box">
         <span class="expr-text">${sopHtml}</span>
         <button class="btn-copy" data-copy="${encodeURIComponent(sopExpr)}" data-label="SOP">Copy</button>
-        <a class="btn-copy" href="/circuitgen/?expr=${encodeURIComponent(sopExpr)}" style="text-decoration:none;">View circuit</a>
       </div>`;
     if (oneGroups.exact === false) html += `<p class="lbl-hint">Correct, but may not be minimal: the search for a minimum stopped at its step limit.</p>`;
   }
@@ -2101,7 +2109,6 @@ function render() {
       <div class="expr-box">
         <span class="expr-text">${xorDetected.expr}</span>
         <button class="btn-copy" data-copy="${encodeURIComponent(xorDetected.expr)}" data-label="XOR">Copy</button>
-        <a class="btn-copy" href="/circuitgen/?expr=${encodeURIComponent(xorDetected.expr)}" style="text-decoration:none;">View circuit</a>
       </div>`;
   }
 
@@ -2111,7 +2118,6 @@ function render() {
       <div class="expr-box">
         <span class="expr-text">${posExpr}</span>
         <button class="btn-copy" data-copy="${encodeURIComponent(posExpr)}" data-label="POS">Copy</button>
-        <a class="btn-copy" href="/circuitgen/?expr=${encodeURIComponent(posExpr)}" style="text-decoration:none;">View circuit</a>
       </div>`;
     if (zeroGroups.exact === false) html += `<p class="lbl-hint">Correct, but may not be minimal: the search for a minimum stopped at its step limit.</p>`;
   }
@@ -2145,10 +2151,13 @@ function render() {
   }
 
   const mintermInfo = getMintermInfo(truthTable, varNames);
+  const dcPart = mintermInfo.dontcares.length > 0 ? ` + d(${mintermInfo.dontcares.join(', ')})` : '';
+  const canonText = `\u03a3m(${mintermInfo.minterms.join(', ') || '\u2205'})${dcPart}\n\u03a0M(${mintermInfo.maxterms.join(', ') || '\u2205'})${dcPart}`;
   html += `<div class="result-label">Canonical form</div>
-    <div class="mint-box">
+    <div class="mint-box"><div>
       <div><span class="sym">\u03a3m</span>(${mintermInfo.minterms.join(', ') || '\u2205'})${mintermInfo.dontcares.length > 0 ? ` + <span class="sym">d</span>(<span class="dc">${mintermInfo.dontcares.join(', ')}</span>)` : ''}</div>
       <div><span class="sym">\u03a0M</span>(${mintermInfo.maxterms.join(', ') || '\u2205'})${mintermInfo.dontcares.length > 0 ? ` + <span class="sym">d</span>(<span class="dc">${mintermInfo.dontcares.join(', ')}</span>)` : ''}</div>
+      </div><button class="btn-copy" data-copy="${encodeURIComponent(canonText)}" data-label="Canonical form">Copy</button>
     </div>`;
 
   if (showGroups && groups.length > 0) {
@@ -2336,6 +2345,7 @@ function render() {
       if (dock) dock.refresh();
     };
     circuitPanel.style.display = 'block';
+    document.getElementById('kmapCircuitOpen').href = '/circuitgen/?expr=' + encodeURIComponent(circuitExpr);
     // A large circuit takes seconds to lay out on a phone: say so, let the page paint, then draw it
     if (circuitExpr.length > 60) {
       circuitWrap.innerHTML = '<p class="qm-note" role="status" style="margin:0;padding:var(--s-4) 0;">Drawing the circuit\u2026</p>';
@@ -2764,6 +2774,8 @@ circuitBtn.addEventListener('click', () => {
   if (state.showCircuit && window.P14M && P14M.track) P14M.track('feature_use', { tool: 'kmap', feature: 'circuit' });
   render();
 });
+document.getElementById('kmapCircuitSvg').addEventListener('click', () => Circuit.exportSVG(circuitWrap.querySelector('svg:not(.cg-mark)')));
+document.getElementById('kmapCircuitPng').addEventListener('click', () => Circuit.exportPNG(circuitWrap.querySelector('svg:not(.cg-mark)')));
 document.getElementById('kmapCircuitXor').addEventListener('click', () => {
   state.circuitXor = !state.circuitXor;
   render();
