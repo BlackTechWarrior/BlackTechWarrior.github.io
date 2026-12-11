@@ -2,3 +2,6 @@
 
 # Private planning notes, kept on this machine only
 FUTURE.md
+
+# Temporary agent checkouts
+.claude/worktrees/
