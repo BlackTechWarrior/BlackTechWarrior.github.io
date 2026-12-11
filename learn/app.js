@@ -69,6 +69,21 @@ function mathGrid(rows, label, tight) {
   return `<div class="math-scroll" role="group" aria-label="${label}"><div class="math-grid${tight ? ' tight' : ''}" style="grid-template-columns: repeat(${cols}, max-content)">${body}</div></div>`;
 }
 
+/* Explanations (DESIGN.md, "Explanations"): things compared on the same attributes
+   are a plain hairline table, one row per thing. head: column labels; rows: arrays
+   of cells, the first naming the row. A cell is text or [text, class] ('t-data' sets
+   a value in mono). Scrolls sideways inside its own box on narrow screens. */
+function tableOf(head, rows, label) {
+  const cell = (c, i) => {
+    const [t, k] = Array.isArray(c) ? c : [c, ''];
+    const cls = k ? ` class="${k}"` : '';
+    return i ? `<td${cls}>${t}</td>` : `<th scope="row"${cls}>${t}</th>`;
+  };
+  const thead = '<thead><tr>' + head.map(h => `<th scope="col">${h}</th>`).join('') + '</tr></thead>';
+  const tbody = '<tbody>' + rows.map(r => '<tr>' + r.map(cell).join('') + '</tr>').join('') + '</tbody>';
+  return `<div class="table-scroll" role="region" tabindex="0" aria-label="${label}"><table>${thead}${tbody}</table></div>`;
+}
+
 // A two's complement pattern as its weighted sum: each bit over the term it adds,
 // the MSB weighing −2^(n−1)
 function weightedSum(bits, result, label) {
@@ -97,11 +112,14 @@ const TOPICS = [
     tryItLink: '/circuitgen/',
     content: {
       problem: 'How does hardware compute? Every digital circuit is built from a small set of Boolean logic gates.',
-      howItWorks: '<strong>AND</strong>: output is 1 only when <em>all</em> inputs are 1. Written A\u00B7B.<br>'
-        + '<strong>OR</strong>: output is 1 when <em>any</em> input is 1. Written A+B.<br>'
-        + '<strong>XOR</strong> (exclusive OR): output is 1 when inputs <em>differ</em>. Written A\u2295B. This is the "addition without carry" gate.<br>'
-        + '<strong>NOT</strong> (inverter): flips 0\u21921, 1\u21920. Written \u00ACA or A\u0304.<br>'
-        + '<strong>NAND / NOR</strong>: AND/OR followed by NOT. NAND is "universal": any circuit can be built from NAND gates alone.',
+      howItWorks: tableOf(['Gate', 'Output', 'Written'], [
+          ['AND', '1 only when <em>all</em> inputs are 1', ['A\u00B7B', 't-data']],
+          ['OR', '1 when <em>any</em> input is 1', ['A+B', 't-data']],
+          ['XOR (exclusive OR)', '1 when the inputs <em>differ</em>', ['A\u2295B', 't-data']],
+          ['NOT (inverter)', 'the input flipped: 0 becomes 1, 1 becomes 0', '<span class="t-data">\u00ACA</span> or <span class="t-data">A\u0304</span>'],
+          ['NAND, NOR', 'AND or OR followed by NOT', ''],
+        ], 'Logic gates')
+        + 'XOR is the "addition without carry" gate. NAND is "universal": any circuit can be built from NAND gates alone.',
       keyInsight: 'Every circuit: adders, multipliers, CPUs: is just a composition of these gates. A single gate switching is the smallest unit of time in our delay models.',
     },
     relatedTopics: ['full-adder', 'conventions'],
@@ -139,11 +157,13 @@ const TOPICS = [
       problem: 'How do we compare hardware architectures fairly? We need standard units for area (size) and delay (speed).',
       howItWorks: '<strong>Gate delay:</strong> the time for one logic gate (AND, OR, etc.) to switch its output. A circuit with "10 gate delays" has 10 gates in sequence on its critical path. Physical gate delays are ~10\u2013100 picoseconds depending on process, so counting gates lets us compare architectures independent of technology.<br><br>'
         + '<strong>FA-eq</strong> (full adder equivalent): a normalized unit of silicon area equal to one full adder (~5 gates). Non-adder logic, such as a CLA\u2019s lookahead gates, is converted to FA-eq so architectures can be compared on the same scale.<br><br>'
-        + '<strong>Common shorthand:</strong><br>'
-        + '\u2022 <strong><em>n</em>:</strong> operand bit width (e.g., <em>n</em> = 8 means 8-bit inputs).<br>'
-        + '\u2022 <strong>MSB / LSB:</strong> Most / Least Significant Bit. MSB is leftmost (highest weight); LSB is rightmost (bit 0).<br>'
-        + '\u2022 <strong>CPA:</strong> Carry-Propagate Adder, any adder that produces a final sum (RCA, CLA, etc.), such as the final stage of a Wallace Tree.<br>'
-        + '\u2022 <strong>MUX:</strong> multiplexer, a selector switch that picks one of several inputs (used in Carry Select adders to choose between the carry=0 and carry=1 results).',
+        + '<strong>Common shorthand:</strong>'
+        + '<dl class="how-terms">'
+        + '<dt><em>n</em></dt><dd>Operand bit width (e.g., <em>n</em> = 8 means 8-bit inputs).</dd>'
+        + '<dt>MSB, LSB</dt><dd>Most and Least Significant Bit. MSB is leftmost (highest weight); LSB is rightmost (bit 0).</dd>'
+        + '<dt>CPA</dt><dd>Carry-Propagate Adder, any adder that produces a final sum (RCA, CLA, etc.), such as the final stage of a Wallace Tree.</dd>'
+        + '<dt>MUX</dt><dd>Multiplexer, a selector switch that picks one of several inputs (used in Carry Select adders to choose between the carry=0 and carry=1 results).</dd>'
+        + '</dl>',
       keyInsight: 'FA-eq measures how much silicon you need (area/cost). Gate delays measure how fast the critical path is (speed). The core tradeoff in hardware design: spending more area (FA-eq) to reduce delay (gate delays).',
     },
     relatedTopics: ['full-adder', 'logic-gates'],
@@ -262,10 +282,12 @@ const TOPICS = [
       howItWorks: '<strong>Unsigned overflow</strong> is simple: the carry-out of the MSB position is 1. This means the result exceeds 2<sup>N</sup>\u22121.<br><br>'
         + '<strong>Signed overflow</strong> is different. It occurs when the result\u2019s sign is wrong: specifically when both operands have the same sign but the result has the opposite sign. The rule:<br><br>'
         + 'Overflow = C<sub>in</sub>[MSB] \u2295 C<sub>out</sub>[MSB]<br><br>'
-        + 'That is, overflow happens when the carry <em>into</em> the sign bit differs from the carry <em>out of</em> it. Equivalently:<br>'
-        + '\u2022 (+) + (+) = (\u2212) \u2192 overflow<br>'
-        + '\u2022 (\u2212) + (\u2212) = (+) \u2192 overflow<br>'
-        + '\u2022 Mixed signs \u2192 never overflows<br><br>'
+        + 'That is, overflow happens when the carry <em>into</em> the sign bit differs from the carry <em>out of</em> it. Equivalently, by the signs:'
+        + tableOf(['Operands', 'Result', 'Overflow'], [
+          ['(+) + (+)', '(\u2212)', 'yes'],
+          ['(\u2212) + (\u2212)', '(+)', 'yes'],
+          ['Mixed signs', 'either', 'never'],
+        ], 'Signed overflow by sign')
         + 'Hardware implements this with a single XOR gate on the two carry signals. CPUs set the overflow flag (V or OF) using exactly this logic.',
       keyInsight: 'Signed overflow is a single XOR of two carry bits. The adder already produces both carries, so detection is essentially free.',
     },
@@ -338,10 +360,12 @@ const TOPICS = [
     content: {
       problem: 'How do you shift a value by a variable number of positions in one clock cycle, not one position per cycle?',
       howItWorks: 'A barrel shifter decomposes the shift amount into powers of 2 and uses log\u2082(n) stages of multiplexers. Each stage conditionally shifts by 2<sup>k</sup> positions based on bit k of the shift amount.<br><br>'
-        + 'For an 8-bit barrel shifter with shift amount S[2:0]:<br>'
-        + '\u2022 <strong>Stage 0</strong> (S[0]): each bit has a 2:1 MUX choosing between its current position and the position shifted by 1.<br>'
-        + '\u2022 <strong>Stage 1</strong> (S[1]): each bit has a 2:1 MUX choosing between its current position and the position shifted by 2.<br>'
-        + '\u2022 <strong>Stage 2</strong> (S[2]): each bit has a 2:1 MUX choosing between its current position and the position shifted by 4.<br><br>'
+        + 'For an 8-bit barrel shifter with shift amount S[2:0], every stage gives each bit a 2:1 MUX choosing between its current position and the position shifted by that stage\u2019s amount:'
+        + tableOf(['Stage', 'Select bit', 'Shifts by'], [
+          ['Stage 0', ['S[0]', 't-data'], ['1', 't-data']],
+          ['Stage 1', ['S[1]', 't-data'], ['2', 't-data']],
+          ['Stage 2', ['S[2]', 't-data'], ['4', 't-data']],
+        ], 'Barrel shifter stages')
         + 'The shift amount 5 = 101\u2082 activates stages 0 and 2, shifting by 1 then by 4, for a total shift of 5. Total delay: log\u2082(n) MUX delays, regardless of the shift amount.<br><br>'
         + '<strong>Area:</strong> n \u00D7 log\u2082(n) multiplexers. For 32-bit: 32 \u00D7 5 = 160 MUXes.',
       keyInsight: 'By decomposing the shift into power-of-2 stages, a barrel shifter achieves any shift amount in O(log n) time instead of O(n).',
@@ -484,7 +508,8 @@ const TOPICS = [
     content: {
       problem: 'What determines the maximum clock frequency of a digital circuit?',
       howItWorks: 'The <strong>critical path</strong> is the longest combinational delay between any register output and any register input (or between primary inputs and outputs in purely combinational circuits). The clock period must be at least as long as this worst-case delay, or the circuit produces incorrect results.<br><br>'
-        + 'To find the critical path: trace every possible signal path through the combinational logic, sum the gate delays along each path, and identify the maximum. That path is the bottleneck.<br><br>'
+        + 'To find the critical path:'
+        + '<ol><li>Trace every possible signal path through the combinational logic.</li><li>Sum the gate delays along each path.</li><li>Identify the maximum. That path is the bottleneck.</li></ol>'
         + '<strong>Example: RCA vs CLA:</strong> In a 16-bit RCA, the worst-case critical path is the carry chain from bit 0 to the carry out: 32 gate delays. In a 16-bit two-level CLA, the lookahead logic computes the carries in parallel, so the critical path is 8 gate delays. Same function, vastly different critical paths.<br><br>'
         + 'Reducing the critical path is the central goal of most hardware optimization. Techniques include pipelining (insert registers to break long paths), parallelism (CLA instead of RCA), and speculation (Carry Select).',
       keyInsight: 'The critical path is the single bottleneck that limits your clock speed. Every optimization technique in digital design is ultimately about shortening it.',
@@ -642,10 +667,12 @@ const TOPICS = [
     content: {
       problem: 'How do you cut down additions in sequential multiplication and handle signed numbers without extra sign logic?',
       howItWorks: '<strong>The core idea:</strong> a run of consecutive 1s equals one subtraction plus one addition. For example, 7 is <code>0111</code> (three adds), which equals 8 \u2212 1: subtract at bit 0, then add at bit 3 (two operations instead of three). Longer runs save even more work.<br><br>'
-        + '<strong>Scanning bit pairs:</strong> Booth scans the multiplier <em>B</em> from right to left, pairing each bit <code>b[i]</code> with the previous bit <code>b[i\u22121]</code> (starting with an implied <code>0</code> to the right of bit 0). Each pair picks a signed digit <code>d[i] = b[i\u22121] \u2212 b[i]</code>:<br>'
-        + '\u2022 <code>00</code> or <code>11</code> \u2192 <strong>skip</strong> (0): inside a run of 0s or 1s<br>'
-        + '\u2022 <code>10</code> \u2192 <strong>subtract A</strong> (\u22121): entering a run of 1s<br>'
-        + '\u2022 <code>01</code> \u2192 <strong>add A</strong> (+1): leaving a run of 1s<br><br>'
+        + '<strong>Scanning bit pairs:</strong> Booth scans the multiplier <em>B</em> from right to left, pairing each bit <code>b[i]</code> with the previous bit <code>b[i\u22121]</code> (starting with an implied <code>0</code> to the right of bit 0). Each pair picks a signed digit <code>d[i] = b[i\u22121] \u2212 b[i]</code>:'
+        + tableOf(['Pair', 'd[i]', 'Action', 'Meaning'], [
+          ['<span class="t-data">00</span> or <span class="t-data">11</span>', ['0', 't-data'], 'skip', 'inside a run of 0s or 1s'],
+          [['10', 't-data'], ['\u22121', 't-data'], 'subtract A', 'entering a run of 1s'],
+          [['01', 't-data'], ['+1', 't-data'], 'add A', 'leaving a run of 1s'],
+        ], 'Booth recoding')
         + '<strong>In hardware:</strong> each cycle checks the bottom pair (<code>Q<sub>0</sub></code>, <code>Q<sub>\u22121</sub></code>), adds or subtracts the multiplicand into an (<em>n</em>+1)-bit accumulator so it never overflows, and shifts right arithmetically to keep the sign. Unsigned operands add one leading 0 bit and take <em>n</em>+1 cycles.<br><br>'
         + '<strong>Worst case:</strong> alternating bits like <code>01010101</code> trigger an operation on every bit and do worse than plain shift-and-add.',
       keyInsight: 'Signed multiplication comes for free: the recoding gives the top bit its weight of \u22122<sup><em>n</em>\u22121</sup>, and the arithmetic right shift preserves the sign.',
@@ -835,10 +862,13 @@ const TOPICS = [
     category: 'numbers',
     content: {
       problem: 'Fixed-point has limited range. How does hardware represent very large and very small numbers with the same format?',
-      howItWorks: 'IEEE 754 single precision (32 bits) splits a number into three fields:<br><br>'
-        + '<strong>Sign</strong> (1 bit): 0 = positive, 1 = negative.<br>'
-        + '<strong>Exponent</strong> (8 bits): stored with a bias of 127, so actual exponent = <em>E</em> \u2212 127 (range \u2212126 to +127).<br>'
-        + '<strong>Mantissa</strong> (23 bits): the fractional bits after an implied leading 1, giving 24 bits of precision (<code>1.mantissa</code>).<br>'
+      howItWorks: 'IEEE 754 splits a number into three fields. Their widths in bits, for single precision (32 bits) and double precision (64 bits):'
+        + tableOf(['Field', 'Single', 'Double', 'What it holds'], [
+          ['Sign', ['1', 't-data'], ['1', 't-data'], '0 = positive, 1 = negative'],
+          ['Exponent', ['8', 't-data'], ['11', 't-data'], 'stored with a bias (127 in single, 1023 in double), so actual exponent = <em>E</em> \u2212 bias; in single the range is \u2212126 to +127'],
+          ['Mantissa', ['23', 't-data'], ['52', 't-data'], 'the fractional bits after an implied leading 1 (<code>1.mantissa</code>), giving 24 bits of precision in single'],
+        ], 'IEEE 754 fields, in bits')
+        + 'For single precision:'
         + '<pre>value = (\u22121)<sup>sign</sup> \u00D7 2<sup>E \u2212 127</sup> \u00D7 1.mantissa</pre>'
         + '<strong>Special values:</strong>'
         + mathGrid([
@@ -846,8 +876,7 @@ const TOPICS = [
           ['E = 0', 'mantissa \u2260 0', ['\u2192', 'o'], ['subnormal: (\u22121)<sup>s</sup> \u00D7 2<sup>\u2212126</sup> \u00D7 0.mantissa', '']],
           ['E = 255', 'mantissa = 0', ['\u2192', 'o'], ['\u00B1Infinity', 's']],
           ['E = 255', 'mantissa \u2260 0', ['\u2192', 'o'], ['NaN (Not a Number)', 's']],
-        ], 'Special values')
-        + '<strong>Double precision</strong> (64 bits): 1 sign + 11 exponent (bias 1023) + 52 mantissa.',
+        ], 'Special values'),
       keyInsight: 'The exponent gives huge dynamic range (~10<sup>\u00B138</sup> for single, ~10<sup>\u00B1308</sup> for double) while the mantissa gives ~7 or ~16 decimal digits of precision. The tradeoff vs fixed-point: much more complex hardware (FPU) for much more flexible range.',
     },
     interactive: ieeeWidget,
@@ -865,11 +894,14 @@ const TOPICS = [
     category: 'numbers',
     content: {
       problem: 'A 32-bit integer like <code>0x44332211</code> occupies 4 bytes. When stored at memory address 0x00, which byte goes where? Different processors answer this differently.',
-      howItWorks: '<strong>Big-endian:</strong> the <strong>most significant byte</strong> (MSB) is stored at the lowest address. <code>0x44332211</code> at address 0x00:<br>'
-        + '<code>Addr 0x00: 0x44 \u2502 0x01: 0x33 \u2502 0x02: 0x22 \u2502 0x03: 0x11</code><br>'
+      howItWorks: '<code>0x44332211</code> stored at address 0x00, byte by byte:'
+        + tableOf(['Address'].concat(['0x00', '0x01', '0x02', '0x03'].map(a => '<span class="t-data">' + a + '</span>')), [
+          ['Big-endian', ['0x44', 't-data'], ['0x33', 't-data'], ['0x22', 't-data'], ['0x11', 't-data']],
+          ['Little-endian', ['0x11', 't-data'], ['0x22', 't-data'], ['0x33', 't-data'], ['0x44', 't-data']],
+        ], 'Byte order of 0x44332211')
+        + '<strong>Big-endian:</strong> the <strong>most significant byte</strong> (MSB) is stored at the lowest address. '
         + 'Reads left-to-right, same as how we write numbers. Used by network protocols (TCP/IP), SPARC, and older Motorola/PowerPC.<br><br>'
-        + '<strong>Little-endian:</strong> the <strong>least significant byte</strong> (LSB) is stored at the lowest address. <code>0x44332211</code> at address 0x00:<br>'
-        + '<code>Addr 0x00: 0x11 \u2502 0x01: 0x22 \u2502 0x02: 0x33 \u2502 0x03: 0x44</code><br>'
+        + '<strong>Little-endian:</strong> the <strong>least significant byte</strong> (LSB) is stored at the lowest address. '
         + 'Looks "backwards" but has a hardware advantage: the address of the value doesn\'t change regardless of size. The byte at address 0 is always the least significant, whether you\'re reading 1, 2, or 4 bytes. This simplifies type casting in hardware. Used by x86, ARM (default), and RISC-V (default).<br><br>'
         + '<strong>Network byte order:</strong> TCP/IP standardized big-endian. When an x86 machine sends a 16-bit port number, it must byte-swap it first (<code>htons()</code> in C). The receiver byte-swaps it back. This is a constant source of bugs when the conversion is forgotten.<br><br>'
         + '<strong>Bi-endian:</strong> ARM and RISC-V can operate in either mode, configured at boot. In practice, little-endian dominates because the x86 ecosystem established it as the default for most software.',
@@ -1002,7 +1034,13 @@ const TOPICS = [
     category: 'memory',
     content: {
       problem: 'When a cache set is full and a new block must be loaded, one existing line must be evicted. Which one? The choice directly affects hit rate, and the hardware cost varies dramatically between policies.',
-      howItWorks: '<strong>LRU (Least Recently Used):</strong> evicts the line unused for the longest, exploiting temporal locality. Tracking cost grows fast with associativity: 2-way needs 1 bit per set, 4-way needs 5 bits (4! = 24 orders), and 8-way exact LRU (8! orders) is too costly, so real 8+ way caches use tree-based <strong>pseudo-LRU</strong> (7 bits for 8 ways).<br><br>'
+      howItWorks: '<strong>LRU (Least Recently Used):</strong> evicts the line unused for the longest, exploiting temporal locality. Tracking cost grows fast with associativity:'
+        + tableOf(['Ways', 'Orders', 'Bits per set'], [
+          ['2-way', ['2', 't-data'], ['1', 't-data']],
+          ['4-way', ['4! = 24', 't-data'], ['5', 't-data']],
+          ['8-way', ['8!', 't-data'], 'exact LRU is too costly'],
+        ], 'LRU tracking cost')
+        + 'So real 8+ way caches use tree-based <strong>pseudo-LRU</strong> (7 bits for 8 ways).<br><br>'
         + '<strong>FIFO (First In, First Out):</strong> evicts the oldest loaded line via one counter per set. Simple, but it can evict hot data and suffers from <strong>Belady\u2019s anomaly</strong> (adding ways can increase misses, unlike LRU). Common in TLBs and write buffers rather than data caches.<br><br>'
         + '<strong>Random:</strong> picks a victim with an LFSR or counter and zero per-set state. At 8+ ways, random stays within 1\u20132% of LRU\u2019s hit rate, which is why designs like ARM Cortex-A L2 caches use it.',
       keyInsight: 'LRU wins clearly at 2\u20134 ways where tracking is cheap. At high associativity (8\u201316 ways), exact recency costs more silicon than it saves, and random replacement comes within 1\u20132% for free.',

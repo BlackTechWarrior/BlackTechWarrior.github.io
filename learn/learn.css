@@ -165,7 +165,15 @@
 .math-grid .s { font-family: var(--font-sans); }
 .math-grid .lbl { font-family: var(--font-sans); color: var(--ink-2); }
 .topic-body table { border-collapse: collapse; font-size: var(--fs-md); margin: var(--s-3) 0; }
-.topic-body th, .topic-body td { padding: 4px 10px; border-bottom: 1px solid var(--border-soft); text-align: left; }
+.topic-body th, .topic-body td { padding: 4px 10px; border-bottom: 1px solid var(--border-soft); text-align: left; vertical-align: top; }
+/* Explanation tables (tableOf in app.js): hairline rows like .how-table, scrolling inside their own box when wide */
+.table-scroll { margin: var(--s-3) 0; overflow-x: auto; -webkit-overflow-scrolling: touch; touch-action: pan-x pan-y; }
+.table-scroll table { margin: 0; }
+.topic-body :is(th, td):first-child { padding-left: 0; }
+.topic-body thead th { font-weight: 500; color: var(--muted); font-size: var(--fs-sm); }
+.topic-body tbody th { font-weight: 500; color: var(--ink); }
+.topic-body tr:last-child > * { border-bottom: 0; }
+.topic-body .how-terms { margin: var(--s-2) 0 var(--s-3); }
 
 .insight {
   background: var(--well);
