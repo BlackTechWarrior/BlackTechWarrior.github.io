@@ -142,6 +142,32 @@ keys move and Shift+arrows resize, double-click resets; remembered per page.
   means the hierarchy is gone: merge or flatten.
 - Footer: every tool linked once (crawl path), the site links, the copyright.
 
+## Worked math
+
+Anything a reader follows line by line (steps, derivations, long sums,
+expressions with several terms, tables of terms) is set so the eye can run
+down a column, the way Bits sets its working (`.step-grid`):
+
+- **One item per row, aligned.** A multi-term result (an SOP, a sum of
+  partial products, a chain of rewrites) puts each term on its own row in a
+  grid: the operator (`+`, `=`, `⊕`, `→`) sits in its own narrow column at
+  the left, terms are left-aligned in mono, numbers right-aligned with
+  tabular figures. A term never splits across lines, and an operator never
+  dangles at the end of a line.
+- **Like goes under like.** Repeated rows (prime implicants, partial
+  products, steps of a rewrite) share columns: the name, the bit pattern,
+  any tag ("essential", "prime") and the values each get a column, so a tag
+  lines up down the table instead of floating after text of varying width.
+- **Read in the reader's order.** Variables and terms appear A to Z and in
+  the order the reader wrote them; a nested result (`(B ⊕ C) ⊕ A`) is
+  written flat when the operator allows it (`A ⊕ B ⊕ C`).
+- **Narrow screens scroll the grid sideways** inside its own scroller; they
+  never reflow it into a paragraph. Long labels in a tight control get a
+  short form on phones (`Quine-McCluskey` → `QM`), with the full name kept
+  in `aria-label`.
+- A sentence that merely mentions a value stays a sentence. The rule is for
+  working the reader has to follow, not for every formula.
+
 ## Controls
 
 - Primary (`.btn-go`): accent pill, 44px tall, `--on-accent` text, 600,
