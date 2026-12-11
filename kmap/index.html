@@ -629,6 +629,7 @@
 <script src="/lib/circuit.js"></script>
 <script src="/lib/logicmin.js"></script>
 <script src="/lib/xorform.js"></script>
+<script src="/lib/truthtable.js"></script>
 <script src="/lib/boolalg.js"></script>
 <script>
 /* ───────────────────────── helpers ───────────────────────── */
@@ -1057,11 +1058,10 @@ function copyText(text, label) {
     : `Could not copy the ${label}. Select it and copy by hand.`));
 }
 
-// Keep it simple: the same number of variables (a rename) keeps the outputs row for row, and only the
-// column names change; adding or removing a variable starts a fresh all-0 table.
+// Variable-list changes: rename keeps outputs, other sizes start fresh but come back (lib/truthtable.js)
+const ttMemory = TruthTableInput.memory();
 function resizeTruthTable(oldVars, oldVals, newVars) {
-  if (oldVars && oldVals && oldVars.length === newVars.length && oldVals.length === 1 << newVars.length) return oldVals.slice();
-  return new Array(1 << newVars.length).fill(0);
+  return TruthTableInput.resize(oldVars, oldVals, newVars, ttMemory);
 }
 
 function renderTruthEditor() {
@@ -1121,6 +1121,7 @@ function setInputMode(mode) {
     if (eff && eff.varNames && eff.truthTable) {
       state.ttVars = eff.varNames.slice();
       state.ttValues = eff.truthTable.map(r => r.result);
+      TruthTableInput.forget(ttMemory);
     }
     renderTruthEditor();
   }
@@ -1405,6 +1406,7 @@ function generate() {
   try {
     // Parse variables
     const raw = varInput.value.split(/[,\s]+/).filter(Boolean);
+    if (!raw.length) TruthTableInput.forget(ttMemory);   // erase means erase
     if (raw.length < 2) throw new Error("Enter at least 2 variables");
     if (raw.length > 6) throw new Error("Maximum 6 variables supported");
     for (const v of raw) {
@@ -1590,6 +1592,7 @@ function snapMap() {
     mintermsInput.value = b.m; maxtermsInput.value = b.max; dcInput.value = b.dc;
     state.ttVars = b.ttVars.slice();
     state.ttValues = b.ttValues.slice();
+    TruthTableInput.forget(ttMemory);
     state.inputMode = b.mode;
     setInputMode(b.mode);
     if (b.mode === 'truth') renderTruthEditor();
@@ -2996,7 +2999,7 @@ let liveTimer = null;
   el.addEventListener('input', () => {
     if (practice.on) { beforePractice = null; setPractice(false); }   // editing the function ends the round and keeps the edit
     clearTimeout(liveTimer);
-    liveTimer = setTimeout(generate, 350);
+    liveTimer = setTimeout(generate, 300);
   });
 });
 
@@ -3015,6 +3018,7 @@ document.getElementById('resetBtn').addEventListener('click', () => {
   state.manualOverrides = {};
   state.ttVars = ['A', 'B', 'C'];
   state.ttValues = new Array(8).fill(0);
+  TruthTableInput.forget(ttMemory);
   setInputMode('expression');
   generate();
 });

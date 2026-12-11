@@ -346,6 +346,7 @@
 
 <script src="/lib/logicmin.js"></script>
 <script src="/lib/xorform.js"></script>
+<script src="/lib/truthtable.js"></script>
 <script src="/lib/circuit.js"></script>
 <script>
 
@@ -577,11 +578,10 @@ function readTtVars() {
   return raw.trim() ? parseVarList(raw) : [];
 }
 
-// Keep it simple: the same number of variables (a rename) keeps the outputs row for row, and only the
-// column names change; adding or removing a variable starts a fresh all-0 table.
+// Variable-list changes: rename keeps outputs, other sizes start fresh but come back (lib/truthtable.js)
+var ttMemory = TruthTableInput.memory();
 function resizeTruthTable(oldVars, oldVals, newVars) {
-  if (oldVars && oldVals && oldVars.length === newVars.length && oldVals.length === 1 << newVars.length) return oldVals.slice();
-  return new Array(1 << newVars.length).fill(0);
+  return TruthTableInput.resize(oldVars, oldVals, newVars, ttMemory);
 }
 
 function parseIndexList(raw, max) {
@@ -720,7 +720,7 @@ function generate() {
     try {
       var parsedVars = readTtVars();
       if (!parsedVars.length) {
-        ttVars = []; ttValues = [];
+        ttVars = []; ttValues = []; TruthTableInput.forget(ttMemory);   // erase means erase
         buildTruthEditor();
         showError('');
         renderEmpty('Type variable names to start a truth table');
@@ -1159,6 +1159,7 @@ function restoreState(s) {
   document.getElementById('ttVarsInput').value = s.ttVarsText;
   ttVars = s.ttVars.slice();
   ttValues = s.ttValues.slice();
+  TruthTableInput.forget(ttMemory);
   setGateMode(s.currentMode);
   overlay = s.overlay;
   setInputMode(s.inputMode);
@@ -1182,6 +1183,7 @@ document.addEventListener('DOMContentLoaded', function() {
     ttVarsEl.value = '';
     ttVars = [];
     ttValues = [];
+    TruthTableInput.forget(ttMemory);
     ttDraw = 'xor';
     setGateMode('natural');
     overlay = 'none';
@@ -1198,10 +1200,10 @@ document.addEventListener('DOMContentLoaded', function() {
     });
   });
 
-  input.addEventListener('input', function() { clearTimeout(debounce); debounce = setTimeout(generate, 200); });
+  input.addEventListener('input', function() { clearTimeout(debounce); debounce = setTimeout(generate, 300); });
   input.addEventListener('keydown', function(e) { if (e.key === 'Enter') { clearTimeout(debounce); generate(); } });
 
-  ttVarsEl.addEventListener('input', function () { clearTimeout(ttDebounce); ttDebounce = setTimeout(generate, 200); });
+  ttVarsEl.addEventListener('input', function () { clearTimeout(ttDebounce); ttDebounce = setTimeout(generate, 300); });
   ttVarsEl.addEventListener('keydown', function (e) { if (e.key === 'Enter') { clearTimeout(ttDebounce); generate(); } });
 
   document.getElementById('ttEditWrap').addEventListener('click', function (e) {

@@ -4,7 +4,7 @@
 import { loadPage, rng, suite, FULL } from './harness.mjs';
 
 const C = loadPage('circuitgen/index.html', {
-  libs: ['lib/logicmin.js', 'lib/circuit.js'],
+  libs: ['lib/logicmin.js', 'lib/circuit.js', 'lib/truthtable.js'],
   pick: 'function tokenize',
   exports: ['tokenize', 'parse', 'evaluate', 'extractVars', 'computeTruthTable', 'Circuit', 'parseVarList', 'resizeTruthTable', 'parseIndexList', 'synthesizeTruthTable'],
 });
@@ -218,10 +218,20 @@ S.check('parseVarList rejects dup', (() => { try { C.parseVarList('A, a'); retur
 S.check('parseVarList rejects keyword', (() => { try { C.parseVarList('A, and'); return false; } catch { return true; } })());
 
 // Adding or removing a variable starts a fresh all-0 table
+C.__run('TruthTableInput.forget(ttMemory)');
 S.eq('resize add var', C.resizeTruthTable(['A', 'B'], [0, 0, 0, 1], ['A', 'B', 'C']), [0, 0, 0, 0, 0, 0, 0, 0]);
+C.__run('TruthTableInput.forget(ttMemory)');   // each case starts with nothing remembered
 S.eq('resize drop var', C.resizeTruthTable(['A', 'B', 'C'], [0, 1, 0, 1, 1, 0, 'X', 1], ['A', 'B']), [0, 0, 0, 0]);
 // Renaming (same count) keeps the table row for row, including a reorder or a partial rename
 S.eq('resize rename same count', C.resizeTruthTable(['A', 'B'], [0, 1, 'X', 1], ['X', 'Y']), [0, 1, 'X', 1]);
+S.check('resize remembers a size', (() => {
+  C.__run('TruthTableInput.forget(ttMemory)');
+  const filled = [0, 1, 1, 0, 1, 0, 0, 1];
+  const two = C.resizeTruthTable(['A', 'B', 'C'], filled, ['A', 'B']);        // backspace C
+  const back = C.resizeTruthTable(['A', 'B'], two, ['A', 'B', 'D']);          // type D
+  C.__run('TruthTableInput.forget(ttMemory)');
+  return two.join() === '0,0,0,0' && back.join() === filled.join();
+})());
 S.eq('resize partial rename', C.resizeTruthTable(['A', 'B'], [0, 1, 'X', 1], ['A', 'Z']), [0, 1, 'X', 1]);
 // Index list parser handles lists & ranges
 S.eq('parseIndexList', C.parseIndexList('1, 3-5, 7, 99', 8), [1, 3, 4, 5, 7]);
