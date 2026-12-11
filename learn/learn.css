@@ -489,6 +489,9 @@ body.reading .topic-section h2 { font-size: var(--fs-3xl); }
 @media (hover: hover) { .topic-icon:hover { background: var(--hover); color: var(--ink); } }
 .topic-icon[aria-pressed="true"] { background: var(--select); color: var(--ink); }
 /* Reading mode: closed book (left page folded onto the right, centred) when off, open when on */
+/* The book is drawn small in its 256 box (closed 96x144, share 192x224): a quarter larger to stand as tall as the share icon, its line thinned to match */
+.book-ic { overflow: visible; transform: scale(1.25); }
+.book-ic .book-g { stroke-width: 13; }
 .book-ic .book-g, .book-ic .book-left { transform-box: view-box; transition: transform 320ms var(--ease-out); }
 .book-ic .book-g { transform: translateX(-48px); }
 .book-ic .book-left { transform-origin: 128px 128px; transform: scaleX(-1); }
