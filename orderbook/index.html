@@ -296,9 +296,10 @@
     .ob-entry-head:has(#ob-entry-open:not([hidden])) .ob-card-title { margin: 0; }
     #ob-entry-body[hidden] { display: none; }
     .ob-log-head .mode-btn { min-height: 34px; }
-    /* Narrow cards scroll the log sideways instead of clipping columns */
+    /* Narrow cards scroll the log sideways instead of clipping columns; wide cards fill full width */
     .ob-bottom > * { min-width: 0; overflow-x: auto; }
-    .ob-orders-th, .ob-orders-list, .ob-trades-th, .ob-trades-list { min-width: max-content; }
+    .ob-trades-th, .ob-trades-list { min-width: 330px; }
+    .ob-orders-th, .ob-orders-list { min-width: 356px; }
     .ob-trades-list, .ob-orders-list {
       max-height: 220px; overflow-y: auto;
       font-size: var(--fs-xs); font-family: var(--font-mono); font-variant-numeric: tabular-nums;
@@ -306,11 +307,12 @@
     .ob-trade-row, .ob-order-row {
       display: grid; padding: 4px 0; border-bottom: 1px solid var(--border-soft); align-items: center;
     }
-    .ob-trade-row { grid-template-columns: 70px 64px 44px 44px 76px; gap: 8px; }
-    .ob-order-row { grid-template-columns: 24px 22px 34px 55px 40px 40px 68px 20px; gap: 6px; }
+    .ob-trade-row { grid-template-columns: minmax(70px, 1.2fr) minmax(64px, 1.1fr) minmax(44px, 0.8fr) minmax(44px, 0.8fr) minmax(76px, 1.3fr); gap: 8px; }
+    .ob-order-row { grid-template-columns: minmax(24px, 0.55fr) minmax(24px, 0.55fr) minmax(36px, 0.7fr) minmax(56px, 1.1fr) minmax(40px, 0.8fr) minmax(42px, 0.85fr) minmax(68px, 1.2fr) 22px; gap: 6px; }
     .ob-order-row .ob-col-rem { display: none; }
     @media (min-width: 701px) {
-      .ob-order-row { grid-template-columns: 30px 30px 38px 60px 45px 45px 40px 68px 20px; gap: 4px; }
+      .ob-orders-th, .ob-orders-list { min-width: 420px; }
+      .ob-order-row { grid-template-columns: minmax(30px, 0.6fr) minmax(30px, 0.6fr) minmax(38px, 0.75fr) minmax(60px, 1.15fr) minmax(45px, 0.85fr) minmax(45px, 0.85fr) minmax(40px, 0.8fr) minmax(68px, 1.2fr) 24px; gap: 8px; }
       .ob-order-row .ob-col-rem { display: block; }
     }
     .ob-trade-buy { color: var(--success); }
@@ -320,11 +322,11 @@
       font-family: var(--font-sans); font-size: var(--fs-xs); font-weight: 500; color: var(--muted);
       padding-bottom: 6px; border-bottom: 1px solid var(--border); margin-bottom: 4px;
     }
-    .ob-trades-th { display: grid; grid-template-columns: 70px 64px 44px 44px 76px; gap: 8px; }
-    .ob-orders-th { grid-template-columns: 24px 22px 34px 55px 40px 40px 68px 20px; gap: 6px; display: grid; }
+    .ob-trades-th { display: grid; grid-template-columns: minmax(70px, 1.2fr) minmax(64px, 1.1fr) minmax(44px, 0.8fr) minmax(44px, 0.8fr) minmax(76px, 1.3fr); gap: 8px; }
+    .ob-orders-th { display: grid; grid-template-columns: minmax(24px, 0.55fr) minmax(24px, 0.55fr) minmax(36px, 0.7fr) minmax(56px, 1.1fr) minmax(40px, 0.8fr) minmax(42px, 0.85fr) minmax(68px, 1.2fr) 22px; gap: 6px; }
     .ob-orders-th .ob-col-rem { display: none; }
     @media (min-width: 701px) {
-      .ob-orders-th { grid-template-columns: 30px 30px 38px 60px 45px 45px 40px 68px 20px; gap: 4px; }
+      .ob-orders-th { grid-template-columns: minmax(30px, 0.6fr) minmax(30px, 0.6fr) minmax(38px, 0.75fr) minmax(60px, 1.15fr) minmax(45px, 0.85fr) minmax(45px, 0.85fr) minmax(40px, 0.8fr) minmax(68px, 1.2fr) 24px; gap: 8px; }
       .ob-orders-th .ob-col-rem { display: block; }
     }
 

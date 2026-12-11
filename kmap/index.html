@@ -309,12 +309,14 @@
     .kmap-header .manual-indicator { flex-basis: 100%; }
 
     .circuit-wrap {
+      display: flex;
       overflow: auto; -webkit-overflow-scrolling: touch;
       border-radius: var(--radius-control);
       background: var(--well); min-height: 150px; position: relative;
       touch-action: pan-x pan-y pinch-zoom;
     }
-    .circuit-wrap svg { display: block; margin: 0 auto; max-width: none; }
+    .circuit-wrap > svg { display: block; margin: auto; max-width: none; flex-shrink: 0; }
+    .circuit-wrap > p, .circuit-wrap > div { margin: auto; }
 
     .tool-controls .input-row { grid-template-columns: 1fr; }
     .tool-controls .mode-selector.mode-grid {
@@ -2279,13 +2281,7 @@ function render() {
         const ast = parse(tokens);
         const circuit = Circuit.build(ast, 'natural');
         const svg = Circuit.render(circuit);
-        const w = +svg.getAttribute('width');
-        if (w) {
-          svg.style.width = '100%';
-          svg.style.height = 'auto';
-          svg.style.maxWidth = Math.round(w * 1.25) + 'px';
-          svg.style.minWidth = Math.round(w * 0.75) + 'px';
-        }
+        Circuit.fitDiagram(svg);
         circuitWrap.innerHTML = '';
         circuitWrap.appendChild(svg);
         Circuit.interact(svg, circuit, circuitWrap);

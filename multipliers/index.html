@@ -102,22 +102,31 @@
     .lane-step { font-size: var(--fs-sm); color: var(--ink-2); margin-top: var(--s-2); min-height: 1.3em; }
     .lane-step b { font-family: var(--font-mono); font-weight: 500; color: var(--muted); margin-right: 6px; font-variant-numeric: tabular-nums; }
 
-    /* Partial product matrix: labels sit directly beside their bit columns */
-    .pp-matrix { display: flex; flex-direction: column; gap: 2px; margin: var(--s-2) 0; overflow-x: auto; padding-bottom: 4px; width: fit-content; max-width: 100%; }
-    .pp-row { display: flex; gap: 2px; min-width: max-content; align-items: center; }
-    .pp-ruler { display: flex; gap: 2px; min-width: max-content; margin-bottom: 2px; }
-    .pp-ruler-bit { width: 18px; text-align: center; font-family: var(--font-mono); font-size: 9px; color: var(--muted); flex-shrink: 0; font-variant-numeric: tabular-nums; }
-    .pp-spacer { width: 18px; height: 18px; flex-shrink: 0; }
+    /* Partial product matrix: centered in the card, labels directly beside their bit columns, cells scaled to bit width */
+    .pp-matrix {
+      --pp-cell: 26px; --pp-fs: 11px; --pp-gap: 3px;
+      display: flex; flex-direction: column; gap: var(--pp-gap);
+      margin: var(--s-3) auto; overflow-x: auto; padding-bottom: 4px;
+      width: fit-content; max-width: 100%;
+    }
+    .pp-matrix[data-bits="4"]  { --pp-cell: 30px; --pp-fs: 12px; --pp-gap: 3px; }
+    .pp-matrix[data-bits="8"]  { --pp-cell: 26px; --pp-fs: 11px; --pp-gap: 3px; }
+    .pp-matrix[data-bits="12"] { --pp-cell: 22px; --pp-fs: 10px; --pp-gap: 2px; }
+    .pp-matrix[data-bits="16"] { --pp-cell: 19px; --pp-fs: 9px;  --pp-gap: 2px; }
+    .pp-row { display: flex; gap: var(--pp-gap); min-width: max-content; align-items: center; }
+    .pp-ruler { display: flex; gap: var(--pp-gap); min-width: max-content; margin-bottom: 2px; }
+    .pp-ruler-bit { width: var(--pp-cell); text-align: center; font-family: var(--font-mono); font-size: calc(var(--pp-fs) - 1px); color: var(--muted); flex-shrink: 0; font-variant-numeric: tabular-nums; }
+    .pp-spacer { width: var(--pp-cell); height: var(--pp-cell); flex-shrink: 0; }
     .pp-dot {
-      width: 18px; height: 18px; border-radius: 3px; font-size: 9px;
+      width: var(--pp-cell); height: var(--pp-cell); border-radius: 3px; font-size: var(--pp-fs);
       font-family: var(--font-mono); display: flex; align-items: center; justify-content: center; flex-shrink: 0;
       transition: background var(--dur-quick) var(--ease-out), color var(--dur-quick) var(--ease-out);
       background: var(--well); color: var(--muted); border: 1px solid transparent;
     }
     .pp-dot.active { background: var(--d1-wash); color: var(--d1); border-color: var(--d1); }
     .pp-dot.done { background: var(--d5-wash); color: var(--d5); border-color: var(--d5); font-weight: 600; }
-    .pp-dot.ht { background: none; border-color: transparent; color: var(--ink-2); font-size: 10px; }
-    .pp-lbl { flex: 0 0 4.5rem; margin-right: var(--s-3); padding-right: 4px; align-self: stretch; display: flex; align-items: center; gap: 0.25em; font-family: var(--font-sans); font-size: var(--fs-xs); line-height: 1; color: var(--muted); white-space: nowrap; position: sticky; left: 0; z-index: 1; background: var(--surface); }
+    .pp-dot.ht { background: none; border-color: transparent; color: var(--ink-2); font-size: calc(var(--pp-fs) + 1px); }
+    .pp-lbl { flex: 0 0 4.5rem; margin-right: var(--s-2); padding-right: 6px; align-self: stretch; display: flex; align-items: center; gap: 0.25em; font-family: var(--font-sans); font-size: var(--fs-xs); line-height: 1; color: var(--muted); white-space: nowrap; position: sticky; left: 0; z-index: 1; background: var(--surface); }
     .ex-row { display: flex; flex-wrap: wrap; gap: 6px; margin-top: var(--s-3); }
     .ex-chip {
       background: transparent; border: 1px solid var(--border); color: var(--ink-2);
@@ -129,7 +138,7 @@
     .pp-gap { margin-right: 6px; }
     .pp-dot.pp-inv { text-decoration: overline; }
     .pp-dot.pp-const { border-style: dashed; color: var(--ink-2); }
-    .result-dots { display: flex; gap: 2px; min-width: max-content; margin-top: 4px; padding-top: 4px; border-top: 2px solid var(--ink); }
+    .result-dots { display: flex; gap: var(--pp-gap); min-width: max-content; margin-top: 4px; padding-top: 4px; border-top: 2px solid var(--ink); }
     .pp-dot.result { background: var(--surface); color: var(--ink); border-color: var(--border-strong); font-weight: 600; }
     .pp-dot.result.done { background: var(--d5-wash); color: var(--d5); border-color: var(--d5); }
 
@@ -174,8 +183,12 @@
       .controls-grid { grid-template-columns: 1fr; }
       .arch-checks { grid-template-columns: 1fr; }
       .pb-btn { padding: 6px 8px; }
-      .pp-dot, .pp-spacer { width: 15px; height: 15px; font-size: 8px; }
-      .pp-lbl { flex-basis: 2.75rem; }
+      .pp-matrix,
+      .pp-matrix[data-bits="4"],
+      .pp-matrix[data-bits="8"],
+      .pp-matrix[data-bits="12"] { --pp-cell: 18px; --pp-fs: 9px; --pp-gap: 2px; }
+      .pp-matrix[data-bits="16"] { --pp-cell: 15px; --pp-fs: 8px; --pp-gap: 2px; }
+      .pp-lbl { flex-basis: 3rem; }
     }
   </style>
 </head>
@@ -1156,7 +1169,7 @@ function buildRaceLanes() {
         <span class="lane-stats">Area <b>${areaVal}</b> FA, delay <b class="lane-delay">${game.pending ? '?' : delayVal}</b>&Delta;</span>
       </div>
       ${sim.boothDigits ? renderBoothDigits(sim.boothDigits) : ''}
-      <div class="pp-matrix">${renderGrid(sim, sim.steps[0], n)}</div>
+      <div class="pp-matrix" data-bits="${n}">${renderGrid(sim, sim.steps[0], n)}</div>
       <div class="progress-bar"><div class="progress-fill" data-pf="${key}" style="width:0%"></div></div>
       <div class="lane-step" data-desc="${key}">Ready</div>
     `;

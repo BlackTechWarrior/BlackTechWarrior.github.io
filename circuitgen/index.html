@@ -48,11 +48,13 @@
     .link-row { margin-top: var(--s-4); }
 
     .diagram-wrap {
+      display: flex;
       overflow: auto; -webkit-overflow-scrolling: touch;
       border-radius: var(--radius-control); background: var(--well);
       min-height: 240px; position: relative; touch-action: pan-x pan-y pinch-zoom;
     }
-    .diagram-wrap svg { display: block; margin: 0 auto; }
+    .diagram-wrap > svg, .diagram-wrap > .diagram-empty { display: block; margin: auto; flex-shrink: 0; }
+    .diagram-wrap > .diagram-empty { display: flex; }
     /* Empty state: an AND gate draws itself, then its output lights */
     .diagram-wrap svg.cg-mark { width: 42px; height: 42px; overflow: visible; fill: none; stroke: currentColor; stroke-width: 1.6; stroke-linecap: round; stroke-linejoin: round; }
     .cg-mark path { stroke-dasharray: 1; stroke-dashoffset: 1; animation: cg-draw var(--dur, 420ms) var(--ease-out) var(--d, 0ms) forwards; }
@@ -343,13 +345,7 @@ var computeTruthTable = BoolExpr.computeTruthTable, extractVars = BoolExpr.extra
 /* ── Fit: the diagram scales to the frame, from 75% of its drawn size (labels stay readable)
    up to 125%. Past the 75% floor it scrolls, and Expand opens it full screen. ── */
 function fitDiagram(svg) {
-  var w = +svg.getAttribute('width');
-  if (!w) return;
-  svg.style.width = '100%';
-  svg.style.height = 'auto';
-  svg.style.maxWidth = Math.round(w * 1.25) + 'px';
-  svg.style.minWidth = Math.round(w * 0.75) + 'px';
-  syncExpand();
+  Circuit.fitDiagram(svg, syncExpand);
 }
 function syncExpand() {
   var wrap = document.getElementById('diagramWrap');
@@ -363,7 +359,7 @@ document.getElementById('btnExpand').addEventListener('click', function () {
   var copy = svg.cloneNode(true);
   copy.removeAttribute('style');
   copy.style.display = 'block';
-  copy.style.margin = '0 auto';
+  copy.style.margin = 'auto';
   p14mSheet({ title: 'Circuit', html: '<div class="diagram-wrap diagram-full"></div>', wide: true });
   document.querySelector('dialog.sheet .diagram-full').appendChild(copy);
 });

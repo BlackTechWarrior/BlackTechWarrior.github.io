@@ -869,8 +869,10 @@ function renderAdderSVG(archKey, n, sim) {
 const bitX = (hi, i) => (hi - i) * PITCH + 10;
 function svgOpen(hi, lo, h) {
   // Room on both ends for the carry names (C32 on the left, C0 or C16 on the right)
-  const totalW = (hi - lo + 1) * PITCH + 72;
-  return `<svg class="adder-svg" viewBox="-36 0 ${totalW} ${h}" preserveAspectRatio="xMidYMid meet" style="width:100%;min-width:${totalW}px;max-width:${Math.round(totalW * 1.25)}px;margin:0 auto">`;
+  const cols = hi - lo + 1;
+  const totalW = cols * PITCH + 72;
+  const scale = cols <= 4 ? 1.5 : cols <= 8 ? 1.4 : 1.25;
+  return `<svg class="adder-svg" viewBox="-36 0 ${totalW} ${h}" preserveAspectRatio="xMidYMid meet" style="width:100%;min-width:${totalW}px;max-width:${Math.round(totalW * scale)}px;margin:0 auto">`;
 }
 const cellSVG = (key, x, y, text) =>
   `<rect class="fa-body" data-fa="${key}" x="${x}" y="${y}" width="${FA_W}" height="${FA_H}" rx="4"/>` +
