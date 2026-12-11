@@ -217,12 +217,12 @@ S.check('parseVarList rejects >6', (() => { try { C.parseVarList('A,B,C,D,E,F,G'
 S.check('parseVarList rejects dup', (() => { try { C.parseVarList('A, a'); return false; } catch { return true; } })());
 S.check('parseVarList rejects keyword', (() => { try { C.parseVarList('A, and'); return false; } catch { return true; } })());
 
-// Adding a variable preserves existing function across both values of the new variable
-S.eq('resize add var', C.resizeTruthTable(['A', 'B'], [0, 0, 0, 1], ['A', 'B', 'C']), [0, 0, 0, 0, 0, 0, 1, 1]);
-// Removing a variable takes the 0-slice of the removed variable
-S.eq('resize drop var', C.resizeTruthTable(['A', 'B', 'C'], [0, 1, 0, 1, 1, 0, 'X', 1], ['A', 'B']), [0, 0, 1, 'X']);
-// Renaming same count keeps table intact
+// Adding or removing a variable starts a fresh all-0 table
+S.eq('resize add var', C.resizeTruthTable(['A', 'B'], [0, 0, 0, 1], ['A', 'B', 'C']), [0, 0, 0, 0, 0, 0, 0, 0]);
+S.eq('resize drop var', C.resizeTruthTable(['A', 'B', 'C'], [0, 1, 0, 1, 1, 0, 'X', 1], ['A', 'B']), [0, 0, 0, 0]);
+// Renaming (same count) keeps the table row for row, including a reorder or a partial rename
 S.eq('resize rename same count', C.resizeTruthTable(['A', 'B'], [0, 1, 'X', 1], ['X', 'Y']), [0, 1, 'X', 1]);
+S.eq('resize partial rename', C.resizeTruthTable(['A', 'B'], [0, 1, 'X', 1], ['A', 'Z']), [0, 1, 'X', 1]);
 // Index list parser handles lists & ranges
 S.eq('parseIndexList', C.parseIndexList('1, 3-5, 7, 99', 8), [1, 3, 4, 5, 7]);
 
