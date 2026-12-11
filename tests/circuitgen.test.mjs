@@ -4,8 +4,8 @@
 import { loadPage, rng, suite, FULL } from './harness.mjs';
 
 const C = loadPage('circuitgen/index.html', {
-  libs: ['lib/logicmin.js', 'lib/circuit.js', 'lib/truthtable.js'],
-  pick: 'function tokenize',
+  libs: ['lib/boolexpr.js', 'lib/logicmin.js', 'lib/circuit.js', 'lib/truthtable.js'],
+  pick: 'BoolExpr.tokenize',
   exports: ['tokenize', 'parse', 'evaluate', 'extractVars', 'computeTruthTable', 'Circuit', 'parseVarList', 'resizeTruthTable', 'parseIndexList', 'synthesizeTruthTable'],
 });
 

@@ -2227,3 +2227,23 @@ body.dark .dock { border-color: var(--edge-raised); }
   .menu-btn svg, .icon-btn svg,
   .to-top svg, .player-btn svg { transition: none; transform: none !important; }
 }
+
+/* Truth-table input (K-map and CircuitGen; built by lib/truthtable.js): click an output to cycle 0, 1, X */
+.tt-edit-wrap { max-height: 300px; overflow: auto; border-radius: var(--radius-control); background: var(--well); }
+.tt-edit { border-collapse: collapse; font-family: var(--font-mono); font-variant-numeric: tabular-nums; font-size: var(--fs-sm); width: 100%; }
+.tt-edit th { font-family: var(--font-sans); font-weight: 500; color: var(--muted); font-size: var(--fs-xs); background: var(--well); position: sticky; top: 0; z-index: 2; padding: 6px 8px; text-align: center; border-bottom: 1px solid var(--border); }
+.tt-edit td { padding: 3px 8px; text-align: center; border-bottom: 1px solid var(--border-soft); color: var(--muted); }
+.tt-edit tr:last-child td { border-bottom: 0; }
+.tt-edit tbody tr { cursor: pointer; }
+.tt-edit tbody tr:hover td { background: var(--hover); }
+.tt-edit tr.tt-cur td { background: var(--d1-wash); }
+.tt-edit td.tt-one { color: var(--ink); font-weight: 500; }
+.tt-edit td.tt-out { border-left: 1px solid var(--border); padding: 2px 6px; }
+.tt-val {
+  min-width: 34px; min-height: 30px; padding: 0 8px; border: 0; border-radius: 999px;
+  background: transparent; font-family: var(--font-mono); font-size: var(--fs-sm); font-weight: 600;
+  cursor: pointer; color: var(--muted); transition: background var(--dur-quick) var(--ease-out);
+}
+.tt-val:hover { background: var(--hover); }
+.tt-val.v1 { color: var(--ink); background: var(--select); }
+.tt-val.vx { color: var(--warn); background: var(--well-2); }

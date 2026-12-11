@@ -22,6 +22,7 @@ const ORDER = [
   'orderbook.test.mjs',
   'fsm.test.mjs',
   'circuitgen.test.mjs',
+  'shared-logic.test.mjs',
   'adders.test.mjs',
   'multipliers.test.mjs',
   'learn.test.mjs',

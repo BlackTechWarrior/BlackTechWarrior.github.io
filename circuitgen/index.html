@@ -77,24 +77,6 @@
     .cg-title { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
 
     .tt-edit-hint { margin: var(--s-2) 0 var(--s-2); font-size: var(--fs-xs); color: var(--muted); }
-    .tt-edit-wrap { max-height: 300px; overflow: auto; border-radius: var(--radius-control); background: var(--well); }
-    .tt-edit { border-collapse: collapse; font-family: var(--font-mono); font-variant-numeric: tabular-nums; font-size: var(--fs-sm); width: 100%; }
-    .tt-edit th { font-family: var(--font-sans); font-weight: 500; color: var(--muted); font-size: var(--fs-xs); background: var(--well); position: sticky; top: 0; z-index: 2; padding: 6px 8px; text-align: center; border-bottom: 1px solid var(--border); }
-    .tt-edit td { padding: 3px 8px; text-align: center; border-bottom: 1px solid var(--border-soft); color: var(--muted); }
-    .tt-edit tr:last-child td { border-bottom: 0; }
-    .tt-edit tbody tr { cursor: pointer; }
-    .tt-edit tbody tr:hover td { background: var(--hover); }
-    .tt-edit tr.tt-cur td { background: var(--d1-wash); }
-    .tt-edit td.tt-one { color: var(--ink); font-weight: 500; }
-    .tt-edit td.tt-out { border-left: 1px solid var(--border); padding: 2px 6px; }
-    .tt-val {
-      min-width: 34px; min-height: 30px; padding: 0 8px; border: 0; border-radius: 999px;
-      background: transparent; font-family: var(--font-mono); font-size: var(--fs-sm); font-weight: 600;
-      cursor: pointer; color: var(--muted); transition: background var(--dur-quick) var(--ease-out);
-    }
-    .tt-val:hover { background: var(--hover); }
-    .tt-val.v1 { color: var(--ink); background: var(--select); }
-    .tt-val.vx { color: var(--warn); background: var(--well-2); }
 
     .synth-bar {
       display: flex; align-items: center; justify-content: space-between; gap: var(--s-2) var(--s-3);
@@ -344,177 +326,17 @@
 </footer>
 </div>
 
+<script src="/lib/boolexpr.js"></script>
 <script src="/lib/logicmin.js"></script>
 <script src="/lib/xorform.js"></script>
 <script src="/lib/truthtable.js"></script>
 <script src="/lib/circuit.js"></script>
 <script>
 
-/* ── Parser (same as kmap) ── */
-var TOKEN = {
-  LPAREN: '(', RPAREN: ')',
-  NOT: 'NOT', AND: 'AND', OR: 'OR',
-  NAND: 'NAND', NOR: 'NOR', XOR: 'XOR', XNOR: 'XNOR',
-  VAR: 'VAR', LITERAL: 'LITERAL',
-};
-var SYMBOLS = {
-  "'": TOKEN.NOT, '!': TOKEN.NOT, '~': TOKEN.NOT,
-  '\u00B7': TOKEN.AND, '*': TOKEN.AND, '&': TOKEN.AND, '.': TOKEN.AND, '&&': TOKEN.AND,
-  '+': TOKEN.OR, '|': TOKEN.OR, '||': TOKEN.OR,
-  '\u2295': TOKEN.XOR, '^': TOKEN.XOR,
-  '\u22BC': TOKEN.NAND, '%': TOKEN.NAND,
-  '@': TOKEN.XNOR, '\u2299': TOKEN.XNOR,
-  '#': TOKEN.NOR, '\u22BD': TOKEN.NOR,
-  '\u00AC': TOKEN.NOT, '\u22C5': TOKEN.AND, '\u2227': TOKEN.AND,
-  '\u2228': TOKEN.OR, '\u22BB': TOKEN.XOR,
-};
-// Postfix NOT: apostrophe, the curly quote phones substitute for it, and the prime sign
-var POSTFIX_NOT = "'\u2019\u2032";
-var KEYWORDS = { not: TOKEN.NOT, and: TOKEN.AND, or: TOKEN.OR, nand: TOKEN.NAND, nor: TOKEN.NOR, xor: TOKEN.XOR, xnor: TOKEN.XNOR };
-
-function isAlpha(ch) { return /[a-zA-Z_]/.test(ch); }
-function isAlnum(ch) { return /[a-zA-Z0-9_]/.test(ch); }
-
-// Tokens carry pos, the 1-based character position, for error messages.
-// Names: a word with a digit or underscore (x1, in_a) is one name. A word of letters
-// only is single-letter names side by side, which multiply as in the K-map generator:
-// AB + CD is A·B + C·D. Gate words (and, or, not, ...) are operators. Names ignore
-// case; the first spelling seen is the one shown.
-function tokenize(expr) {
-  var tokens = [], i = 0, s = expr, spelling = new Map();
-  function name(text) {
-    var k = text.toLowerCase();
-    if (!spelling.has(k)) spelling.set(k, text);
-    return spelling.get(k);
-  }
-  function push(type, text, extra) { tokens.push(Object.assign({ type: type, text: text, pos: i + 1 }, extra || {})); }
-  while (i < s.length) {
-    var ch = s[i];
-    if (/\s/.test(ch)) { i++; continue; }
-    if (ch === '(') { push(TOKEN.LPAREN, ch); i++; continue; }
-    if (ch === ')') { push(TOKEN.RPAREN, ch); i++; continue; }
-    if (POSTFIX_NOT.includes(ch)) { push(TOKEN.NOT, ch, { postfix: true }); i++; continue; }
-    var two = s.substr(i, 2);
-    if (two.length === 2 && SYMBOLS[two]) { push(SYMBOLS[two], two); i += 2; continue; }
-    if (SYMBOLS[ch]) { push(SYMBOLS[ch], ch); i++; continue; }
-    if (/[0-9]/.test(ch)) {
-      var j = i;
-      while (j < s.length && isAlnum(s[j])) j++;
-      var num = s.slice(i, j);
-      if (num !== '0' && num !== '1') throw new Error('"' + num + '" at position ' + (i + 1) + ' is not a constant. Only 0 and 1 are allowed, and names can\'t start with a digit.');
-      push(TOKEN.LITERAL, num, { value: parseInt(num, 10) });
-      i = j; continue;
-    }
-    if (isAlpha(ch)) {
-      var j2 = i;
-      while (j2 < s.length && isAlnum(s[j2])) j2++;
-      var word = s.slice(i, j2), lower = word.toLowerCase();
-      if (Object.prototype.hasOwnProperty.call(KEYWORDS, lower)) {
-        push(KEYWORDS[lower], word);
-      } else if (word.length > 1 && /^[a-zA-Z]+$/.test(word)) {
-        // Letters side by side multiply: AB means A·B
-        for (var k = 0; k < word.length; k++) {
-          tokens.push({ type: TOKEN.VAR, text: word[k], pos: i + k + 1, name: name(word[k]) });
-        }
-      } else {
-        push(TOKEN.VAR, word, { name: name(word) });
-      }
-      i = j2; continue;
-    }
-    throw new Error('Unexpected character "' + ch + '" at position ' + (i + 1));
-  }
-  return tokens;
-}
-
-function extractVars(expr) {
-  var seen = new Map();
-  tokenize(expr).forEach(function (t) { if (t.type === TOKEN.VAR && !seen.has(t.name.toLowerCase())) seen.set(t.name.toLowerCase(), t.name); });
-  return [...seen.values()].sort(function(a, b) { return a.toLowerCase() < b.toLowerCase() ? -1 : a.toLowerCase() > b.toLowerCase() ? 1 : 0; });
-}
-
-function parse(tokens) {
-  var pos = 0;
-  function peek() { return pos < tokens.length ? tokens[pos] : null; }
-  function advance() { return tokens[pos++]; }
-  function parseOr() {
-    var left = parseXor();
-    while (peek() && (peek().type === TOKEN.OR || peek().type === TOKEN.NOR)) { var op = advance().type; left = { op: op, left: left, right: parseXor() }; }
-    return left;
-  }
-  function parseXor() {
-    var left = parseAnd();
-    while (peek() && (peek().type === TOKEN.XOR || peek().type === TOKEN.XNOR)) { var op = advance().type; left = { op: op, left: left, right: parseAnd() }; }
-    return left;
-  }
-  // An operand right after another one is an implicit AND: A'B, A B, (A+B)(C+D)
-  function startsOperand(t) {
-    return t && (t.type === TOKEN.VAR || t.type === TOKEN.LITERAL || t.type === TOKEN.LPAREN || (t.type === TOKEN.NOT && !t.postfix));
-  }
-  function parseAnd() {
-    var left = parseUnary();
-    for (;;) {
-      var t = peek();
-      if (t && (t.type === TOKEN.AND || t.type === TOKEN.NAND)) { advance(); left = { op: t.type, left: left, right: parseUnary() }; }
-      else if (startsOperand(t)) left = { op: TOKEN.AND, left: left, right: parseUnary() };
-      else break;
-    }
-    return left;
-  }
-  function parseUnary() {
-    if (peek() && peek().type === TOKEN.NOT && !peek().postfix) { advance(); return { op: TOKEN.NOT, operand: parseUnary() }; }
-    return parsePostfix();
-  }
-  function parsePostfix() {
-    var node = parseAtom();
-    while (peek() && peek().type === TOKEN.NOT && peek().postfix) { advance(); node = { op: TOKEN.NOT, operand: node }; }
-    return node;
-  }
-  function parseAtom() {
-    var t = peek();
-    if (!t) throw new Error('The expression ends early: an operand is missing at the end');
-    if (t.type === TOKEN.LPAREN) {
-      advance(); var node = parseOr();
-      if (!peek() || peek().type !== TOKEN.RPAREN) throw new Error('Missing closing parenthesis for "(" at position ' + t.pos);
-      advance();
-      while (peek() && peek().type === TOKEN.NOT && peek().postfix) { advance(); node = { op: TOKEN.NOT, operand: node }; }
-      return node;
-    }
-    if (t.type === TOKEN.VAR) { advance(); return { op: TOKEN.VAR, name: t.name }; }
-    if (t.type === TOKEN.LITERAL) { advance(); return { op: TOKEN.LITERAL, value: t.value }; }
-    throw new Error('Expected a variable, 0, 1 or "(" at position ' + t.pos + ', found "' + t.text + '"');
-  }
-  var ast = parseOr();
-  if (pos < tokens.length) {
-    var t = tokens[pos];
-    throw new Error(t.type === TOKEN.RPAREN ? 'Unmatched ")" at position ' + t.pos : 'Unexpected "' + t.text + '" at position ' + t.pos);
-  }
-  return ast;
-}
-
-function evaluate(ast, env) {
-  switch (ast.op) {
-    case TOKEN.VAR: return env[ast.name] || 0;
-    case TOKEN.LITERAL: return ast.value;
-    case TOKEN.NOT: return evaluate(ast.operand, env) ? 0 : 1;
-    case TOKEN.AND: return evaluate(ast.left, env) & evaluate(ast.right, env);
-    case TOKEN.OR: return evaluate(ast.left, env) | evaluate(ast.right, env);
-    case TOKEN.NOR: return (evaluate(ast.left, env) | evaluate(ast.right, env)) ? 0 : 1;
-    case TOKEN.NAND: return (evaluate(ast.left, env) & evaluate(ast.right, env)) ? 0 : 1;
-    case TOKEN.XOR: return evaluate(ast.left, env) ^ evaluate(ast.right, env);
-    case TOKEN.XNOR: return (evaluate(ast.left, env) ^ evaluate(ast.right, env)) ? 0 : 1;
-    default: throw new Error('Unknown op: ' + ast.op);
-  }
-}
-
-function computeTruthTable(ast, varNames) {
-  var n = varNames.length, rows = 1 << n, table = [];
-  for (var i = 0; i < rows; i++) {
-    var env = Object.create(null);
-    varNames.forEach(function(v, idx) { env[v] = (i >> (n - 1 - idx)) & 1; });
-    table.push({ env: env, result: evaluate(ast, env) });
-  }
-  return table;
-}
+/* ── Expressions: tokenizer, parser, evaluator in lib/boolexpr.js (shared with the K-map) ── */
+var TOKEN = BoolExpr.TOKEN, KEYWORDS = BoolExpr.KEYWORDS;
+var tokenize = BoolExpr.tokenize, parse = BoolExpr.parse, evaluate = BoolExpr.evaluate;
+var computeTruthTable = BoolExpr.computeTruthTable, extractVars = BoolExpr.extractVars;
 
 /* ── Fit: the diagram scales to the frame, from 75% of its drawn size (labels stay readable)
    up to 125%. Past the 75% floor it scrolls, and Expand opens it full screen. ── */
@@ -555,22 +377,7 @@ function escapeHtml(s) {
   return String(s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
 }
 
-function parseVarList(raw) {
-  var parts = String(raw || '').split(/[,\s]+/).filter(Boolean);
-  if (!parts.length) throw new Error('Enter 1 to 6 variable names, for example A, B, C.');
-  if (parts.length > 6) throw new Error('Truth table input supports up to 6 variables.');
-  var seen = new Set(), out = [];
-  for (var i = 0; i < parts.length; i++) {
-    var v = parts[i];
-    if (!/^[a-zA-Z_][a-zA-Z0-9_]*$/.test(v)) throw new Error('"' + v + '" is not a valid variable name.');
-    var low = v.toLowerCase();
-    if (Object.prototype.hasOwnProperty.call(KEYWORDS, low)) throw new Error('"' + v + '" is a gate keyword and cannot be used as a variable name.');
-    if (seen.has(low)) throw new Error('Duplicate variable "' + v + '".');
-    seen.add(low);
-    out.push(v);
-  }
-  return out;
-}
+function parseVarList(raw) { return TruthTableInput.parseVars(raw, 1, 6); }
 
 // A blank variable list means no table yet: the table appears once names are typed
 function readTtVars() {
@@ -669,47 +476,25 @@ function drawCircuit(ast, vars, warning) {
   if (window.P14M && P14M.trackToolRun) P14M.trackToolRun('circuitgen', { input_mode: inputMode, size: vars.length, feature: currentMode });
 }
 
+// The table editor and its styles are shared with the K-map (lib/truthtable.js, shared.css)
 function buildTruthEditor() {
-  var wrap = document.getElementById('ttEditWrap');
-  var n = ttVars.length, rows = 1 << n;
+  var wrap = document.getElementById('ttEditWrap'), n = ttVars.length;
   wrap.hidden = !n;
   document.getElementById('ttEditHint').hidden = !n;
   if (!n) { wrap.innerHTML = ''; return; }
-  var html = '<table class="tt-edit"><thead><tr>';
-  ttVars.forEach(function (v) { html += '<th>' + escapeHtml(v) + '</th>'; });
-  html += '<th class="tt-out">Out</th></tr></thead><tbody>';
-  for (var i = 0; i < rows; i++) {
-    html += '<tr data-row="' + i + '">';
-    for (var j = 0; j < n; j++) {
-      var bit = (i >> (n - 1 - j)) & 1;
-      html += '<td class="' + (bit ? 'tt-one' : '') + '">' + bit + '</td>';
-    }
-    var val = ttValues[i];
-    var cls = val === 1 ? 'v1' : val === 'X' ? 'vx' : 'v0';
-    var lbl = 'Row ' + i + ' output ' + val + ', click to toggle';
-    html += '<td class="tt-out"><button type="button" class="tt-val ' + cls + '" data-row="' + i + '" aria-label="' + lbl + '">' + val + '</button></td></tr>';
-  }
-  html += '</tbody></table>';
-  wrap.innerHTML = html;
+  TruthTableInput.render(wrap, ttVars, ttValues, 'Out');
   markTruthRow();
 }
 
 function setRowValue(idx, val) {
   ttValues[idx] = val;
   if (window.P14M && P14M.trackOnce) P14M.trackOnce('cg_edit_cells', 'feature_use', { tool: 'circuitgen', feature: 'edit_cells' });
-  var btn = document.querySelector('#ttEditWrap .tt-val[data-row="' + idx + '"]');
-  if (btn) {
-    btn.textContent = String(val);
-    btn.className = 'tt-val ' + (val === 1 ? 'v1' : val === 'X' ? 'vx' : 'v0');
-    btn.setAttribute('aria-label', 'Row ' + idx + ' output ' + val + ', click to toggle');
-  }
+  TruthTableInput.syncRow(document.getElementById('ttEditWrap'), idx, val);
   generate();
 }
 
 function cycleRow(idx) {
-  var cur = ttValues[idx];
-  var next = cur === 0 ? 1 : cur === 1 ? 'X' : 0;
-  setRowValue(idx, next);
+  setRowValue(idx, TruthTableInput.next(ttValues[idx]));
 }
 
 function generate() {
@@ -1206,27 +991,16 @@ document.addEventListener('DOMContentLoaded', function() {
   ttVarsEl.addEventListener('input', function () { clearTimeout(ttDebounce); ttDebounce = setTimeout(generate, 300); });
   ttVarsEl.addEventListener('keydown', function (e) { if (e.key === 'Enter') { clearTimeout(ttDebounce); generate(); } });
 
-  document.getElementById('ttEditWrap').addEventListener('click', function (e) {
-    var btn = e.target.closest('.tt-val');
-    if (btn) { cycleRow(+btn.dataset.row); return; }
-    var row = e.target.closest('tbody tr');
-    if (!row) return;
-    var idx = +row.dataset.row;
-    if (overlay === 'sim' && currentCircuit) {
+  TruthTableInput.bind(document.getElementById('ttEditWrap'), {
+    cycle: cycleRow,
+    set: setRowValue,
+    // In Simulate, clicking a row sets the inputs to that row instead of editing it
+    row: function (idx) {
+      if (overlay !== 'sim' || !currentCircuit) { cycleRow(idx); return; }
       var n = ttVars.length, env = Object.create(null);
       ttVars.forEach(function (v, i) { env[v] = (idx >> (n - 1 - i)) & 1; });
       applyEnv(env);
-      return;
-    }
-    cycleRow(idx);
-  });
-  document.getElementById('ttEditWrap').addEventListener('keydown', function (e) {
-    var btn = e.target.closest('.tt-val');
-    if (!btn) return;
-    var idx = +btn.dataset.row;
-    if (e.key === '0') { e.preventDefault(); setRowValue(idx, 0); }
-    else if (e.key === '1') { e.preventDefault(); setRowValue(idx, 1); }
-    else if (e.key === 'x' || e.key === 'X') { e.preventDefault(); setRowValue(idx, 'X'); }
+    },
   });
 
   document.getElementById('xorChip').addEventListener('click', function () {
