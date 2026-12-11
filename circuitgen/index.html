@@ -53,6 +53,7 @@
       min-height: 240px; position: relative; touch-action: pan-x pan-y pinch-zoom;
     }
     .diagram-wrap svg { display: block; margin: 0 auto; }
+    .diagram-wrap:has(> svg:not(.cg-mark)) { min-height: 0; }
     /* Empty state: an AND gate draws itself, then its output lights */
     .diagram-wrap svg.cg-mark { width: 42px; height: 42px; overflow: visible; fill: none; stroke: currentColor; stroke-width: 1.6; stroke-linecap: round; stroke-linejoin: round; }
     .cg-mark path { stroke-dasharray: 1; stroke-dashoffset: 1; animation: cg-draw var(--dur, 420ms) var(--ease-out) var(--d, 0ms) forwards; }
@@ -102,6 +103,13 @@
       border-radius: var(--radius-control); background: var(--well); font-size: var(--fs-sm); color: var(--ink-2);
     }
     .synth-bar[hidden] { display: none; }
+    .synth-lines { display: grid; gap: 2px; }
+    .synth-lines > span[hidden] { display: none; }
+    /* the line not drawn steps back */
+    .synth-lines > .is-off, .synth-lines > .is-off .synth-expr { color: var(--muted); font-weight: 400; }
+    .synth-actions { display: flex; align-items: center; gap: var(--s-2); flex-wrap: wrap; }
+    .synth-actions .mode-selector { margin: 0; }
+    .synth-actions .mode-selector[hidden] { display: none; }
     .synth-expr { font-family: var(--font-mono); font-weight: 600; color: var(--ink); overflow-wrap: anywhere; }
 
     /* Simulate: wires carrying 1 wear a data hue; Longest path: everything else steps back */
@@ -255,7 +263,7 @@
         </div>
         <div class="field" id="truthField" hidden>
           <label class="lbl" for="ttVarsInput">Variables <span class="lbl-hint">(1 to 6)</span></label>
-          <input type="text" class="inp" id="ttVarsInput" value="A, B, C" placeholder="A, B, C, D" spellcheck="false" autocomplete="off" autocapitalize="off">
+          <input type="text" class="inp" id="ttVarsInput" value="" placeholder="A, B, C" spellcheck="false" autocomplete="off" autocapitalize="off">
           <p class="tt-edit-hint">Click an output cell to toggle 0, 1 and X (don&rsquo;t-care).</p>
           <div class="tt-edit-wrap" id="ttEditWrap"></div>
         </div>
@@ -266,7 +274,7 @@
             <button class="mode-btn" type="button" data-mode="two" aria-pressed="false">2-input only</button>
           </div>
         </div>
-        <div class="btn-row"><button class="btn-t btn-reset" type="button" id="resetBtn" title="Back to how the tool opens (Ctrl+Z undoes it)">Reset</button></div>
+        <div class="btn-row"><button class="btn-t btn-reset" type="button" id="resetBtn" title="Clear the expression and the truth table (Ctrl+Z undoes it)">Reset</button></div>
         <div id="errorMsg" class="err" style="display:none;"></div>
         <div class="link-row">
           <a class="btn-t" id="kmapLink" href="/kmap/" style="display:none;">Simplify with K-Map</a>
@@ -303,8 +311,17 @@
           <div class="diagram-empty"><svg class="cg-mark" viewBox="0 0 28 28" aria-hidden="true"><path pathLength="1" d="M3 10.5H9" style="--d:0ms"/><path pathLength="1" d="M3 17.5H9" style="--d:70ms"/><path pathLength="1" d="M9 6.5H14.5A7.5 7.5 0 0 1 14.5 21.5H9Z" style="--d:130ms;--dur:480ms"/><path pathLength="1" d="M22 14H24.2" style="--d:480ms;--dur:200ms"/><circle class="cg-mark-led" cx="25" cy="14" r="2.2"/></svg><span>Type an expression to draw its circuit</span></div>
         </div>
         <div id="synthBar" class="synth-bar" hidden>
-          <span>Minimized SOP: <span class="synth-expr" id="synthExpr"></span></span>
-          <button class="btn-copy" type="button" id="editExprBtn">Edit as expression</button>
+          <div class="synth-lines">
+            <span id="synthXorLine" hidden>XOR form: <span class="synth-expr" id="synthXor"></span></span>
+            <span id="synthSopLine">Minimized SOP: <span class="synth-expr" id="synthExpr"></span></span>
+          </div>
+          <div class="synth-actions">
+            <div class="mode-selector" id="drawMode" role="group" aria-label="Draw the circuit as" hidden>
+              <button class="mode-btn" type="button" data-draw="xor" aria-pressed="true">XOR form</button>
+              <button class="mode-btn" type="button" data-draw="sop" aria-pressed="false">SOP</button>
+            </div>
+            <button class="btn-copy" type="button" id="editExprBtn">Edit as expression</button>
+          </div>
         </div>
         <div id="overlayInfo" class="overlay-info" aria-live="polite" hidden></div>
         <p id="cgEgg" class="cg-egg" hidden></p>
@@ -336,6 +353,7 @@
 </div>
 
 <script src="/lib/logicmin.js"></script>
+<script src="/lib/xorform.js"></script>
 <script src="/lib/circuit.js"></script>
 <script>
 
@@ -505,15 +523,25 @@ function computeTruthTable(ast, varNames) {
   return table;
 }
 
-/* ── Fit: the diagram scales to the frame, from 75% of its drawn size (labels stay readable)
-   up to 125%. Past the 75% floor it scrolls, and Expand opens it full screen. ── */
+/* ── Fit: the diagram scales to the frame, from 65% of its drawn size (labels stay readable)
+   up to 125%. Past the 65% floor it scrolls, and Expand opens it full screen. ── */
 function fitDiagram(svg) {
+  // Trim the layout's empty margins so the drawing itself sets the size.
+  try {
+    var bb = svg.getBBox(), pad = 14;
+    if (bb.width && bb.height) {
+      var cw = Math.ceil(bb.width + pad * 2), ch = Math.ceil(bb.height + pad * 2);
+      svg.setAttribute('viewBox', Math.floor(bb.x - pad) + ' ' + Math.floor(bb.y - pad) + ' ' + cw + ' ' + ch);
+      svg.setAttribute('width', cw);
+      svg.setAttribute('height', ch);
+    }
+  } catch (e) {}
   var w = +svg.getAttribute('width');
   if (!w) return;
   svg.style.width = '100%';
   svg.style.height = 'auto';
   svg.style.maxWidth = Math.round(w * 1.25) + 'px';
-  svg.style.minWidth = Math.round(w * 0.75) + 'px';
+  svg.style.minWidth = Math.round(w * 0.65) + 'px';
   syncExpand();
 }
 function syncExpand() {
@@ -537,6 +565,8 @@ document.getElementById('btnExpand').addEventListener('click', function () {
 var currentAst = null, currentVars = [], currentCircuit = null, currentMode = 'natural';
 var inputMode = 'expr'; // 'expr' | 'truth'
 var ttVars = ['A', 'B', 'C'], ttValues = new Array(8).fill(0), lastSynthExpr = '';
+// A truth table that is an XOR pattern draws with XOR gates by default (fewest gates); SOP draws the two-level AND-OR
+var ttDraw = 'xor';
 
 function escapeHtml(s) {
   return String(s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
@@ -557,6 +587,13 @@ function parseVarList(raw) {
     out.push(v);
   }
   return out;
+}
+
+// A blank variable list uses the placeholder's A, B, C, so the empty state is still a table to fill in
+var TT_DEFAULT_VARS = ['A', 'B', 'C'];
+function readTtVars() {
+  var raw = document.getElementById('ttVarsInput').value;
+  return raw.trim() ? parseVarList(raw) : TT_DEFAULT_VARS.slice();
 }
 
 function resizeTruthTable(oldVars, oldVals, newVars) {
@@ -716,7 +753,7 @@ function generate() {
 
   if (inputMode === 'truth') {
     try {
-      var parsedVars = parseVarList(document.getElementById('ttVarsInput').value);
+      var parsedVars = readTtVars();
       if (parsedVars.join('\0') !== ttVars.join('\0')) {
         ttValues = resizeTruthTable(ttVars, ttValues, parsedVars);
         ttVars = parsedVars;
@@ -733,8 +770,22 @@ function generate() {
         updateKmapLink(); applyOverlay(); checkFullAdder(); syncUrl(); return;
       }
       var warn = synth.exact ? '' : 'Search hit its step limit: the circuit is valid, though a smaller one may exist.';
-      drawCircuit(synth.ast, ttVars.slice(), warn);
+      var xor = window.XorForm ? XorForm.fromValues(ttVars, ttValues, synth.sopExpr) : null;
+      var drawAst = synth.ast, useXor = false;
+      if (xor && ttDraw === 'xor') { try { drawAst = parse(tokenize(xor.expr)); useXor = true; } catch (e) { drawAst = synth.ast; } }
+      lastSynthExpr = useXor ? xor.expr : synth.sopExpr;
+      drawCircuit(drawAst, ttVars.slice(), warn);
       document.getElementById('synthExpr').textContent = synth.sopExpr;
+      document.getElementById('synthXor').textContent = xor ? xor.expr : '';
+      document.getElementById('synthXorLine').hidden = !xor;
+      document.getElementById('synthXorLine').classList.toggle('is-off', !!xor && !useXor);
+      document.getElementById('synthSopLine').classList.toggle('is-off', useXor);
+      var dm = document.getElementById('drawMode');
+      dm.hidden = !xor;
+      dm.querySelectorAll('[data-draw]').forEach(function (b) {
+        var on = b.getAttribute('data-draw') === (useXor ? 'xor' : 'sop');
+        b.classList.toggle('on', on); b.setAttribute('aria-pressed', String(on));
+      });
       document.getElementById('synthBar').hidden = false;
       updateKmapLink();
       applyOverlay();
@@ -781,7 +832,7 @@ function shareQuery() {
   var parts = [];
   var add = function (k, v) { parts.push(k + '=' + encodeURIComponent(v).replace(/%2C/g, ',')); };
   if (inputMode === 'truth') {
-    add('vars', ttVars.join(','));
+    if (document.getElementById('ttVarsInput').value.trim()) add('vars', ttVars.join(','));
     var ones = [], dcs = [];
     for (var i = 0; i < ttValues.length; i++) {
       if (ttValues[i] === 1) ones.push(i);
@@ -790,6 +841,7 @@ function shareQuery() {
     if (ones.length) add('m', ones.join(','));
     if (dcs.length) add('d', dcs.join(','));
     if (!ones.length && !dcs.length) add('in', 'tt');
+    if (ttDraw === 'sop') add('draw', 'sop');
   } else {
     var expr = document.getElementById('exprInput').value.trim();
     if (expr) add('expr', expr);
@@ -1130,6 +1182,7 @@ function snapState() {
     ttVarsText: document.getElementById('ttVarsInput').value,
     ttVars: ttVars.slice(),
     ttValues: ttValues.slice(),
+    ttDraw: ttDraw,
     currentMode: currentMode,
     overlay: overlay,
   };
@@ -1143,26 +1196,30 @@ function restoreState(s) {
   setGateMode(s.currentMode);
   overlay = s.overlay;
   setInputMode(s.inputMode);
-  if (s.inputMode === 'truth') buildTruthEditor();
+  ttDraw = s.ttDraw || 'xor';
+  buildTruthEditor();
   generate();
 }
 
 document.addEventListener('DOMContentLoaded', function() {
   var input = document.getElementById('exprInput'), ttVarsEl = document.getElementById('ttVarsInput'), debounce, ttDebounce;
   P14M.watchReset(function () {
-    return inputMode === 'expr' && !input.value.trim() && currentMode === 'natural' && overlay === 'none';
+    return !input.value.trim() && !ttVarsEl.value.trim() && ttValues.every(function (v) { return v === 0; })
+      && currentMode === 'natural' && overlay === 'none' && ttDraw === 'xor';
   });
-  // Reset: an empty expression, as the page opens; Ctrl/Cmd+Z brings the last state back
+  // Reset: clears both inputs (empty expression, blank variables, all-0 table) and stays in the current
+  // input mode; Ctrl/Cmd+Z brings the last state back
   document.getElementById('resetBtn').addEventListener('click', function () {
     var prev = snapState();
     P14M.history.push(function () { restoreState(prev); });
     input.value = '';
-    ttVarsEl.value = 'A, B, C';
-    ttVars = ['A', 'B', 'C'];
+    ttVarsEl.value = '';
+    ttVars = TT_DEFAULT_VARS.slice();
     ttValues = new Array(8).fill(0);
+    ttDraw = 'xor';
     setGateMode('natural');
     overlay = 'none';
-    setInputMode('expr');
+    buildTruthEditor();
     if (location.search) window.history.replaceState(null, '', location.pathname);
     generate();
   });
@@ -1202,6 +1259,16 @@ document.addEventListener('DOMContentLoaded', function() {
     if (e.key === '0') { e.preventDefault(); setRowValue(idx, 0); }
     else if (e.key === '1') { e.preventDefault(); setRowValue(idx, 1); }
     else if (e.key === 'x' || e.key === 'X') { e.preventDefault(); setRowValue(idx, 'X'); }
+  });
+
+  document.querySelectorAll('#drawMode [data-draw]').forEach(function (b) {
+    b.addEventListener('click', function () {
+      var v = b.getAttribute('data-draw');
+      if (v === ttDraw) return;
+      ttDraw = v;
+      if (window.P14M && P14M.track) P14M.track('feature_use', { tool: 'circuitgen', feature: 'draw_' + v });
+      generate();
+    });
   });
 
   document.getElementById('editExprBtn').addEventListener('click', function () {
@@ -1250,6 +1317,7 @@ document.addEventListener('DOMContentLoaded', function() {
 
   var params = new URLSearchParams(location.search.replace(/\+/g, '%2B'));
   if (params.get('mode') === 'two') setGateMode('two');
+  if (params.get('draw') === 'sop') ttDraw = 'sop';
   if (params.get('ov') === 'sim' || params.get('ov') === 'crit') overlay = params.get('ov');
   var passedExpr = params.get('expr');
   if (passedExpr) {
@@ -1259,7 +1327,7 @@ document.addEventListener('DOMContentLoaded', function() {
   } else if (params.get('in') === 'tt' || params.has('m') || params.has('d')) {
     var varsParam = params.get('vars');
     if (varsParam) ttVarsEl.value = varsParam.split(/[,\s]+/).filter(Boolean).join(', ');
-    try { ttVars = parseVarList(ttVarsEl.value); } catch (e) { ttVars = ['A', 'B', 'C']; ttVarsEl.value = 'A, B, C'; }
+    try { ttVars = readTtVars(); } catch (e) { ttVars = TT_DEFAULT_VARS.slice(); ttVarsEl.value = ''; }
     var total = 1 << ttVars.length;
     ttValues = new Array(total).fill(0);
     parseIndexList(params.get('m'), total).forEach(function (idx) { ttValues[idx] = 1; });
