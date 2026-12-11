@@ -4,7 +4,7 @@
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
   <title>CircuitGen: Boolean Expression to Logic Circuit Diagram | p14m</title>
-  <meta name="description" content="Turn a Boolean expression into a gate-level logic circuit diagram. Supports AND, OR, NOT, NAND, NOR, XOR and XNOR gates, with SVG export and a link back to the K-map solver.">
+  <meta name="description" content="Turn a Boolean expression or truth table into a gate-level logic circuit diagram. Supports AND, OR, NOT, NAND, NOR, XOR and XNOR gates, with SVG export and a link to the K-map solver.">
   <meta name="author" content="Peter Moses">
   <link rel="canonical" href="https://p14m.com/circuitgen/">
   <meta name="theme-color" media="(prefers-color-scheme: light)" content="#F5F1E9">
@@ -74,6 +74,35 @@
 
     .cg-head { display: flex; align-items: center; justify-content: space-between; gap: var(--s-2) var(--s-4); flex-wrap: wrap; margin-bottom: var(--s-3); }
     .cg-head .mode-selector { margin: 0; }
+    .cg-title { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+
+    .tt-edit-hint { margin: var(--s-2) 0 var(--s-2); font-size: var(--fs-xs); color: var(--muted); }
+    .tt-edit-wrap { max-height: 300px; overflow: auto; border-radius: var(--radius-control); background: var(--well); }
+    .tt-edit { border-collapse: collapse; font-family: var(--font-mono); font-variant-numeric: tabular-nums; font-size: var(--fs-sm); width: 100%; }
+    .tt-edit th { font-family: var(--font-sans); font-weight: 500; color: var(--muted); font-size: var(--fs-xs); background: var(--well); position: sticky; top: 0; z-index: 2; padding: 6px 8px; text-align: center; border-bottom: 1px solid var(--border); }
+    .tt-edit td { padding: 3px 8px; text-align: center; border-bottom: 1px solid var(--border-soft); color: var(--muted); }
+    .tt-edit tr:last-child td { border-bottom: 0; }
+    .tt-edit tbody tr { cursor: pointer; }
+    .tt-edit tbody tr:hover td { background: var(--hover); }
+    .tt-edit tr.tt-cur td { background: var(--d1-wash); }
+    .tt-edit td.tt-one { color: var(--ink); font-weight: 500; }
+    .tt-edit td.tt-out { border-left: 1px solid var(--border); padding: 2px 6px; }
+    .tt-val {
+      min-width: 34px; min-height: 30px; padding: 0 8px; border: 0; border-radius: 999px;
+      background: transparent; font-family: var(--font-mono); font-size: var(--fs-sm); font-weight: 600;
+      cursor: pointer; color: var(--muted); transition: background var(--dur-quick) var(--ease-out);
+    }
+    .tt-val:hover { background: var(--hover); }
+    .tt-val.v1 { color: var(--ink); background: var(--select); }
+    .tt-val.vx { color: var(--warn); background: var(--well-2); }
+
+    .synth-bar {
+      display: flex; align-items: center; justify-content: space-between; gap: var(--s-2) var(--s-3);
+      flex-wrap: wrap; margin-top: var(--s-3); padding: var(--s-2) var(--s-3);
+      border-radius: var(--radius-control); background: var(--well); font-size: var(--fs-sm); color: var(--ink-2);
+    }
+    .synth-bar[hidden] { display: none; }
+    .synth-expr { font-family: var(--font-mono); font-weight: 600; color: var(--ink); overflow-wrap: anywhere; }
 
     /* Simulate: wires carrying 1 wear a data hue; Longest path: everything else steps back */
     .cg-sim .cg-wire.cg-hi { stroke: var(--d1); stroke-width: 2.5; }
@@ -178,18 +207,18 @@
 
   <div class="page-head">
     <h1>CircuitGen</h1>
-    <p class="lede">Draw a gate-level circuit from a Boolean expression. Every standard gate is supported and the diagram exports as SVG or PNG.</p>
+    <p class="lede">Draw a gate-level circuit from a Boolean expression or truth table. Every standard gate is supported and the diagram exports as SVG or PNG.</p>
   </div>
 
   <details class="how-to">
     <summary>How it works</summary>
     <div class="how-to-body">
-      <p class="how-lead">The circuit is drawn as you type. Hand-written layout code places every gate: inputs on the left, output on the right, wires routed between them.</p>
-      <h3>Writing expressions</h3>
+      <p class="how-lead">The circuit is drawn as you type or toggle rows. Hand-written layout code places every gate: inputs on the left, output on the right, wires routed between them.</p>
+      <h3>Input modes</h3>
       <ul>
-        <li>Gates: AND, OR, NOT, XOR, NAND, NOR and XNOR. Symbols and words mix freely, so <code>A * (B + C')</code> and <code>A and (B or not C)</code> draw the same circuit. Every symbol and word is under <strong>Operators</strong>.</li>
-        <li>Names and operator words ignore case: <code>a</code> and <code>A</code> are the same input.</li>
-        <li>Letters side by side are ANDed, as in the K-map generator: <code>AB + CD</code> is <code>A&middot;B + C&middot;D</code>, and <code>A'B</code> is <code>A'&middot;B</code>. For a longer name include a digit or underscore: <code>x1</code>, <code>in_a</code>.</li>
+        <li><strong>Expression:</strong> AND, OR, NOT, XOR, NAND, NOR and XNOR. Symbols and words mix freely, so <code>A * (B + C')</code> and <code>A and (B or not C)</code> draw the same circuit. Every symbol and word is under <strong>Operators</strong>.</li>
+        <li>Names and operator words ignore case: <code>a</code> and <code>A</code> are the same input. Letters side by side are ANDed, as in the K-map generator: <code>AB + CD</code> is <code>A&middot;B + C&middot;D</code>. For a longer name include a digit or underscore: <code>x1</code>, <code>in_a</code>.</li>
+        <li><strong>Truth table:</strong> list 1 to 6 variables and the rows generate automatically. Click any row output to cycle <strong>0, 1 and X</strong> (don&rsquo;t-care); CircuitGen minimizes the function into an SOP expression and draws its circuit.</li>
       </ul>
       <h3>Views and options</h3>
       <dl class="how-terms">
@@ -197,13 +226,14 @@
         <dt>2-input only</dt><dd>Rebuilds every gate from 2-input gates, as most gate libraries do.</dd>
         <dt>Simulate</dt><dd>Flip an input (click its name, a chip or a truth table row) and the change replays one gate delay per step. A brief wrong value at the output is reported as a hazard.</dd>
         <dt>Longest path</dt><dd>Highlights the path through the most gates, which sets the circuit&rsquo;s delay.</dd>
-        <dt>Truth table</dt><dd>Every input combination and the output.</dd>
+        <dt>Truth table</dt><dd>In Expression mode, shows every input combination and the output.</dd>
       </dl>
       <p class="how-note">Simulate and Longest path count every gate as one delay.</p>
       <h3>Taking it further</h3>
       <ul>
+        <li>The address bar always links to what is on screen. <strong>Copy link</strong> copies it.</li>
         <li><strong>Export SVG</strong> and <strong>Export PNG</strong> save the diagram as drawn.</li>
-        <li>With 2 to 6 variables, <strong>Simplify with K-Map</strong> carries the expression to the K-map generator, which can send its minimized result back here.</li>
+        <li>With 2 to 6 variables, <strong>Simplify with K-Map</strong> carries the expression or truth table to the K-map generator, which can send its minimized result back here.</li>
       </ul>
       <p class="how-more">Go deeper: <a href="/learn/logic-gates/">Logic gates</a> &middot; <a href="/learn/circuit-diagrams/">Circuit diagrams</a> &middot; <a href="/learn/gate-delay/">Gate delay</a> &middot; <a href="/learn/critical-path/">Critical path</a></p>
     </div>
@@ -213,14 +243,27 @@
     <div class="tool-controls">
       <div class="section workbench">
         <div class="field">
+          <span class="lbl" id="inputModeLabel">Input mode</span>
+          <div class="mode-selector" id="inputMode" role="group" aria-labelledby="inputModeLabel">
+            <button class="mode-btn on" type="button" data-in="expr" aria-pressed="true">Expression</button>
+            <button class="mode-btn" type="button" data-in="truth" aria-pressed="false" data-new-until="2027-01-31">Truth table</button>
+          </div>
+        </div>
+        <div class="field" id="exprField">
           <label class="lbl" for="exprInput">Boolean expression</label>
           <input type="text" class="inp" id="exprInput" placeholder="A * (B + C')" spellcheck="false" autocomplete="off" autocapitalize="off">
+        </div>
+        <div class="field" id="truthField" hidden>
+          <label class="lbl" for="ttVarsInput">Variables <span class="lbl-hint">(1 to 6)</span></label>
+          <input type="text" class="inp" id="ttVarsInput" value="A, B, C" placeholder="A, B, C, D" spellcheck="false" autocomplete="off" autocapitalize="off">
+          <p class="tt-edit-hint">Click an output cell to toggle 0, 1 and X (don&rsquo;t-care).</p>
+          <div class="tt-edit-wrap" id="ttEditWrap"></div>
         </div>
         <div class="field">
           <span class="lbl" id="gateModeLabel">Gate fan-in</span>
           <div class="mode-selector" id="gateMode" role="group" aria-labelledby="gateModeLabel">
-            <button class="mode-btn on" data-mode="natural">Natural</button>
-            <button class="mode-btn" data-mode="two">2-input only</button>
+            <button class="mode-btn on" type="button" data-mode="natural" aria-pressed="true">Natural</button>
+            <button class="mode-btn" type="button" data-mode="two" aria-pressed="false">2-input only</button>
           </div>
         </div>
         <div class="btn-row"><button class="btn-t btn-reset" type="button" id="resetBtn" title="Back to how the tool opens (Ctrl+Z undoes it)">Reset</button></div>
@@ -228,7 +271,7 @@
         <div class="link-row">
           <a class="btn-t" id="kmapLink" href="/kmap/" style="display:none;">Simplify with K-Map</a>
         </div>
-        <details class="ref-section"><summary>Operators</summary>
+        <details class="ref-section" id="opsRef"><summary>Operators</summary>
           <table class="ref-table" aria-label="Operator reference">
             <tr><th>NOT</th><td><code>'</code> <code>~</code> <code>!</code> <code>not</code></td></tr>
             <tr><th>AND</th><td><code>.</code> <code>*</code> <code>&amp;</code> <code>and</code></td></tr>
@@ -246,7 +289,10 @@
     <div class="tool-results">
       <div class="section" id="diagramSection">
         <div class="cg-head">
-          <div class="result-label" style="margin:0;">Circuit</div>
+          <div class="cg-title">
+            <div class="result-label" style="margin:0;">Circuit</div>
+            <button class="btn-copy" type="button" id="copyLinkBtn" hidden>Copy link</button>
+          </div>
           <div class="mode-selector" id="overlayMode" role="group" aria-label="Diagram view">
             <button class="mode-btn on" type="button" data-ov="none" aria-pressed="true">Plain</button>
             <button class="mode-btn" type="button" data-ov="sim" aria-pressed="false" data-new-until="2027-01-31">Simulate</button>
@@ -255,6 +301,10 @@
         </div>
         <div class="diagram-wrap" id="diagramWrap">
           <div class="diagram-empty"><svg class="cg-mark" viewBox="0 0 28 28" aria-hidden="true"><path pathLength="1" d="M3 10.5H9" style="--d:0ms"/><path pathLength="1" d="M3 17.5H9" style="--d:70ms"/><path pathLength="1" d="M9 6.5H14.5A7.5 7.5 0 0 1 14.5 21.5H9Z" style="--d:130ms;--dur:480ms"/><path pathLength="1" d="M22 14H24.2" style="--d:480ms;--dur:200ms"/><circle class="cg-mark-led" cx="25" cy="14" r="2.2"/></svg><span>Type an expression to draw its circuit</span></div>
+        </div>
+        <div id="synthBar" class="synth-bar" hidden>
+          <span>Minimized SOP: <span class="synth-expr" id="synthExpr"></span></span>
+          <button class="btn-copy" type="button" id="editExprBtn">Edit as expression</button>
         </div>
         <div id="overlayInfo" class="overlay-info" aria-live="polite" hidden></div>
         <p id="cgEgg" class="cg-egg" hidden></p>
@@ -285,6 +335,7 @@
 </footer>
 </div>
 
+<script src="/lib/logicmin.js"></script>
 <script src="/lib/circuit.js"></script>
 <script>
 
@@ -484,58 +535,295 @@ document.getElementById('btnExpand').addEventListener('click', function () {
 
 /* ── State ── */
 var currentAst = null, currentVars = [], currentCircuit = null, currentMode = 'natural';
+var inputMode = 'expr'; // 'expr' | 'truth'
+var ttVars = ['A', 'B', 'C'], ttValues = new Array(8).fill(0), lastSynthExpr = '';
+
+function escapeHtml(s) {
+  return String(s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
+}
+
+function parseVarList(raw) {
+  var parts = String(raw || '').split(/[,\s]+/).filter(Boolean);
+  if (!parts.length) throw new Error('Enter 1 to 6 variable names, for example A, B, C.');
+  if (parts.length > 6) throw new Error('Truth table input supports up to 6 variables.');
+  var seen = new Set(), out = [];
+  for (var i = 0; i < parts.length; i++) {
+    var v = parts[i];
+    if (!/^[a-zA-Z_][a-zA-Z0-9_]*$/.test(v)) throw new Error('"' + v + '" is not a valid variable name.');
+    var low = v.toLowerCase();
+    if (Object.prototype.hasOwnProperty.call(KEYWORDS, low)) throw new Error('"' + v + '" is a gate keyword and cannot be used as a variable name.');
+    if (seen.has(low)) throw new Error('Duplicate variable "' + v + '".');
+    seen.add(low);
+    out.push(v);
+  }
+  return out;
+}
+
+function resizeTruthTable(oldVars, oldVals, newVars) {
+  var rows = 1 << newVars.length;
+  var next = new Array(rows).fill(0);
+  if (!oldVars || !oldVars.length || !oldVals || !oldVals.length) return next;
+  var oldMap = Object.create(null);
+  oldVars.forEach(function (v, idx) { oldMap[v.toLowerCase()] = idx; });
+  var hasShared = newVars.some(function (v) { return oldMap[v.toLowerCase()] !== undefined; });
+  if (!hasShared && oldVars.length === newVars.length) {
+    for (var k = 0; k < rows && k < oldVals.length; k++) next[k] = oldVals[k];
+    return next;
+  }
+  if (!hasShared) return next;
+  var oldN = oldVars.length, newN = newVars.length;
+  for (var i = 0; i < rows; i++) {
+    var oldIdx = 0;
+    for (var j = 0; j < newN; j++) {
+      var oi = oldMap[newVars[j].toLowerCase()];
+      if (oi !== undefined && ((i >> (newN - 1 - j)) & 1)) {
+        oldIdx |= 1 << (oldN - 1 - oi);
+      }
+    }
+    if (oldIdx < oldVals.length) next[i] = oldVals[oldIdx];
+  }
+  return next;
+}
+
+function parseIndexList(raw, max) {
+  var out = [], seen = new Set();
+  var clean = String(raw || '').trim();
+  if (!clean) return out;
+  clean.replace(/\s*[-\u2013]\s*/g, '-').split(/[,\s]+/).filter(Boolean).forEach(function (p) {
+    var range = /^(\d+)-(\d+)$/.exec(p);
+    if (range) {
+      var lo = +range[1], hi = +range[2];
+      for (var n = lo; n <= hi && n < max; n++) if (n >= 0 && !seen.has(n)) { seen.add(n); out.push(n); }
+    } else if (/^\d+$/.test(p)) {
+      var v = +p;
+      if (v >= 0 && v < max && !seen.has(v)) { seen.add(v); out.push(v); }
+    }
+  });
+  return out;
+}
+
+function coverToAst(cover, varNames) {
+  if (!cover.length) return { op: TOKEN.LITERAL, value: 0 };
+  var n = varNames.length;
+  var termNodes = cover.map(function (cube) {
+    var lits = [];
+    for (var i = 0; i < n; i++) {
+      var bit = 1 << (n - 1 - i);
+      if (cube.mask & bit) {
+        var v = { op: TOKEN.VAR, name: varNames[i] };
+        lits.push((cube.value & bit) ? v : { op: TOKEN.NOT, operand: v });
+      }
+    }
+    if (!lits.length) return { op: TOKEN.LITERAL, value: 1 };
+    var acc = lits[0];
+    for (var j = 1; j < lits.length; j++) acc = { op: TOKEN.AND, left: acc, right: lits[j] };
+    return acc;
+  });
+  var root = termNodes[0];
+  for (var k = 1; k < termNodes.length; k++) root = { op: TOKEN.OR, left: root, right: termNodes[k] };
+  return root;
+}
+
+function synthesizeTruthTable(varNames, values) {
+  var ones = [], dcs = [];
+  for (var i = 0; i < values.length; i++) {
+    if (values[i] === 1) ones.push(i);
+    else if (values[i] === 'X') dcs.push(i);
+  }
+  var min = LogicMin.minimize(varNames.length, ones, dcs);
+  var sopExpr = min.cover.length ? min.cover.map(function (c) { return LogicMin.cubeToTerm(c, varNames); }).join(' + ') : '0';
+  return { ast: coverToAst(min.cover, varNames), sopExpr: sopExpr, exact: min.exact, ones: ones, dcs: dcs, allZero: ones.length === 0 && dcs.length === 0 };
+}
 
 function showError(msg) { var el = document.getElementById('errorMsg'); el.textContent = msg; el.style.display = msg ? '' : 'none'; }
 
-function generate() {
-  var expr = document.getElementById('exprInput').value.trim();
+function renderEmpty(msg) {
   var wrap = document.getElementById('diagramWrap');
-  document.getElementById('ttPanel').style.display = 'none';
+  wrap.innerHTML = '<div class="diagram-empty"><svg class="cg-mark" viewBox="0 0 28 28" aria-hidden="true"><path pathLength="1" d="M3 10.5H9" style="--d:0ms"/><path pathLength="1" d="M3 17.5H9" style="--d:70ms"/><path pathLength="1" d="M9 6.5H14.5A7.5 7.5 0 0 1 14.5 21.5H9Z" style="--d:130ms;--dur:480ms"/><path pathLength="1" d="M22 14H24.2" style="--d:480ms;--dur:200ms"/><circle class="cg-mark-led" cx="25" cy="14" r="2.2"/></svg><span>' + msg + '</span></div>';
+  document.getElementById('exportRow').hidden = true;
+  document.getElementById('synthBar').hidden = true;
+  document.getElementById('copyLinkBtn').hidden = true;
+  currentCircuit = null; currentAst = null; currentVars = []; lastSynthExpr = '';
+}
 
-  var ttBtn = document.getElementById('btnTT'); ttBtn.setAttribute('aria-pressed', 'false');
+function drawCircuit(ast, vars, warning) {
+  var wrap = document.getElementById('diagramWrap');
+  currentAst = ast;
+  currentVars = vars;
+  currentCircuit = Circuit.build(currentAst, currentMode);
+
+  if (!warning && currentCircuit.gateCount > 20) warning = currentCircuit.gateCount + ' gates: the diagram may be dense.';
+  showError(warning || '');
+
+  var svg = Circuit.render(currentCircuit);
+  wrap.innerHTML = '';
+  wrap.appendChild(svg);
+  fitDiagram(svg);
+  document.getElementById('exportRow').hidden = false;
+  document.getElementById('btnTT').hidden = inputMode === 'truth';
+  document.getElementById('copyLinkBtn').hidden = false;
+  Circuit.interact(svg, currentCircuit, wrap);
+  svg.addEventListener('click', function (e) {
+    var t = e.target.closest('.cg-input-label');
+    if (t && overlay === 'sim' && simInputs().some(function (n) { return n.name === t.textContent; })) flipInput(t.textContent);
+  });
+  if (window.P14M && P14M.trackToolRun) P14M.trackToolRun('circuitgen', { input_mode: inputMode, size: vars.length, feature: currentMode });
+}
+
+function buildTruthEditor() {
+  var wrap = document.getElementById('ttEditWrap');
+  var n = ttVars.length, rows = 1 << n;
+  var html = '<table class="tt-edit"><thead><tr>';
+  ttVars.forEach(function (v) { html += '<th>' + escapeHtml(v) + '</th>'; });
+  html += '<th class="tt-out">Out</th></tr></thead><tbody>';
+  for (var i = 0; i < rows; i++) {
+    html += '<tr data-row="' + i + '">';
+    for (var j = 0; j < n; j++) {
+      var bit = (i >> (n - 1 - j)) & 1;
+      html += '<td class="' + (bit ? 'tt-one' : '') + '">' + bit + '</td>';
+    }
+    var val = ttValues[i];
+    var cls = val === 1 ? 'v1' : val === 'X' ? 'vx' : 'v0';
+    var lbl = 'Row ' + i + ' output ' + val + ', click to toggle';
+    html += '<td class="tt-out"><button type="button" class="tt-val ' + cls + '" data-row="' + i + '" aria-label="' + lbl + '">' + val + '</button></td></tr>';
+  }
+  html += '</tbody></table>';
+  wrap.innerHTML = html;
+  markTruthRow();
+}
+
+function setRowValue(idx, val) {
+  ttValues[idx] = val;
+  if (window.P14M && P14M.trackOnce) P14M.trackOnce('cg_edit_cells', 'feature_use', { tool: 'circuitgen', feature: 'edit_cells' });
+  var btn = document.querySelector('#ttEditWrap .tt-val[data-row="' + idx + '"]');
+  if (btn) {
+    btn.textContent = String(val);
+    btn.className = 'tt-val ' + (val === 1 ? 'v1' : val === 'X' ? 'vx' : 'v0');
+    btn.setAttribute('aria-label', 'Row ' + idx + ' output ' + val + ', click to toggle');
+  }
+  generate();
+}
+
+function cycleRow(idx) {
+  var cur = ttValues[idx];
+  var next = cur === 0 ? 1 : cur === 1 ? 'X' : 0;
+  setRowValue(idx, next);
+}
+
+function generate() {
+  document.getElementById('ttPanel').style.display = 'none';
+  document.getElementById('btnTT').setAttribute('aria-pressed', 'false');
+
+  if (inputMode === 'truth') {
+    try {
+      var parsedVars = parseVarList(document.getElementById('ttVarsInput').value);
+      if (parsedVars.join('\0') !== ttVars.join('\0')) {
+        ttValues = resizeTruthTable(ttVars, ttValues, parsedVars);
+        ttVars = parsedVars;
+        buildTruthEditor();
+      } else if (!document.querySelector('#ttEditWrap table')) {
+        buildTruthEditor();
+      }
+      var synth = synthesizeTruthTable(ttVars, ttValues);
+      lastSynthExpr = synth.sopExpr;
+      if (synth.allZero) {
+        showError('');
+        renderEmpty('Click an output cell to toggle 0, 1 or X');
+        document.getElementById('copyLinkBtn').hidden = false;
+        updateKmapLink(); applyOverlay(); checkFullAdder(); syncUrl(); return;
+      }
+      var warn = synth.exact ? '' : 'Search hit its step limit: the circuit is valid, though a smaller one may exist.';
+      drawCircuit(synth.ast, ttVars.slice(), warn);
+      document.getElementById('synthExpr').textContent = synth.sopExpr;
+      document.getElementById('synthBar').hidden = false;
+      updateKmapLink();
+      applyOverlay();
+      checkFullAdder();
+      syncUrl();
+    } catch (e) {
+      showError(e.message);
+      renderEmpty('Fix the variable list to see the circuit');
+      if (window.P14M && P14M.track) P14M.track('tool_error', { tool: 'circuitgen', kind: 'vars' });
+      updateKmapLink(); applyOverlay(); checkFullAdder(); syncUrl();
+    }
+    return;
+  }
+
+  document.getElementById('synthBar').hidden = true;
+  var expr = document.getElementById('exprInput').value.trim();
   if (!expr) {
-    wrap.innerHTML = '<div class="diagram-empty"><svg class="cg-mark" viewBox="0 0 28 28" aria-hidden="true"><path pathLength="1" d="M3 10.5H9" style="--d:0ms"/><path pathLength="1" d="M3 17.5H9" style="--d:70ms"/><path pathLength="1" d="M9 6.5H14.5A7.5 7.5 0 0 1 14.5 21.5H9Z" style="--d:130ms;--dur:480ms"/><path pathLength="1" d="M22 14H24.2" style="--d:480ms;--dur:200ms"/><circle class="cg-mark-led" cx="25" cy="14" r="2.2"/></svg><span>Type an expression to draw its circuit</span></div>';
-    document.getElementById('exportRow').hidden = true;
-    showError(''); currentCircuit = null; currentAst = null; currentVars = [];
-    updateKmapLink(); applyOverlay(); checkFullAdder(); return;
+    showError('');
+    renderEmpty('Type an expression to draw its circuit');
+    updateKmapLink(); applyOverlay(); checkFullAdder(); syncUrl(); return;
   }
 
   try {
-    currentVars = extractVars(expr);
+    var vars = extractVars(expr);
     var warning = '';
-    if (currentVars.length > 6) warning = 'Seven or more variables give dense wiring. Simplify with the K-map generator first if you can.';
+    if (vars.length > 6) warning = 'Seven or more variables give dense wiring. Simplify with the K-map generator first if you can.';
 
     var tokens = tokenize(expr);
-    currentAst = parse(tokens);
-    currentCircuit = Circuit.build(currentAst, currentMode);
-
-    if (!warning && currentCircuit.gateCount > 20) warning = currentCircuit.gateCount + ' gates: the diagram may be dense.';
-    showError(warning);
-
-    var svg = Circuit.render(currentCircuit);
-    wrap.innerHTML = '';
-    wrap.appendChild(svg);
-    fitDiagram(svg);
-    document.getElementById('exportRow').hidden = false;
-    Circuit.interact(svg, currentCircuit, wrap);
-    svg.addEventListener('click', function (e) {
-      var t = e.target.closest('.cg-input-label');
-      if (t && overlay === 'sim' && simInputs().some(function (n) { return n.name === t.textContent; })) flipInput(t.textContent);
-    });
+    var ast = parse(tokens);
+    drawCircuit(ast, vars, warning);
     updateKmapLink();
     applyOverlay();
     checkFullAdder();
+    syncUrl();
   } catch (e) {
     showError(e.message);
-    wrap.innerHTML = '<div class="diagram-empty">Fix the expression to see the circuit</div>';
-    document.getElementById('exportRow').hidden = true;
-    currentCircuit = null; currentAst = null; currentVars = [];
-    updateKmapLink(); applyOverlay(); checkFullAdder();
+    renderEmpty('Fix the expression to see the circuit');
+    if (window.P14M && P14M.track) P14M.track('tool_error', { tool: 'circuitgen', kind: 'parse' });
+    updateKmapLink(); applyOverlay(); checkFullAdder(); syncUrl();
   }
+}
+
+function shareQuery() {
+  var parts = [];
+  var add = function (k, v) { parts.push(k + '=' + encodeURIComponent(v).replace(/%2C/g, ',')); };
+  if (inputMode === 'truth') {
+    add('vars', ttVars.join(','));
+    var ones = [], dcs = [];
+    for (var i = 0; i < ttValues.length; i++) {
+      if (ttValues[i] === 1) ones.push(i);
+      else if (ttValues[i] === 'X') dcs.push(i);
+    }
+    if (ones.length) add('m', ones.join(','));
+    if (dcs.length) add('d', dcs.join(','));
+    if (!ones.length && !dcs.length) add('in', 'tt');
+  } else {
+    var expr = document.getElementById('exprInput').value.trim();
+    if (expr) add('expr', expr);
+  }
+  if (currentMode === 'two') add('mode', 'two');
+  if (overlay !== 'none') add('ov', overlay);
+  return parts.join('&');
+}
+
+function syncUrl() {
+  var q = shareQuery();
+  try { history.replaceState(null, '', location.pathname + (q ? '?' + q : '')); } catch (e) {}
 }
 
 function updateKmapLink() {
   var link = document.getElementById('kmapLink');
+  if (inputMode === 'truth') {
+    if (ttVars.length >= 2 && ttVars.length <= 6) {
+      var ones = [], dcs = [];
+      for (var i = 0; i < ttValues.length; i++) {
+        if (ttValues[i] === 1) ones.push(i);
+        else if (ttValues[i] === 'X') dcs.push(i);
+      }
+      var q = 'vars=' + encodeURIComponent(ttVars.join(',')).replace(/%2C/g, ',');
+      if (ones.length) q += '&m=' + ones.join(',');
+      if (dcs.length) q += '&d=' + dcs.join(',');
+      q += '&in=tt';
+      link.href = '/kmap/?' + q;
+      link.style.display = '';
+    } else {
+      link.href = '/kmap/'; link.style.display = 'none';
+    }
+    return;
+  }
   var expr = document.getElementById('exprInput').value.trim();
   if (expr && currentVars.length >= 2 && currentVars.length <= 6) {
     link.href = '/kmap/?expr=' + encodeURIComponent(expr) + '&vars=' + encodeURIComponent(currentVars.join(','));
@@ -647,7 +935,16 @@ function markTruthRow() {
   var panel = document.getElementById('ttPanel');
   panel.classList.toggle('tt-sim', overlay === 'sim');
   panel.querySelectorAll('tr.tt-cur').forEach(function (r) { r.classList.remove('tt-cur'); });
-  if (overlay !== 'sim' || panel.style.display === 'none') return;
+  var editWrap = document.getElementById('ttEditWrap');
+  editWrap.querySelectorAll('tr.tt-cur').forEach(function (r) { r.classList.remove('tt-cur'); });
+  if (overlay !== 'sim') return;
+  if (inputMode === 'truth' && ttVars.length) {
+    var eIdx = 0, en = ttVars.length;
+    ttVars.forEach(function (v, i) { if (simEnv[v]) eIdx |= 1 << (en - 1 - i); });
+    var erow = editWrap.querySelector('tbody tr[data-row="' + eIdx + '"]');
+    if (erow) erow.classList.add('tt-cur');
+  }
+  if (panel.style.display === 'none') return;
   var idx = 0, n = currentVars.length;
   currentVars.forEach(function (v, i) { if (simEnv[v]) idx |= 1 << (n - 1 - i); });
   var row = panel.querySelectorAll('tbody tr')[idx];
@@ -780,6 +1077,7 @@ function getExportStyles() {
 function exportSVG() {
   var svg = document.querySelector('#diagramWrap svg:not(.cg-mark)');
   if (!svg) return;
+  if (window.P14M && P14M.track) P14M.track('copy_result', { tool: 'circuitgen', what: 'svg' });
   var clone = svg.cloneNode(true);
   clone.insertAdjacentHTML('afterbegin', getExportStyles());
   var blob = new Blob([new XMLSerializer().serializeToString(clone)], { type: 'image/svg+xml' });
@@ -789,6 +1087,7 @@ function exportSVG() {
 function exportPNG() {
   var svg = document.querySelector('#diagramWrap svg:not(.cg-mark)');
   if (!svg) return;
+  if (window.P14M && P14M.track) P14M.track('copy_result', { tool: 'circuitgen', what: 'png' });
   var clone = svg.cloneNode(true);
   clone.insertAdjacentHTML('afterbegin', getExportStyles());
   var svgStr = new XMLSerializer().serializeToString(clone);
@@ -802,24 +1101,131 @@ function exportPNG() {
 }
 
 /* ── Event Wiring ── */
+function setInputMode(mode) {
+  inputMode = mode;
+  document.querySelectorAll('#inputMode .mode-btn').forEach(function (b) {
+    var on = b.dataset.in === mode;
+    b.classList.toggle('on', on);
+    b.setAttribute('aria-pressed', on ? 'true' : 'false');
+  });
+  document.getElementById('exprField').hidden = mode !== 'expr';
+  document.getElementById('truthField').hidden = mode !== 'truth';
+  document.getElementById('opsRef').hidden = mode !== 'expr';
+  if (mode === 'truth' && !document.querySelector('#ttEditWrap table')) buildTruthEditor();
+}
+
+function setGateMode(mode) {
+  currentMode = mode;
+  document.querySelectorAll('#gateMode .mode-btn').forEach(function (b) {
+    var on = b.dataset.mode === mode;
+    b.classList.toggle('on', on);
+    b.setAttribute('aria-pressed', on ? 'true' : 'false');
+  });
+}
+
+function snapState() {
+  return {
+    inputMode: inputMode,
+    expr: document.getElementById('exprInput').value,
+    ttVarsText: document.getElementById('ttVarsInput').value,
+    ttVars: ttVars.slice(),
+    ttValues: ttValues.slice(),
+    currentMode: currentMode,
+    overlay: overlay,
+  };
+}
+
+function restoreState(s) {
+  document.getElementById('exprInput').value = s.expr;
+  document.getElementById('ttVarsInput').value = s.ttVarsText;
+  ttVars = s.ttVars.slice();
+  ttValues = s.ttValues.slice();
+  setGateMode(s.currentMode);
+  overlay = s.overlay;
+  setInputMode(s.inputMode);
+  if (s.inputMode === 'truth') buildTruthEditor();
+  generate();
+}
+
 document.addEventListener('DOMContentLoaded', function() {
-  var input = document.getElementById('exprInput'), debounce;
-  P14M.watchReset(function () { return !input.value.trim(); });
-  // Reset: an empty expression, as the page opens; Ctrl/Cmd+Z brings the last one back
+  var input = document.getElementById('exprInput'), ttVarsEl = document.getElementById('ttVarsInput'), debounce, ttDebounce;
+  P14M.watchReset(function () {
+    return inputMode === 'expr' && !input.value.trim() && currentMode === 'natural' && overlay === 'none';
+  });
+  // Reset: an empty expression, as the page opens; Ctrl/Cmd+Z brings the last state back
   document.getElementById('resetBtn').addEventListener('click', function () {
-    var prev = input.value;
-    P14M.history.push(function () { input.value = prev; generate(); });
+    var prev = snapState();
+    P14M.history.push(function () { restoreState(prev); });
     input.value = '';
+    ttVarsEl.value = 'A, B, C';
+    ttVars = ['A', 'B', 'C'];
+    ttValues = new Array(8).fill(0);
+    setGateMode('natural');
+    overlay = 'none';
+    setInputMode('expr');
     if (location.search) window.history.replaceState(null, '', location.pathname);
     generate();
   });
+
+  document.querySelectorAll('#inputMode .mode-btn').forEach(function (btn) {
+    btn.addEventListener('click', function () {
+      if (btn.dataset.in === inputMode) return;
+      setInputMode(btn.dataset.in);
+      generate();
+    });
+  });
+
   input.addEventListener('input', function() { clearTimeout(debounce); debounce = setTimeout(generate, 200); });
   input.addEventListener('keydown', function(e) { if (e.key === 'Enter') { clearTimeout(debounce); generate(); } });
 
+  ttVarsEl.addEventListener('input', function () { clearTimeout(ttDebounce); ttDebounce = setTimeout(generate, 200); });
+  ttVarsEl.addEventListener('keydown', function (e) { if (e.key === 'Enter') { clearTimeout(ttDebounce); generate(); } });
+
+  document.getElementById('ttEditWrap').addEventListener('click', function (e) {
+    var btn = e.target.closest('.tt-val');
+    if (btn) { cycleRow(+btn.dataset.row); return; }
+    var row = e.target.closest('tbody tr');
+    if (!row) return;
+    var idx = +row.dataset.row;
+    if (overlay === 'sim' && currentCircuit) {
+      var n = ttVars.length, env = Object.create(null);
+      ttVars.forEach(function (v, i) { env[v] = (idx >> (n - 1 - i)) & 1; });
+      applyEnv(env);
+      return;
+    }
+    cycleRow(idx);
+  });
+  document.getElementById('ttEditWrap').addEventListener('keydown', function (e) {
+    var btn = e.target.closest('.tt-val');
+    if (!btn) return;
+    var idx = +btn.dataset.row;
+    if (e.key === '0') { e.preventDefault(); setRowValue(idx, 0); }
+    else if (e.key === '1') { e.preventDefault(); setRowValue(idx, 1); }
+    else if (e.key === 'x' || e.key === 'X') { e.preventDefault(); setRowValue(idx, 'X'); }
+  });
+
+  document.getElementById('editExprBtn').addEventListener('click', function () {
+    if (!lastSynthExpr) return;
+    if (window.P14M && P14M.track) P14M.track('feature_use', { tool: 'circuitgen', feature: 'edit_as_expr' });
+    var prev = snapState();
+    P14M.history.push(function () { restoreState(prev); });
+    input.value = lastSynthExpr;
+    setInputMode('expr');
+    generate();
+    input.focus();
+  });
+
+  document.getElementById('copyLinkBtn').addEventListener('click', function () {
+    syncUrl();
+    if (window.P14M && P14M.track) P14M.track('copy_result', { tool: 'circuitgen', what: 'link' });
+    if (window.p14mCopy) window.p14mCopy(location.href);
+  });
+
   document.querySelectorAll('#gateMode .mode-btn').forEach(function(btn) {
     btn.addEventListener('click', function() {
-      document.querySelectorAll('#gateMode .mode-btn').forEach(function(b) { b.classList.remove('on'); });
-      btn.classList.add('on'); currentMode = btn.dataset.mode; generate();
+      setGateMode(btn.dataset.mode);
+      if (btn.dataset.mode === 'two' && window.P14M && P14M.track) P14M.track('feature_use', { tool: 'circuitgen', feature: 'two_input' });
+      generate();
     });
   });
 
@@ -834,13 +1240,37 @@ document.addEventListener('DOMContentLoaded', function() {
     applyEnv(env);
   });
   document.querySelectorAll('#overlayMode .mode-btn').forEach(function (btn) {
-    btn.addEventListener('click', function () { overlay = btn.dataset.ov; applyOverlay(); });
+    btn.addEventListener('click', function () {
+      overlay = btn.dataset.ov;
+      if (overlay !== 'none' && window.P14M && P14M.track) P14M.track('feature_use', { tool: 'circuitgen', feature: overlay === 'sim' ? 'simulate' : 'longest_path' });
+      applyOverlay();
+      syncUrl();
+    });
   });
 
-  var params = new URLSearchParams(location.search);
+  var params = new URLSearchParams(location.search.replace(/\+/g, '%2B'));
+  if (params.get('mode') === 'two') setGateMode('two');
+  if (params.get('ov') === 'sim' || params.get('ov') === 'crit') overlay = params.get('ov');
   var passedExpr = params.get('expr');
-  if (passedExpr) { input.value = passedExpr; generate(); }
-  updateKmapLink();
+  if (passedExpr) {
+    input.value = passedExpr;
+    setInputMode('expr');
+    generate();
+  } else if (params.get('in') === 'tt' || params.has('m') || params.has('d')) {
+    var varsParam = params.get('vars');
+    if (varsParam) ttVarsEl.value = varsParam.split(/[,\s]+/).filter(Boolean).join(', ');
+    try { ttVars = parseVarList(ttVarsEl.value); } catch (e) { ttVars = ['A', 'B', 'C']; ttVarsEl.value = 'A, B, C'; }
+    var total = 1 << ttVars.length;
+    ttValues = new Array(total).fill(0);
+    parseIndexList(params.get('m'), total).forEach(function (idx) { ttValues[idx] = 1; });
+    parseIndexList(params.get('d'), total).forEach(function (idx) { ttValues[idx] = 'X'; });
+    setInputMode('truth');
+    buildTruthEditor();
+    generate();
+  } else {
+    applyOverlay();
+    updateKmapLink();
+  }
 });
 </script>
 </body>

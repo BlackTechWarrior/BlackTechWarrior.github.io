@@ -3041,6 +3041,7 @@ if (typeof document !== 'undefined') {
       const on = !document.body.classList.contains('reading');
       document.body.classList.toggle('reading', on);
       try { localStorage.setItem(READ_KEY, on ? '1' : '0'); } catch (e) {}
+      if (window.P14M && P14M.track) P14M.track('ui_toggle', { what: 'reading_mode', value: on ? 'on' : 'off' });
       sync();
     });
     sync();
@@ -3053,6 +3054,7 @@ if (typeof document !== 'undefined') {
     const note = document.querySelector('.share-note');
     let t = 0;
     btn.addEventListener('click', () => {
+      if (window.P14M && P14M.track) P14M.track('copy_result', { tool: 'learn', what: 'link' });
       const url = location.origin + location.pathname;
       const title = document.title;
       if (navigator.share && matchMedia('(pointer: coarse)').matches) {

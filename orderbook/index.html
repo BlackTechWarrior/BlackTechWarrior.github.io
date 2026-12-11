@@ -964,6 +964,7 @@ function resetBook() {
    ════════════════════════════════════════════════════════════ */
 
 function loadScenario(name) {
+  if (window.P14M && P14M.trackToolRun) P14M.trackToolRun('orderbook', { input_mode: 'scenario', feature: name });
   entryHeldOpen = false;   // a scenario is a fresh run, so the form folds again
   dropTimeline();
   // Enable step mode
@@ -1396,6 +1397,7 @@ function scorePrediction(i) {
   const right = tl.guesses[i] === tl.segs[i].levels;
   predictStats.called++;
   if (right) { predictStats.right++; predictStats.streak++; } else predictStats.streak = 0;
+  if (window.P14M && P14M.track) P14M.track('practice_answer', { tool: 'orderbook', quiz: 'predict', result: right ? 'correct' : 'wrong', streak: predictStats.streak });
   if (predictStats.streak > predictBest()) { try { localStorage.setItem(PREDICT_BEST_KEY, String(predictStats.streak)); } catch (e) {} }
 }
 
@@ -1503,6 +1505,7 @@ function submitOrder() {
     if (cents < 1) { showToast('Enter a price of 0.01 or more, like 100.05.'); return; }
     price = cents / 100;
   }
+  if (window.P14M && P14M.trackToolRun) P14M.trackToolRun('orderbook', { input_mode: currentType, feature: currentSide });
 
   // Finish a match that is mid-step before starting another
   if (tl) finishTimeline();

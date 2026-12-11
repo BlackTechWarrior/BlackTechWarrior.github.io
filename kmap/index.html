@@ -317,6 +317,42 @@
     .circuit-wrap svg { display: block; margin: 0 auto; max-width: none; }
 
     .tool-controls .input-row { grid-template-columns: 1fr; }
+    .tool-controls .mode-selector.mode-grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      border-radius: var(--radius-field);
+    }
+    .tool-controls .mode-selector.mode-grid .mode-btn {
+      flex: initial;
+      border-left: 0;
+      padding: 0 var(--s-2);
+    }
+    .tool-controls .mode-selector.mode-grid .mode-btn:nth-child(even) {
+      border-left: 1px solid var(--border);
+    }
+    .tool-controls .mode-selector.mode-grid .mode-btn:nth-child(n+3) {
+      border-top: 1px solid var(--border);
+    }
+    .tt-edit-hint { margin: 0 0 var(--s-2); font-size: var(--fs-xs); color: var(--muted); }
+    .tt-edit-wrap { max-height: 280px; overflow: auto; border-radius: var(--radius-control); background: var(--well); }
+    .tt-edit { border-collapse: collapse; font-family: var(--f-mono); font-variant-numeric: tabular-nums; font-size: var(--fs-sm); width: 100%; }
+    .tt-edit th { font-family: var(--font-sans); font-weight: 500; color: var(--muted); font-size: var(--fs-xs); background: var(--well); position: sticky; top: 0; z-index: 2; padding: 6px 8px; text-align: center; border-bottom: 1px solid var(--border); }
+    .tt-edit td { padding: 3px 8px; text-align: center; border-bottom: 1px solid var(--border-soft); color: var(--muted); }
+    .tt-edit tr:last-child td { border-bottom: 0; }
+    .tt-edit tbody tr { cursor: pointer; }
+    .tt-edit tbody tr:hover td { background: var(--hover); }
+    .tt-edit td.tt-one { color: var(--ink); font-weight: 500; }
+    .tt-edit td.tt-out { border-left: 1px solid var(--border); padding: 2px 6px; }
+    .tt-val {
+      min-width: 34px; min-height: 30px; padding: 0 8px; border: 0; border-radius: 999px;
+      background: transparent; font-family: var(--f-mono); font-size: var(--fs-sm); font-weight: 600;
+      cursor: pointer; color: var(--muted); transition: background var(--dur-quick) var(--ease-out);
+    }
+    .tt-val:hover { background: var(--hover); }
+    .tt-val.v1 { color: var(--ink); background: var(--select); }
+    .tt-val.vx { color: var(--warn); background: var(--well-2); }
+    .tt td.tt-click { cursor: pointer; }
+    .tt td.tt-click:hover { background: var(--hover); }
     .tool-controls .btn-row { flex-direction: column; align-items: stretch; }
     .tool-controls .btn-go { width: 100%; }
     .tool-controls .toggle-btns { margin-left: 0; }
@@ -407,11 +443,11 @@
       <summary>How it works</summary>
       <div class="how-to-body">
         <p class="how-lead">Builds the Karnaugh map for 2 to 6 variables, finds the prime implicant groups and reads off the minimized SOP and POS. The same function also comes as a truth table, Verilog, VHDL and a gate-level circuit.</p>
-        <h3>Three ways to enter a function</h3>
+        <h3>Four ways to enter a function</h3>
         <dl class="how-terms">
-          <dt>Expression</dt><dd>List the variables comma-separated (<code>A, B, C, D</code>), then type the expression. Names and operator words ignore case, so <code>a and b</code> matches <code>A, B</code>.</dd>
+          <dt>Expression</dt><dd>List the variables comma-separated (<code>A, B, C, D</code>), then type the expression. Names and operator words ignore case, so <code>a and b</code> matches <code>A, B</code>. Leave the expression blank to fill K-map cells by hand.</dd>
+          <dt>Truth table</dt><dd>Rows generate automatically from the variables. Click any row output to cycle <strong>0, 1 and X</strong> (don&rsquo;t-care).</dd>
           <dt>Minterms/Maxterms</dt><dd>Type the indices directly, e.g. <code>1, 3, 5, 7</code>.</dd>
-          <dt>Manual</dt><dd>Leave the expression blank and click Generate, then click cells to set them.</dd>
         </dl>
         <h3>Writing expressions</h3>
         <ul>
@@ -447,10 +483,11 @@
         </div>
         <div>
           <span class="lbl" id="modeLabel">Input mode</span>
-          <div class="mode-selector" role="group" aria-labelledby="modeLabel">
-            <button class="mode-btn on" id="modeExpr">Expression</button>
-            <button class="mode-btn" id="modeMinterms">Minterms</button>
-            <button class="mode-btn" id="modeMaxterms">Maxterms</button>
+          <div class="mode-selector mode-grid" role="group" aria-labelledby="modeLabel">
+            <button class="mode-btn on" type="button" id="modeExpr" aria-pressed="true">Expression</button>
+            <button class="mode-btn" type="button" id="modeTruth" aria-pressed="false" data-new-until="2027-01-31">Truth table</button>
+            <button class="mode-btn" type="button" id="modeMinterms" aria-pressed="false">Minterms</button>
+            <button class="mode-btn" type="button" id="modeMaxterms" aria-pressed="false">Maxterms</button>
           </div>
         </div>
       </div>
@@ -459,6 +496,10 @@
         <div id="exprInputRow">
           <label class="lbl" for="exprInput">Boolean expression <span class="lbl-hint">(leave empty to fill cells by hand)</span></label>
           <input class="inp" id="exprInput" value="" placeholder="A * B + C'" spellcheck="false">
+        </div>
+        <div id="truthInputRow" style="display: none;">
+          <p class="tt-edit-hint">Click an output cell to toggle 0, 1 and X (don&rsquo;t-care).</p>
+          <div class="tt-edit-wrap" id="ttInputWrap"></div>
         </div>
         <div id="mintermsInputRow" style="display: none;">
           <label class="lbl" for="mintermsInput">Minterms <span class="lbl-hint">(indices where F=1, ranges like 2-5 work)</span></label>
@@ -470,7 +511,7 @@
         </div>
       </div>
 
-      <div style="margin-top: 15px;">
+      <div id="dcRow" style="margin-top: 15px;">
         <label class="lbl" for="dcInput">Don't-care terms <span class="lbl-hint">(optional)</span></label>
         <input class="inp" id="dcInput" placeholder="2, 5, 7" spellcheck="false" style="max-width: 300px;">
       </div>
@@ -944,7 +985,9 @@ let state = {
   showCircuit: false,
   manualOverrides: {},
   manualMode: false,
-  inputMode: 'expression', // 'expression', 'minterms', 'maxterms'
+  inputMode: 'expression', // 'expression', 'truth', 'minterms', 'maxterms'
+  ttVars: ['A', 'B', 'C'],
+  ttValues: new Array(8).fill(0),
 };
 
 // Practice: a random map, the reader writes its minimal SOP. Streak and best time are kept per browser.
@@ -971,11 +1014,15 @@ const kmapPanel = document.getElementById('kmapPanel');
 const truthPanel = document.getElementById('truthPanel');
 const toast = document.getElementById('toast');
 const modeExpr = document.getElementById('modeExpr');
+const modeTruth = document.getElementById('modeTruth');
 const modeMinterms = document.getElementById('modeMinterms');
 const modeMaxterms = document.getElementById('modeMaxterms');
 const exprInputRow = document.getElementById('exprInputRow');
+const truthInputRow = document.getElementById('truthInputRow');
+const ttInputWrap = document.getElementById('ttInputWrap');
 const mintermsInputRow = document.getElementById('mintermsInputRow');
 const maxtermsInputRow = document.getElementById('maxtermsInputRow');
+const dcRow = document.getElementById('dcRow');
 const refSection = document.getElementById('refSection');
 const verilogBtn = document.getElementById('verilogBtn');
 const vhdlBtn = document.getElementById('vhdlBtn');
@@ -1003,27 +1050,96 @@ function showToast(msg) {
 }
 
 function copyText(text, label) {
+  if (window.P14M && P14M.track) P14M.track('copy_result', { tool: 'kmap', what: String(label || '').toLowerCase() });
   p14mCopy(text).then(ok => (ok && p14mCopy.shown) || showToast(ok ? `Copied ${label}`
     : label === 'link' ? 'Could not copy the link. Copy it from the address bar.'
     : `Could not copy the ${label}. Select it and copy by hand.`));
 }
 
+function resizeTruthTable(oldVars, oldVals, newVars) {
+  const rows = 1 << newVars.length;
+  const next = new Array(rows).fill(0);
+  if (!oldVars || !oldVars.length || !oldVals || !oldVals.length) return next;
+  const oldMap = Object.create(null);
+  oldVars.forEach((v, idx) => { oldMap[v.toLowerCase()] = idx; });
+  const hasShared = newVars.some(v => oldMap[v.toLowerCase()] !== undefined);
+  if (!hasShared && oldVars.length === newVars.length) {
+    for (let k = 0; k < rows && k < oldVals.length; k++) next[k] = oldVals[k];
+    return next;
+  }
+  if (!hasShared) return next;
+  const oldN = oldVars.length, newN = newVars.length;
+  for (let i = 0; i < rows; i++) {
+    let oldIdx = 0;
+    for (let j = 0; j < newN; j++) {
+      const oi = oldMap[newVars[j].toLowerCase()];
+      if (oi !== undefined && ((i >> (newN - 1 - j)) & 1)) oldIdx |= 1 << (oldN - 1 - oi);
+    }
+    if (oldIdx < oldVals.length) next[i] = oldVals[oldIdx];
+  }
+  return next;
+}
+
+function renderTruthEditor() {
+  const vars = state.ttVars, vals = state.ttValues;
+  const n = vars.length, rows = 1 << n;
+  let html = '<table class="tt-edit"><thead><tr>';
+  vars.forEach(v => { html += `<th>${escapeHtml(v)}</th>`; });
+  html += '<th class="tt-out">F</th></tr></thead><tbody>';
+  for (let i = 0; i < rows; i++) {
+    html += `<tr data-row="${i}">`;
+    for (let j = 0; j < n; j++) {
+      const bit = (i >> (n - 1 - j)) & 1;
+      html += `<td class="${bit ? 'tt-one' : ''}">${bit}</td>`;
+    }
+    const val = vals[i];
+    const cls = val === 1 ? 'v1' : val === 'X' ? 'vx' : 'v0';
+    html += `<td class="tt-out"><button type="button" class="tt-val ${cls}" data-row="${i}" aria-label="Row ${i} output ${val}, click to toggle">${val}</button></td></tr>`;
+  }
+  html += '</tbody></table>';
+  ttInputWrap.innerHTML = html;
+}
+
+function syncTruthEditorRow(idx, val) {
+  const btn = ttInputWrap.querySelector(`.tt-val[data-row="${idx}"]`);
+  if (!btn) return;
+  btn.textContent = String(val);
+  btn.className = 'tt-val ' + (val === 1 ? 'v1' : val === 'X' ? 'vx' : 'v0');
+  btn.setAttribute('aria-label', `Row ${idx} output ${val}, click to toggle`);
+}
+
 function setInputMode(mode) {
+  const prevMode = state.inputMode;
   state.inputMode = mode;
   hideError();
 
   // Update mode buttons
-  modeExpr.classList.toggle('on', mode === 'expression');
-  modeMinterms.classList.toggle('on', mode === 'minterms');
-  modeMaxterms.classList.toggle('on', mode === 'maxterms');
+  const pairs = [[modeExpr, 'expression'], [modeTruth, 'truth'], [modeMinterms, 'minterms'], [modeMaxterms, 'maxterms']];
+  pairs.forEach(([btn, key]) => {
+    const on = mode === key;
+    btn.classList.toggle('on', on);
+    btn.setAttribute('aria-pressed', String(on));
+  });
 
   // Show/hide input rows
   exprInputRow.style.display = mode === 'expression' ? 'block' : 'none';
+  truthInputRow.style.display = mode === 'truth' ? 'block' : 'none';
   mintermsInputRow.style.display = mode === 'minterms' ? 'block' : 'none';
   maxtermsInputRow.style.display = mode === 'maxterms' ? 'block' : 'none';
+  dcRow.style.display = mode === 'truth' ? 'none' : '';
 
   // Show/hide operator reference (only relevant for expression mode)
   refSection.hidden = mode !== 'expression';
+
+  // Carry the current map into Truth table mode when switching from another mode
+  if (mode === 'truth' && prevMode !== 'truth') {
+    const eff = getEffectiveResult();
+    if (eff && eff.varNames && eff.truthTable) {
+      state.ttVars = eff.varNames.slice();
+      state.ttValues = eff.truthTable.map(r => r.result);
+    }
+    renderTruthEditor();
+  }
 }
 
 function parseTermList(input, maxVal, termType) {
@@ -1675,6 +1791,27 @@ function generate() {
       state.result = { varNames, truthTable, kmap, ast };
       render();
 
+    } else if (state.inputMode === 'truth') {
+      // Truth table mode: resize values to match current variables, preserving shared assignments
+      if (varNames.join('\0') !== state.ttVars.join('\0') || state.ttValues.length !== (1 << n)) {
+        state.ttValues = resizeTruthTable(state.ttVars, state.ttValues, varNames);
+        state.ttVars = varNames.slice();
+        renderTruthEditor();
+      } else if (!ttInputWrap.querySelector('table')) {
+        renderTruthEditor();
+      }
+      state.manualMode = false;
+      const rows = 1 << n;
+      const truthTable = [];
+      for (let i = 0; i < rows; i++) {
+        const env = {};
+        varNames.forEach((v, idx) => { env[v] = (i >> (n - 1 - idx)) & 1; });
+        truthTable.push({ env, result: state.ttValues[i] });
+      }
+      const kmap = buildKmapGrid(truthTable, varNames);
+      state.result = { varNames, truthTable, kmap };
+      render();
+
     } else if (state.inputMode === 'minterms') {
       // Minterms mode
       const mintermResult = parseTermList(mintermsInput.value, maxVal, "Minterm");
@@ -1769,6 +1906,11 @@ function generate() {
     }
   } catch (e) {
     showError(e.message);
+    if (booted && window.P14M && P14M.track) {
+      const m = String(e.message || '');
+      const kind = /variable/i.test(m) ? 'vars' : /range|whole number/i.test(m) ? 'terms' : /don't-care/i.test(m) ? 'overlap' : 'parse';
+      P14M.track('tool_error', { tool: 'kmap', kind });
+    }
   }
 }
 
@@ -1778,11 +1920,16 @@ function snapMap() {
     vars: varInput.value, mode: state.inputMode, expr: exprInput.value,
     m: mintermsInput.value, max: maxtermsInput.value, dc: dcInput.value,
     manual: state.manualMode, overrides: JSON.stringify(state.manualOverrides || {}),
+    ttVars: state.ttVars.slice(), ttValues: state.ttValues.slice(),
   };
   return () => {
     varInput.value = b.vars; exprInput.value = b.expr;
     mintermsInput.value = b.m; maxtermsInput.value = b.max; dcInput.value = b.dc;
+    state.ttVars = b.ttVars.slice();
+    state.ttValues = b.ttValues.slice();
+    state.inputMode = b.mode;
     setInputMode(b.mode);
+    if (b.mode === 'truth') renderTruthEditor();
     generate();
     state.manualMode = b.manual;
     state.manualOverrides = JSON.parse(b.overrides);
@@ -1826,6 +1973,35 @@ function parseTermNotation(text) {
   generate();
 }));
 
+function setTruthRowValue(ttIdx, next) {
+  const effectiveResult = getEffectiveResult();
+  if (!effectiveResult?.kmap || ttIdx < 0 || ttIdx >= effectiveResult.truthTable.length) return;
+  P14M.history.push(snapMap());
+  if (window.P14M && P14M.trackOnce) P14M.trackOnce('kmap_edit_cells', 'feature_use', { tool: 'kmap', feature: 'edit_cells' });
+  if (state.inputMode === 'truth') {
+    state.ttValues[ttIdx] = next;
+    state.result.truthTable[ttIdx].result = next;
+    state.result.kmap = buildKmapGrid(state.result.truthTable, state.result.varNames);
+    syncTruthEditorRow(ttIdx, next);
+  } else {
+    if (next === state.result.truthTable[ttIdx].result) delete state.manualOverrides[ttIdx];
+    else state.manualOverrides[ttIdx] = next;
+  }
+  // A checked answer is re-checked against the edited map
+  if (document.getElementById('checkInput').value.trim()) checkAnswer();
+  else render();
+}
+
+function toggleTruthRow(ttIdx) {
+  const effectiveResult = getEffectiveResult();
+  if (!effectiveResult?.kmap || ttIdx < 0 || ttIdx >= effectiveResult.truthTable.length) return;
+  const cur = state.inputMode === 'truth'
+    ? state.ttValues[ttIdx]
+    : (state.manualOverrides[ttIdx] !== undefined ? state.manualOverrides[ttIdx] : effectiveResult.truthTable[ttIdx].result);
+  const next = cur === 0 ? 1 : cur === 1 ? "X" : 0;
+  setTruthRowValue(ttIdx, next);
+}
+
 function handleCellClick(r, c) {
   const effectiveResult = getEffectiveResult();
   if (!effectiveResult?.kmap) return;
@@ -1839,16 +2015,7 @@ function handleCellClick(r, c) {
     varNames.every((v) => row.env[v] === env[v])
   );
 
-  if (ttIdx >= 0) {
-    P14M.history.push(snapMap());
-    const cur = state.manualOverrides[ttIdx] !== undefined ? state.manualOverrides[ttIdx] : effectiveResult.truthTable[ttIdx].result;
-    const next = cur === 0 ? 1 : cur === 1 ? "X" : 0;
-    if (next === state.result.truthTable[ttIdx].result) delete state.manualOverrides[ttIdx];
-    else state.manualOverrides[ttIdx] = next;
-    // A checked answer is re-checked against the edited map
-    if (document.getElementById('checkInput').value.trim()) checkAnswer();
-    else render();
-  }
+  if (ttIdx >= 0) toggleTruthRow(ttIdx);
 }
 
 function generateSteps(truthTable, varNames, kmap, oneGroups, sopExpr, xorDetected) {
@@ -2276,7 +2443,13 @@ function shareQuery() {
   const vars = result ? result.varNames : varInput.value.split(/[,\s]+/).filter(Boolean);
   add('vars', vars.join(','));
   const edited = Object.keys(state.manualOverrides).length > 0;
-  if (result && (edited || state.manualMode)) {
+  if (result && state.inputMode === 'truth') {
+    const ones = [], dcs = [];
+    result.truthTable.forEach((row, i) => { if (row.result === 1) ones.push(i); else if (row.result === 'X') dcs.push(i); });
+    if (ones.length) add('m', listOrRange(ones));
+    if (dcs.length) add('d', listOrRange(dcs));
+    add('in', 'tt');
+  } else if (result && (edited || state.manualMode)) {
     // Edited maps are shared as their cells
     const ones = [], dcs = [];
     result.truthTable.forEach((row, i) => { if (row.result === 1) ones.push(i); else if (row.result === 'X') dcs.push(i); });
@@ -2603,16 +2776,24 @@ function render() {
     copyText(location.href, 'link');
   });
   syncUrl();
+  if (booted && !practice.on && window.P14M && P14M.trackToolRun) {
+    const hasVal = truthTable.some(r => r.result === 1 || r.result === 'X');
+    if (hasVal || !state.manualMode) P14M.trackToolRun('kmap', { input_mode: state.inputMode, size: varNames.length });
+  }
 
   kmapPanel.querySelectorAll('.km-cell.click').forEach(cell => {
     cell.addEventListener('click', () => {
-      if (cellsPick()) pickFromCell(cell);
+      if (cellsPick()) {
+        if (window.P14M && P14M.track) P14M.track('feature_use', { tool: 'kmap', feature: 'group_pick' });
+        pickFromCell(cell);
+      }
       else handleCellClick(parseInt(cell.dataset.r), parseInt(cell.dataset.c));
     });
   });
   const editCellsBtn = document.getElementById('editCellsBtn');
   if (editCellsBtn) editCellsBtn.addEventListener('click', () => {
     state.editCells = !state.editCells;
+    if (state.editCells && window.P14M && P14M.track) P14M.track('feature_use', { tool: 'kmap', feature: 'edit_cells' });
     pinnedGroup = null;
     render();
     const b = document.getElementById('editCellsBtn');
@@ -2630,11 +2811,12 @@ function render() {
     ttHtml += '<div style="overflow-x: auto; max-height: 350px; overflow-y: auto;"><table class="tt"><thead><tr>';
     varNames.forEach(v => { ttHtml += `<th>${v}</th>`; });
     ttHtml += '<th>F</th></tr></thead><tbody>';
-    truthTable.forEach(row => {
+    truthTable.forEach((row, idx) => {
       ttHtml += '<tr>';
       varNames.forEach(v => { ttHtml += `<td>${row.env[v]}</td>`; });
       const cls = row.result === 1 ? 'o1' : row.result === 'X' ? 'ox' : 'o0';
-      ttHtml += `<td class="${cls}">${row.result === 'X' ? 'X' : row.result}</td></tr>`;
+      const clickAttr = !practice.on ? ` class="${cls} tt-click" data-tt-row="${idx}" title="Click to toggle 0, 1, X"` : ` class="${cls}"`;
+      ttHtml += `<td${clickAttr}>${row.result === 'X' ? 'X' : row.result}</td></tr>`;
     });
     ttHtml += '</tbody></table></div>';
     truthPanel.innerHTML = ttHtml;
@@ -2672,10 +2854,14 @@ function render() {
     if (pinnedGroup !== null && (state.showPOS || !shownGroups[pinnedGroup])) pinnedGroup = null;
     if (typeof restoreHighlight === 'function') restoreHighlight();
     if (window.p14mMarkNew) p14mMarkNew(stepsPanel);
-    document.getElementById('stepsHelpBtn').addEventListener('click', () => openStepsHelp(state.stepsView));
+    document.getElementById('stepsHelpBtn').addEventListener('click', () => {
+      if (window.P14M && P14M.track) P14M.track('feature_use', { tool: 'kmap', feature: 'help_open' });
+      openStepsHelp(state.stepsView);
+    });
     stepsPanel.querySelectorAll('[data-steps-view]').forEach(btn => {
       btn.addEventListener('click', () => {
         state.stepsView = btn.dataset.stepsView;
+        if (window.P14M && P14M.track) P14M.track('feature_use', { tool: 'kmap', feature: 'steps_' + state.stepsView });
         render();
       });
     });
@@ -2803,6 +2989,7 @@ function onLeave(e) {
 function togglePin(step) {
   const gi = +step.dataset.g;
   pinnedGroup = pinnedGroup === gi ? null : gi;
+  if (pinnedGroup !== null && window.P14M && P14M.track) P14M.track('feature_use', { tool: 'kmap', feature: 'group_pick' });
   highlightGroups(pinnedGroup === null ? [gi] : [pinnedGroup]);
 }
 // With Steps open, a click on the map picks the group it lands in; the same group again, or a click elsewhere, lets go
@@ -2995,6 +3182,7 @@ function checkPractice() {
       state.checkWrong.add(kmap.rowCodes.indexOf(bits.slice(0, rv)) + ',' + kmap.colCodes.indexOf(bits.slice(rv)));
     });
     pResult.innerHTML = `<span class="check-verdict bad">Not equal to F.</span> The outlined cells are wrong.${miss()}`;
+    if (window.P14M && P14M.track) P14M.track('practice_answer', { tool: 'kmap', quiz: 'sop', result: 'wrong', size: practice.n, streak: 0 });
     render();
     return;
   }
@@ -3006,6 +3194,7 @@ function checkPractice() {
   const plural = (k, w) => k + ' ' + w + (k === 1 ? '' : 's');
   if (mine.terms > min.terms || mine.lits > min.lits) {
     pResult.innerHTML = `<span class="check-verdict warn">Correct, but not minimal.</span> Yours has ${plural(mine.terms, 'term')} and ${plural(mine.lits, 'literal')}; the minimum has ${plural(min.terms, 'term')} and ${plural(min.lits, 'literal')}.${miss()}`;
+    if (window.P14M && P14M.track) P14M.track('practice_answer', { tool: 'kmap', quiz: 'sop', result: 'non_minimal', size: practice.n, streak: 0 });
     render();
     return;
   }
@@ -3025,10 +3214,14 @@ function checkPractice() {
       msg += ` Solved in ${fmtTime(t)}, a new best on ${practice.n} variables.`;
     } else msg += ` Solved in ${fmtTime(t)}${prev ? `; your best on ${practice.n} variables is ${fmtTime(prev)}` : ''}.`;
   }
+  if (window.P14M && P14M.track) P14M.track('practice_answer', { tool: 'kmap', quiz: 'sop', result: 'correct', size: practice.n, streak: practice.streak });
   finish(msg);
 }
 
-practiceBtn.addEventListener('click', () => setPractice(!practice.on));
+practiceBtn.addEventListener('click', () => {
+  if (!practice.on && window.P14M && P14M.track) P14M.track('feature_use', { tool: 'kmap', feature: 'practice' });
+  setPractice(!practice.on);
+});
 document.getElementById('pExit').addEventListener('click', () => setPractice(false));
 document.getElementById('pNew').addEventListener('click', () => { newPuzzle(); pInput.focus({ preventScroll: true }); });
 document.getElementById('pCheck').addEventListener('click', checkPractice);
@@ -3037,6 +3230,7 @@ document.getElementById('pReveal').addEventListener('click', () => {
   const lost = !practice.missed && practice.streak > 0;
   practice.missed = true;
   practice.streak = 0;
+  if (window.P14M && P14M.track) P14M.track('practice_answer', { tool: 'kmap', quiz: 'sop', result: 'reveal', size: practice.n, streak: 0 });
   finish('Answer shown below the map.' + (lost ? ' The streak resets.' : ''));
 });
 document.getElementById('pTimerBtn').addEventListener('click', () => {
@@ -3060,8 +3254,29 @@ maxtermsInput.addEventListener('keydown', (e) => { if (e.key === 'Enter') genera
 dcInput.addEventListener('keydown', (e) => { if (e.key === 'Enter') generate(); });
 
 modeExpr.addEventListener('click', () => setInputMode('expression'));
+modeTruth.addEventListener('click', () => { setInputMode('truth'); generate(); });
 modeMinterms.addEventListener('click', () => setInputMode('minterms'));
 modeMaxterms.addEventListener('click', () => setInputMode('maxterms'));
+
+ttInputWrap.addEventListener('click', (e) => {
+  const target = e.target.closest('.tt-val, tbody tr');
+  if (!target) return;
+  if (practice.on) { beforePractice = null; setPractice(false); }
+  toggleTruthRow(+target.dataset.row);
+});
+ttInputWrap.addEventListener('keydown', (e) => {
+  const btn = e.target.closest('.tt-val');
+  if (!btn) return;
+  const idx = +btn.dataset.row;
+  if (e.key === '0') { e.preventDefault(); setTruthRowValue(idx, 0); }
+  else if (e.key === '1') { e.preventDefault(); setTruthRowValue(idx, 1); }
+  else if (e.key === 'x' || e.key === 'X') { e.preventDefault(); setTruthRowValue(idx, 'X'); }
+});
+truthPanel.addEventListener('click', (e) => {
+  const cell = e.target.closest('td[data-tt-row]');
+  if (!cell || practice.on) return;
+  toggleTruthRow(+cell.dataset.ttRow);
+});
 
 groupsBtn.addEventListener('click', () => {
   state.showGroups = !state.showGroups;
@@ -3072,24 +3287,28 @@ groupsBtn.addEventListener('click', () => {
 posBtn.addEventListener('click', () => {
   state.showPOS = !state.showPOS;
   posBtn.classList.toggle('on', state.showPOS);
+  if (state.showPOS && window.P14M && P14M.track) P14M.track('feature_use', { tool: 'kmap', feature: 'pos' });
   render();
 });
 
 truthBtn.addEventListener('click', () => {
   state.showTruth = !state.showTruth;
   truthBtn.classList.toggle('on', state.showTruth);
+  if (state.showTruth && window.P14M && P14M.track) P14M.track('feature_use', { tool: 'kmap', feature: 'truth_panel' });
   render();
 });
 
 verilogBtn.addEventListener('click', () => {
   state.showVerilog = !state.showVerilog;
   verilogBtn.classList.toggle('on', state.showVerilog);
+  if (state.showVerilog && window.P14M && P14M.track) P14M.track('feature_use', { tool: 'kmap', feature: 'verilog' });
   render();
 });
 
 vhdlBtn.addEventListener('click', () => {
   state.showVHDL = !state.showVHDL;
   vhdlBtn.classList.toggle('on', state.showVHDL);
+  if (state.showVHDL && window.P14M && P14M.track) P14M.track('feature_use', { tool: 'kmap', feature: 'vhdl' });
   render();
 });
 
@@ -3097,12 +3316,14 @@ stepsBtn.addEventListener('click', () => {
   state.showSteps = !state.showSteps;
   state.editCells = false;
   stepsBtn.classList.toggle('on', state.showSteps);
+  if (state.showSteps && window.P14M && P14M.track) P14M.track('feature_use', { tool: 'kmap', feature: 'steps_' + state.stepsView });
   render();
 });
 
 circuitBtn.addEventListener('click', () => {
   state.showCircuit = !state.showCircuit;
   circuitBtn.classList.toggle('on', state.showCircuit);
+  if (state.showCircuit && window.P14M && P14M.track) P14M.track('feature_use', { tool: 'kmap', feature: 'circuit' });
   render();
 });
 
@@ -3116,7 +3337,10 @@ let liveTimer = null;
   });
 });
 
-document.getElementById('checkBtn').addEventListener('click', checkAnswer);
+document.getElementById('checkBtn').addEventListener('click', () => {
+  if (window.P14M && P14M.track) P14M.track('feature_use', { tool: 'kmap', feature: 'check_expr' });
+  checkAnswer();
+});
 document.addEventListener('DOMContentLoaded', () => P14M.watchReset(() => varInput.value.replace(/\s/g, '') === 'A,B,C' && !exprInput.value.trim() && !mintermsInput.value.trim() &&
   !maxtermsInput.value.trim() && !dcInput.value.trim() && !Object.keys(state.manualOverrides || {}).length && state.inputMode === 'expression'));
 // Reset: back to the empty three-variable map the page opens with; Ctrl/Cmd+Z brings the last map back
@@ -3126,20 +3350,37 @@ document.getElementById('resetBtn').addEventListener('click', () => {
   varInput.value = 'A, B, C'; exprInput.value = ''; mintermsInput.value = ''; maxtermsInput.value = ''; dcInput.value = '';
   document.getElementById('checkInput').value = '';
   state.manualOverrides = {};
+  state.ttVars = ['A', 'B', 'C'];
+  state.ttValues = new Array(8).fill(0);
   setInputMode('expression');
   generate();
 });
 document.getElementById('checkInput').addEventListener('keydown', (e) => { if (e.key === 'Enter') checkAnswer(); });
 
-// Pre-fill from URL params: vars, expr | m | max, d, show, view
+// Pre-fill from URL params: vars, expr | m | max, d, in=tt, show, view
 const urlParams = new URLSearchParams(location.search.replace(/\+/g, '%2B'));
 if (urlParams.get('vars')) varInput.value = urlParams.get('vars');
-if (urlParams.get('expr')) exprInput.value = urlParams.get('expr');
-// vars without a function: start on an empty map
-else if (urlParams.get('vars') && !urlParams.has('m') && !urlParams.has('max')) exprInput.value = '';
-if (urlParams.has('m')) { mintermsInput.value = urlParams.get('m'); setInputMode('minterms'); }
-else if (urlParams.has('max')) { maxtermsInput.value = urlParams.get('max'); setInputMode('maxterms'); }
-if (urlParams.get('d')) dcInput.value = urlParams.get('d');
+if (urlParams.get('in') === 'tt') {
+  const rawV = varInput.value.split(/[,\s]+/).filter(Boolean);
+  const vList = rawV.length >= 2 && rawV.length <= 6 ? rawV : ['A', 'B', 'C'];
+  const n = vList.length, maxVal = (1 << n) - 1;
+  state.ttVars = vList;
+  state.ttValues = new Array(1 << n).fill(0);
+  try {
+    if (urlParams.get('m')) parseTermList(urlParams.get('m'), maxVal, 'Minterm').terms.forEach(i => { state.ttValues[i] = 1; });
+    if (urlParams.get('d')) parseTermList(urlParams.get('d'), maxVal, "Don't-care").terms.forEach(i => { state.ttValues[i] = 'X'; });
+  } catch (e) {}
+  state.inputMode = 'truth';
+  setInputMode('truth');
+  renderTruthEditor();
+} else {
+  if (urlParams.get('expr')) exprInput.value = urlParams.get('expr');
+  // vars without a function: start on an empty map
+  else if (urlParams.get('vars') && !urlParams.has('m') && !urlParams.has('max')) exprInput.value = '';
+  if (urlParams.has('m')) { mintermsInput.value = urlParams.get('m'); setInputMode('minterms'); }
+  else if (urlParams.has('max')) { maxtermsInput.value = urlParams.get('max'); setInputMode('maxterms'); }
+  if (urlParams.get('d')) dcInput.value = urlParams.get('d');
+}
 if (urlParams.get('show')) {
   const show = new Set(urlParams.get('show').split(','));
   const toggles = [['nogroups', 'showGroups', groupsBtn, false], ['pos', 'showPOS', posBtn, true], ['truth', 'showTruth', truthBtn, true],

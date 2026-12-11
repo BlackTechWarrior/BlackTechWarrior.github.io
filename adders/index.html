@@ -1332,6 +1332,7 @@ function scoreCall() {
   sc.streak = right ? sc.streak + 1 : 0;
   sc.best = Math.max(sc.best, sc.streak);
   saveScore(sc);
+  if (window.P14M && P14M.track) P14M.track('practice_answer', { tool: 'adders', quiz: 'race', result: right ? 'correct' : 'wrong', size: state.bitWidth, streak: sc.streak });
   revealRace();
   const panel = document.getElementById('callPanel');
   panel.innerHTML = `<div class="result-label">Call the race</div>
@@ -1494,6 +1495,8 @@ function compute(fromUser) {
   if (game.pending) renderCallPanel();
   else if (fromUser === true && !p14mPlayer.reducedMotion) player.play();
   if (runBar && (fromUser === true || runBar.active)) runBar.enter();
+  syncUrl();
+  if (window.P14M && P14M.trackToolRun) P14M.trackToolRun('adders', { size: state.bitWidth, input_mode: state.signed ? 'signed' : 'unsigned', feature: state.selected.join(',') });
 }
 
 // The setup folds into one line while a run is on screen (p14mRunBar in lib/player.js)
@@ -1514,6 +1517,25 @@ function clearResults() {
 // After a setting changes, recompute if results are showing
 function refreshIfShown() {
   if (document.getElementById('resultSection').style.display !== 'none') compute();
+  syncUrl();
+}
+
+let urlReady = false;
+function syncUrl() {
+  if (!urlReady) return;
+  const p = new URLSearchParams();
+  const aEl = document.getElementById('inputA'), bEl = document.getElementById('inputB'), cEl = document.getElementById('inputC');
+  if (state.bitWidth !== 8) p.set('bits', String(state.bitWidth));
+  if (state.signed) p.set('sign', 'signed');
+  if (aEl.value !== aEl.defaultValue) p.set('a', aEl.value);
+  if (bEl.value !== bEl.defaultValue) p.set('b', bEl.value);
+  if (cEl.value !== cEl.defaultValue) p.set('c', cEl.value);
+  const archStr = state.selected.join(',');
+  if (archStr !== 'rca,cla') p.set('arch', archStr);
+  if (state.csvaFinal !== 'rca') p.set('csva', state.csvaFinal);
+  if (document.getElementById('resultSection').style.display !== 'none' && !p.has('a') && !p.has('b') && !p.has('c')) p.set('run', '1');
+  const q = p.toString().replace(/%2C/g, ',');
+  try { history.replaceState(null, '', location.pathname + (q ? '?' + q : '')); } catch (e) {}
 }
 
 function showError(msg) {
@@ -1600,12 +1622,40 @@ document.addEventListener('DOMContentLoaded', function() {
     if (runBar) runBar.exit(true);
   });
 
-  // Enter key on inputs
+  // Enter key & live URL sync on inputs
   ['inputA', 'inputB', 'inputC'].forEach(id => {
-    document.getElementById(id).addEventListener('keydown', e => {
+    const el = document.getElementById(id);
+    el.addEventListener('keydown', e => {
       if (e.key === 'Enter') compute(true);
     });
+    el.addEventListener('input', syncUrl);
   });
+
+  // Restore extra params (arch, csva, run) from URL; lib/site.js initParams handles bits, sign, a, b, c
+  const q = new URLSearchParams(location.search.replace(/\+/g, '%2B'));
+  if (q.has('arch')) {
+    const want = new Set(q.get('arch').split(',').filter(Boolean));
+    state.selected = [];
+    document.querySelectorAll('.arch-checks input[type="checkbox"]').forEach(cb => {
+      cb.checked = want.has(cb.dataset.arch);
+      if (cb.checked) state.selected.push(cb.dataset.arch);
+    });
+    const csvaChecked = state.selected.includes('csva');
+    document.getElementById('csvaFinalWrap').style.display = csvaChecked ? '' : 'none';
+    const cWrap = document.getElementById('operandCWrap');
+    if (csvaChecked) { cWrap.classList.remove('hidden'); cWrap.style.maxHeight = '80px'; }
+    else cWrap.classList.add('hidden');
+  }
+  if (q.get('csva') === 'rca' || q.get('csva') === 'cla') {
+    state.csvaFinal = q.get('csva');
+    document.getElementById('csvaFinal').value = state.csvaFinal;
+  }
+  const finishBoot = () => setTimeout(() => {
+    if (q.get('run') === '1' && document.getElementById('resultSection').style.display === 'none') compute();
+    urlReady = true;
+  }, 20);
+  if (document.readyState === 'complete') finishBoot();
+  else window.addEventListener('load', finishBoot);
 
   // Calling the race is on unless the reader turned it off
   const callToggle = document.getElementById('callToggle');

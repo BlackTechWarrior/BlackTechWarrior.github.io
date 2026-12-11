@@ -1817,6 +1817,7 @@
     runSimulation(false);
     designOk = true;
     syncUrl();
+    if (window.P14M && P14M.trackToolRun) P14M.trackToolRun('fsm', { input_mode: M.type, size: M.states.length, feature: enc + '_' + ff });
   }
 
   // ── Share links ──
@@ -1841,6 +1842,7 @@
   $('fsm-seq').addEventListener('input', syncUrl);
   $('fsm-link').addEventListener('click', function () {
     syncUrl();
+    if (window.P14M && P14M.track) P14M.track('copy_result', { tool: 'fsm', what: 'link' });
     p14mCopy(location.href).then(function (ok) { if (ok && p14mCopy.shown) return; toast(ok ? 'Copied link' : 'Could not copy the link. Copy it from the address bar.'); });
   });
 
@@ -2551,6 +2553,7 @@
     if (!lastDesign) return;
     var L = eqLines(lastDesign);
     var text = L.ff.concat(L.out).map(function (eq) { return eq.name + ' = ' + eq.expr; }).join('\n');
+    if (window.P14M && P14M.track) P14M.track('copy_result', { tool: 'fsm', what: 'equations' });
     p14mCopy(text).then(function (ok) { if (ok && p14mCopy.shown) return; toast(ok ? 'Equations copied' : 'Could not copy the equations. Select them and copy by hand.'); });
   });
 
@@ -2699,6 +2702,7 @@
   }
   $('fsm-play').addEventListener('click', function () {
     if (playTimer) { stopPlay(); return; }
+    if (window.P14M && P14M.track) P14M.track('feature_use', { tool: 'fsm', feature: 'step_through' });
     if (at < 0 || at >= simRows.length) showStep(0);
     $('fsm-play').textContent = 'Pause';
     playTimer = setInterval(function () {
@@ -2769,6 +2773,7 @@
     paintLit();
   }
   function startReach() {
+    if (window.P14M && P14M.track) P14M.track('feature_use', { tool: 'fsm', feature: 'practice' });
     stopPlay(); at = -1; paintRow(); syncPlayer();
     $('fsm-reach-panel').hidden = false;
     $('fsm-reach-start').setAttribute('aria-expanded', 'true');
@@ -2798,7 +2803,10 @@
     reach.last = { from: reach.cur };
     reach.cur = t;
     reach.steps++;
-    if (t === reach.goal) reach.done = true;
+    if (t === reach.goal) {
+      reach.done = true;
+      if (window.P14M && P14M.track) P14M.track('practice_answer', { tool: 'fsm', quiz: 'reach', result: 'correct', size: M.states.length });
+    }
     renderReach();
   });
 

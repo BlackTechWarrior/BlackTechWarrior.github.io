@@ -455,7 +455,18 @@ let bitWidth = 8;
 let variables = [
   { name: 'A', value: 0 },
 ];
-if (new URLSearchParams(location.search).has('b')) {
+const _initParams = new URLSearchParams(location.search.replace(/\+/g, '%2B'));
+if (_initParams.has('vars')) {
+  const parsed = _initParams.get('vars').split(',').map(pair => {
+    const idx = pair.indexOf(':');
+    if (idx <= 0) return null;
+    const name = pair.slice(0, idx).trim();
+    const num = Number(pair.slice(idx + 1));
+    if (!/^[a-zA-Z_][a-zA-Z0-9_]*$/.test(name) || !Number.isFinite(num)) return null;
+    return { name, value: num | 0 };
+  }).filter(Boolean);
+  if (parsed.length) variables = parsed;
+} else if (_initParams.has('b')) {
   variables.push({ name: 'B', value: 0 });
 }
 let activeVarIndex = 0;
@@ -476,6 +487,7 @@ function showToast(msg) {
 }
 
 function copyText(text, label) {
+  if (window.P14M && P14M.track) P14M.track('copy_result', { tool: 'bits', what: String(label || '').toLowerCase() });
   p14mCopy(text).then(ok => (ok && p14mCopy.shown) || showToast(ok ? 'Copied ' + label : 'Could not copy the ' + label + '. Select it and copy by hand.'));
 }
 
@@ -1769,7 +1781,12 @@ function resetBits() {
 }
 document.addEventListener('DOMContentLoaded', () => {
   const b = document.getElementById('resetBtn'); if (b) b.addEventListener('click', resetBits);
-  P14M.watchReset(() => variables.length === 1 && variables[0].name === 'A' && variables[0].value === 0 && !document.getElementById('exprInput').value.trim());
+  P14M.watchReset(() => variables.length === 1 && variables[0].name === 'A' && variables[0].value === 0 && !document.getElementById('exprInput').value.trim() && bitWidth === 8);
+  const ex = document.getElementById('exprInput');
+  if (ex) ex.addEventListener('input', syncUrl);
+  const finishBoot = () => setTimeout(() => { urlReady = true; }, 20);
+  if (document.readyState === 'complete') finishBoot();
+  else window.addEventListener('load', finishBoot);
 });
 
 function clearChain() {
@@ -1803,13 +1820,35 @@ function renderChainPipeline() {
 
 /* ═══════════════════════ Render All ═══════════════════════ */
 
+let urlReady = false;
+function syncUrl() {
+  if (!urlReady || (typeof target !== 'undefined' && target.on) || (typeof sprint !== 'undefined' && sprint.running)) return;
+  const p = new URLSearchParams();
+  if (bitWidth !== 8) p.set('bits', String(bitWidth));
+  const simple = variables.length <= 2 && variables[0]?.name === 'A' && (variables.length === 1 || variables[1]?.name === 'B');
+  if (simple) {
+    if (variables[0].value !== 0 || variables.length === 2) p.set('a', String(toSigned(variables[0].value)));
+    if (variables.length === 2) p.set('b', String(toSigned(variables[1].value)));
+  } else {
+    p.set('vars', variables.map(v => v.name + ':' + toSigned(v.value)).join(','));
+  }
+  const ex = document.getElementById('exprInput').value.trim();
+  if (ex) p.set('expr', ex);
+  const q = p.toString().replace(/%2C/g, ',').replace(/%3A/g, ':');
+  try { history.replaceState(null, '', location.pathname + (q ? '?' + q : '')); } catch (e) {}
+}
+
 function renderAll() {
   renderVarBank();
   renderTricks();
   // Re-evaluate current expression if any
   let expr = document.getElementById('exprInput').value.trim();
-  if (expr) evaluate();
+  if (expr) {
+    evaluate();
+    if (urlReady && window.P14M && P14M.trackToolRun) P14M.trackToolRun('bits', { size: bitWidth, input_mode: chainMode ? 'chain' : 'expr' });
+  }
   else renderHistory();
+  syncUrl();
 }
 
 /* ═══════════════════════ Bit sprint ═══════════════════════ */
@@ -1904,6 +1943,7 @@ function answerSprint(skip) {
   const right = !skip && toUnsigned(parseValue(raw)) === toUnsigned(q.answer);
   if (right) { sprint.score++; sprint.streak++; sprint.bestStreak = Math.max(sprint.bestStreak, sprint.streak); }
   else sprint.streak = 0;
+  if (window.P14M && P14M.track) P14M.track('practice_answer', { tool: 'bits', quiz: 'sprint', result: skip ? 'skip' : right ? 'correct' : 'wrong', size: bitWidth, streak: sprint.streak });
   sprint.last = { right, skip, q };
   newQuestion();
   renderSprint();
@@ -1983,9 +2023,13 @@ function startTarget() {
 function endTarget() { if (target.on) setQuiz(null); target.on = false; renderTarget(); }
 
 function afterVarChange(idx, how) {
+  syncUrl();
   if (!target.on || target.matched || idx !== 0) return;
   if (how === 'flip') target.flips++; else target.typed = true;
-  if (toUnsigned(variables[0].value) === toUnsigned(target.value)) { target.matched = true; target.solved++; }
+  if (toUnsigned(variables[0].value) === toUnsigned(target.value)) {
+    target.matched = true; target.solved++;
+    if (window.P14M && P14M.track) P14M.track('practice_answer', { tool: 'bits', quiz: 'target', result: 'correct', size: bitWidth });
+  }
   renderTarget();
 }
 

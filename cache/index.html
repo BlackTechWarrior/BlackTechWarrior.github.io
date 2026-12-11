@@ -665,6 +665,7 @@ function resetCache() {
   renderHistory();
   renderStats();
   renderQueue();
+  saveCacheSession();
   showToast('Cache reset');
 }
 
@@ -689,6 +690,7 @@ function updateConfig() {
   } else {
     resetCache();
   }
+  saveCacheSession();
 }
 
 // ── Address decomposition ──
@@ -924,6 +926,8 @@ function doAccess() {
   flashTimeout = setTimeout(function() { renderCache(); }, 600);
   input.value = '';
   input.focus();
+  saveCacheSession();
+  if (window.P14M && P14M.trackToolRun) P14M.trackToolRun('cache', { input_mode: 'manual', size: totalLines, feature: replacePolicy });
 }
 
 // ── Pattern player ──
@@ -1139,6 +1143,7 @@ function makeCall(said) {
   var right = actual === said;
   pattern.called++;
   if (right) { pattern.right++; pattern.streak++; } else pattern.streak = 0;
+  if (window.P14M && P14M.track) P14M.track('practice_answer', { tool: 'cache', quiz: 'hit_miss', result: right ? 'correct' : 'wrong', size: totalLines, streak: pattern.streak });
   if (pattern.streak > callBest()) { try { localStorage.setItem(CALL_BEST_KEY, String(pattern.streak)); } catch (e) {} }
   pattern.last = { k: k, said: said, actual: actual, right: right };
   renderCallPanel();
@@ -1444,6 +1449,8 @@ function loadPreset(name) {
   // The player shows the first briefing and draws the cache
   startPattern();
   markPreset(name);
+  saveCacheSession();
+  if (!cacheRestoring && window.P14M && P14M.trackToolRun) P14M.trackToolRun('cache', { input_mode: 'preset', feature: name, size: totalLines });
 }
 
 function markPreset(name) {
@@ -1479,6 +1486,7 @@ function addComparisonRow(patternName, hits, misses) {
     rate: rate
   });
   renderComparison();
+  saveCacheSession();
 }
 
 function renderComparison() {
@@ -1510,6 +1518,7 @@ function renderComparison() {
 function clearComparison() {
   comparisonRows = [];
   renderComparison();
+  saveCacheSession();
   showToast('Comparison cleared');
 }
 
@@ -1555,16 +1564,108 @@ function copyLearnPrompt() {
   p14mCopy(prompt).then(function (ok) { if (ok && p14mCopy.shown) return; showToast(ok ? 'Prompt copied to clipboard' : 'Could not copy the prompt. Your browser blocked clipboard access.'); });
 }
 
+// ── Session persistence (keeps cache config and trace across page refresh in the same tab) ──
+var CACHE_SESSION_KEY = 'p14m.cache.session';
+var cacheRestoring = false;
+function saveCacheSession() {
+  if (cacheRestoring) return;
+  try {
+    var addrEl = document.getElementById('ca-addr');
+    var payload = {
+      blockSize: blockSize,
+      totalLines: totalLines,
+      associativity: associativity,
+      replacePolicy: replacePolicy,
+      preset: lastPresetKey || '',
+      step: pattern && player ? player.index : 0,
+      manual: !pattern ? accessHistory.slice().reverse().map(function (h) { return h.addr; }) : [],
+      comparisonRows: comparisonRows,
+      addrInput: addrEl ? addrEl.value : '',
+    };
+    sessionStorage.setItem(CACHE_SESSION_KEY, JSON.stringify(payload));
+  } catch (e) {}
+}
+
+function restoreCacheSession() {
+  if (location.search) return false;
+  var saved = null;
+  try { saved = JSON.parse(sessionStorage.getItem(CACHE_SESSION_KEY) || 'null'); } catch (e) {}
+  if (!saved || typeof saved !== 'object') return false;
+  cacheRestoring = true;
+  try {
+    if ([1, 2, 4, 8].indexOf(saved.blockSize) >= 0) {
+      blockSize = saved.blockSize;
+      document.getElementById('ca-block-size').value = String(blockSize);
+    }
+    if ([4, 8, 16, 32].indexOf(saved.totalLines) >= 0) {
+      totalLines = saved.totalLines;
+      document.getElementById('ca-lines').value = String(totalLines);
+    }
+    if (typeof saved.associativity === 'number' && saved.associativity >= 1) associativity = saved.associativity;
+    rebuildAssocOptions();
+    if (['lru', 'fifo', 'random'].indexOf(saved.replacePolicy) >= 0) {
+      replacePolicy = saved.replacePolicy;
+      document.getElementById('ca-replace').value = replacePolicy;
+    }
+    recalc();
+    renderPresetHints();
+    initCache();
+    if (Array.isArray(saved.comparisonRows) && saved.comparisonRows.length) {
+      comparisonRows = saved.comparisonRows;
+      renderComparison();
+    }
+    var addrEl = document.getElementById('ca-addr');
+    if (addrEl && typeof saved.addrInput === 'string') addrEl.value = saved.addrInput;
+    if (saved.preset) {
+      loadPreset(saved.preset);
+      if (player && typeof saved.step === 'number' && saved.step > 0 && saved.step < player.count) {
+        player.go(saved.step);
+      }
+    } else if (Array.isArray(saved.manual) && saved.manual.length) {
+      var lastRes = null;
+      saved.manual.forEach(function (a) {
+        if (typeof a === 'number' && a >= 0 && a <= 255) lastRes = accessAddress(a);
+      });
+      if (lastRes) {
+        renderBreakdown(decompose(lastRes.addr));
+        renderNarration(lastRes);
+      }
+      renderCache();
+      renderHistory();
+      renderStats();
+      renderQueue();
+    } else {
+      markPreset(null);
+      renderCache();
+      renderHistory();
+      renderStats();
+      renderQueue();
+    }
+    return true;
+  } catch (e) {
+    return false;
+  } finally {
+    cacheRestoring = false;
+  }
+}
+
 // ── Boot ──
-rebuildAssocOptions();
-markPreset(null);
-recalc();
-renderPresetHints();
-initCache();
-renderCache();
-renderHistory();
-renderStats();
-renderQueue();
+if (!restoreCacheSession()) {
+  rebuildAssocOptions();
+  markPreset(null);
+  recalc();
+  renderPresetHints();
+  initCache();
+  renderCache();
+  renderHistory();
+  renderStats();
+  renderQueue();
+}
+(function () {
+  var addrEl = document.getElementById('ca-addr');
+  if (addrEl) addrEl.addEventListener('input', saveCacheSession);
+  window.addEventListener('pagehide', saveCacheSession);
+})();
 (function () {
   var t = document.getElementById('ca-call-toggle');
   try { t.checked = localStorage.getItem('p14m.cache.callOff') !== '1'; } catch (e) {}

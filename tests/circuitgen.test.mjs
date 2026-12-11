@@ -4,9 +4,9 @@
 import { loadPage, rng, suite, FULL } from './harness.mjs';
 
 const C = loadPage('circuitgen/index.html', {
-  libs: ['lib/circuit.js'],
+  libs: ['lib/logicmin.js', 'lib/circuit.js'],
   pick: 'function tokenize',
-  exports: ['tokenize', 'parse', 'evaluate', 'extractVars', 'computeTruthTable', 'Circuit'],
+  exports: ['tokenize', 'parse', 'evaluate', 'extractVars', 'computeTruthTable', 'Circuit', 'parseVarList', 'resizeTruthTable', 'parseIndexList', 'synthesizeTruthTable'],
 });
 
 const S = suite('circuitgen');
@@ -209,5 +209,49 @@ for (let i = 0; i < settleRuns; i++) {
   const ex = settleExprs[i % settleExprs.length];
   S.check('sim settles', simUnitDelay(ex, o, n, 'natural').settled && simUnitDelay(ex, o, n, 'two').settled, () => ex);
 }
+
+// ── Truth table input mode: variable parsing, resizing, synthesis, and circuit equivalence ──
+S.eq('parseVarList basic', C.parseVarList('A, B, C'), ['A', 'B', 'C']);
+S.eq('parseVarList spaces', C.parseVarList('x1 in_a  clk'), ['x1', 'in_a', 'clk']);
+S.check('parseVarList rejects >6', (() => { try { C.parseVarList('A,B,C,D,E,F,G'); return false; } catch { return true; } })());
+S.check('parseVarList rejects dup', (() => { try { C.parseVarList('A, a'); return false; } catch { return true; } })());
+S.check('parseVarList rejects keyword', (() => { try { C.parseVarList('A, and'); return false; } catch { return true; } })());
+
+// Adding a variable preserves existing function across both values of the new variable
+S.eq('resize add var', C.resizeTruthTable(['A', 'B'], [0, 0, 0, 1], ['A', 'B', 'C']), [0, 0, 0, 0, 0, 0, 1, 1]);
+// Removing a variable takes the 0-slice of the removed variable
+S.eq('resize drop var', C.resizeTruthTable(['A', 'B', 'C'], [0, 1, 0, 1, 1, 0, 'X', 1], ['A', 'B']), [0, 0, 1, 'X']);
+// Renaming same count keeps table intact
+S.eq('resize rename same count', C.resizeTruthTable(['A', 'B'], [0, 1, 'X', 1], ['X', 'Y']), [0, 1, 'X', 1]);
+// Index list parser handles lists & ranges
+S.eq('parseIndexList', C.parseIndexList('1, 3-5, 7, 99', 8), [1, 3, 4, 5, 7]);
+
+// Random truth tables (1 to 4 variables with 0, 1, X): synthesized circuit matches every care row
+const ttCases = FULL ? 800 : 120;
+for (let it = 0; it < ttCases; it++) {
+  const n = rand.range(1, 5);
+  const vars = ['A', 'B', 'C', 'D', 'E'].slice(0, n);
+  const rows = 1 << n;
+  const vals = Array.from({ length: rows }, () => {
+    const r = rand();
+    return r < 0.45 ? 0 : r < 0.85 ? 1 : 'X';
+  });
+  const synth = C.synthesizeTruthTable(vars, vals);
+  for (const mode of ['natural', 'two']) {
+    const circ = C.Circuit.build(synth.ast, mode);
+    for (let i = 0; i < rows; i++) {
+      if (vals[i] === 'X') continue;
+      const env = Object.create(null);
+      vars.forEach((v, j) => { env[v] = (i >> (n - 1 - j)) & 1; });
+      const got = C.Circuit.evaluateNodes(circ, env)[circ.outputId];
+      S.eq(`tt synth ${mode}`, got, vals[i], () => `vars=${vars} vals=${vals.join(',')} sop=${synth.sopExpr} row=${i}`);
+    }
+  }
+}
+// Constant 0 and constant 1 edge cases
+S.eq('tt all zero', C.synthesizeTruthTable(['A', 'B'], [0, 0, 0, 0]).sopExpr, '0');
+S.eq('tt all one', C.synthesizeTruthTable(['A', 'B'], [1, 1, 1, 1]).sopExpr, '1');
+S.eq('tt one + dc', C.synthesizeTruthTable(['A', 'B'], [1, 'X', 'X', 'X']).sopExpr, '1');
+S.eq('tt zero + dc', C.synthesizeTruthTable(['A', 'B'], [0, 'X', 0, 'X']).sopExpr, '0');
 
 S.done();

@@ -1485,6 +1485,7 @@ function scoreCall() {
   sc.streak = right ? sc.streak + 1 : 0;
   sc.best = Math.max(sc.best, sc.streak);
   saveScore(sc);
+  if (window.P14M && P14M.track) P14M.track('practice_answer', { tool: 'multipliers', quiz: 'race', result: right ? 'correct' : 'wrong', size: state.bitWidth, streak: sc.streak });
   revealRace();
   const panel = document.getElementById('callPanel');
   panel.innerHTML = `<div class="result-label">Call the race</div>
@@ -1625,6 +1626,8 @@ function compute(fromUser) {
 
   if (!dock) dock = p14mDock({ source: document.getElementById('raceContainer'), within: document.getElementById('summarySection'), label: 'Race', render: renderDock });
   else dock.refresh();
+  syncUrl();
+  if (window.P14M && P14M.trackToolRun) P14M.trackToolRun('multipliers', { size: state.bitWidth, input_mode: state.signed ? 'signed' : 'unsigned', feature: state.selected.join(',') });
 }
 
 // The setup folds into one line while a run is on screen (p14mRunBar in lib/player.js)
@@ -1645,6 +1648,24 @@ function clearResults() {
 // After a setting changes, recompute if results are showing
 function refreshIfShown() {
   if (document.getElementById('resultSection').style.display !== 'none') compute();
+  syncUrl();
+}
+
+let urlReady = false;
+function syncUrl() {
+  if (!urlReady) return;
+  const p = new URLSearchParams();
+  const aEl = document.getElementById('inputA'), bEl = document.getElementById('inputB');
+  if (state.bitWidth !== 8) p.set('bits', String(state.bitWidth));
+  if (state.signed) p.set('sign', 'signed');
+  if (aEl.value !== aEl.defaultValue) p.set('a', aEl.value);
+  if (bEl.value !== bEl.defaultValue) p.set('b', bEl.value);
+  const archStr = state.selected.join(',');
+  if (archStr !== 'saa,array,wallace') p.set('arch', archStr);
+  if (state.wtFinal !== 'cla') p.set('wtf', state.wtFinal);
+  if (document.getElementById('resultSection').style.display !== 'none' && !p.has('a') && !p.has('b')) p.set('run', '1');
+  const q = p.toString().replace(/%2C/g, ',');
+  try { history.replaceState(null, '', location.pathname + (q ? '?' + q : '')); } catch (e) {}
 }
 
 function showError(msg) {
@@ -1722,12 +1743,36 @@ document.addEventListener('DOMContentLoaded', function() {
     if (runBar) runBar.exit(true);
   });
 
-  // Enter key on inputs
+  // Enter key & live URL sync on inputs
   ['inputA', 'inputB'].forEach(id => {
-    document.getElementById(id).addEventListener('keydown', e => {
+    const el = document.getElementById(id);
+    el.addEventListener('keydown', e => {
       if (e.key === 'Enter') compute(true);
     });
+    el.addEventListener('input', syncUrl);
   });
+
+  // Restore extra params (arch, wtf, run) from URL; lib/site.js initParams handles bits, sign, a, b
+  const q = new URLSearchParams(location.search.replace(/\+/g, '%2B'));
+  if (q.has('arch')) {
+    const want = new Set(q.get('arch').split(',').filter(Boolean));
+    state.selected = [];
+    document.querySelectorAll('.arch-checks input[type="checkbox"]').forEach(cb => {
+      cb.checked = want.has(cb.dataset.arch);
+      if (cb.checked) state.selected.push(cb.dataset.arch);
+    });
+    document.getElementById('wtFinalWrap').style.display = state.selected.includes('wallace') ? '' : 'none';
+  }
+  if (q.get('wtf') === 'rca' || q.get('wtf') === 'cla') {
+    state.wtFinal = q.get('wtf');
+    document.getElementById('wtFinal').value = state.wtFinal;
+  }
+  const finishBoot = () => setTimeout(() => {
+    if (q.get('run') === '1' && document.getElementById('resultSection').style.display === 'none') compute();
+    urlReady = true;
+  }, 20);
+  if (document.readyState === 'complete') finishBoot();
+  else window.addEventListener('load', finishBoot);
 
   // Calling the race is on unless the reader turned it off
   const callToggle = document.getElementById('callToggle');
