@@ -2095,8 +2095,9 @@ function render() {
   }
 
   const xorDetected = XorForm.detect(sopExpr, truthTable, varNames);
+  const xorTag = (e) => { const x = e.includes('⊕'), n = e.includes('⊙'); return x && n ? 'XOR/XNOR' : n ? 'XNOR' : 'XOR'; };
   if (xorDetected && !hide) {
-    html += `<div class="result-label">Simplified form<span class="tag xor">XOR</span></div>
+    html += `<div class="result-label">Simplified form<span class="tag xor">${xorTag(xorDetected.expr)}</span></div>
       <div class="expr-box">
         <span class="expr-text">${xorDetected.expr}</span>
         <button class="btn-copy" data-copy="${encodeURIComponent(xorDetected.expr)}" data-label="XOR">Copy</button>
