@@ -596,28 +596,30 @@ function readTtVars() {
   return raw.trim() ? parseVarList(raw) : TT_DEFAULT_VARS.slice();
 }
 
+// Carry outputs over when the variable list changes. Same names keep their column (so a reorder keeps the
+// function). With the same count, a name that is new takes the place of the old name it replaced: typing
+// X, Y, C over A, B, C is a rename. Added variables don't affect the output (the old table repeats for
+// each value); a removed variable is read at 0.
 function resizeTruthTable(oldVars, oldVals, newVars) {
   var rows = 1 << newVars.length;
   var next = new Array(rows).fill(0);
   if (!oldVars || !oldVars.length || !oldVals || !oldVals.length) return next;
-  var oldMap = Object.create(null);
-  oldVars.forEach(function (v, idx) { oldMap[v.toLowerCase()] = idx; });
-  var hasShared = newVars.some(function (v) { return oldMap[v.toLowerCase()] !== undefined; });
-  if (!hasShared && oldVars.length === newVars.length) {
-    for (var k = 0; k < rows && k < oldVals.length; k++) next[k] = oldVals[k];
-    return next;
-  }
-  if (!hasShared) return next;
   var oldN = oldVars.length, newN = newVars.length;
+  var oldMap = Object.create(null), newSet = Object.create(null);
+  oldVars.forEach(function (v, idx) { oldMap[v.toLowerCase()] = idx; });
+  newVars.forEach(function (v) { newSet[v.toLowerCase()] = true; });
+  var src = newVars.map(function (v) { var o = oldMap[v.toLowerCase()]; return o === undefined ? -1 : o; });
+  if (oldN === newN) {
+    var freed = oldVars.map(function (v, idx) { return newSet[v.toLowerCase()] ? -1 : idx; })
+      .filter(function (idx) { return idx >= 0; });
+    for (var a = 0; a < newN; a++) if (src[a] < 0) src[a] = freed.shift();
+  }
   for (var i = 0; i < rows; i++) {
     var oldIdx = 0;
     for (var j = 0; j < newN; j++) {
-      var oi = oldMap[newVars[j].toLowerCase()];
-      if (oi !== undefined && ((i >> (newN - 1 - j)) & 1)) {
-        oldIdx |= 1 << (oldN - 1 - oi);
-      }
+      if (src[j] >= 0 && ((i >> (newN - 1 - j)) & 1)) oldIdx |= 1 << (oldN - 1 - src[j]);
     }
-    if (oldIdx < oldVals.length) next[i] = oldVals[oldIdx];
+    next[i] = oldVals[oldIdx];
   }
   return next;
 }
