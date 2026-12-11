@@ -64,6 +64,8 @@
       .cg-mark .cg-mark-led { opacity: 1; animation: none; }
     }
     .diagram-full { overflow: auto; }
+    /* the sheet's svg rule caps width but not height; the full view is for seeing the drawing large, so it keeps its size and scrolls */
+    .diagram-full svg { max-width: none; }
     .diagram-empty {
       display: flex; flex-direction: column; align-items: center; justify-content: center; gap: var(--s-3);
       min-height: 240px; padding: var(--s-4); text-align: center;

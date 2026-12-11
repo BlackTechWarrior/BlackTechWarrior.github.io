@@ -45,6 +45,7 @@
   --border:       #E2DBD0;
   --border-soft:  #ECE6DC;
   --border-strong:#8A8070;
+  --edge-raised:  var(--border);   /* the edge of a layer over the page: menus, sheets, search, the floating map */
 
   /* Ink */
   --ink:          #1E1B17;
@@ -138,6 +139,7 @@ body.dark {
   --border:       #36312A;
   --border-soft:  #2A2620;
   --border-strong:#6E6457;
+  --edge-raised:  #4A433A;   /* the edge of a layer over the page: menus, sheets, search, the floating map */
 
   --ink:          #F1EBDF;
   --ink-2:        #CFC6B6;
@@ -1517,8 +1519,8 @@ body.dark .dock { box-shadow: 0 8px 28px rgba(0, 0, 0, 0.5); }
 .dock[hidden] { display: none; }
 .dock-head { display: flex; align-items: center; justify-content: space-between; gap: var(--s-3); padding: var(--s-2) var(--s-2) var(--s-2) var(--s-4); border-bottom: 1px solid var(--border-soft); }
 .dock-title { font-size: var(--fs-md); font-weight: 600; color: var(--ink); }
-.dock-close { min-height: 32px; padding: 0 var(--s-3); border-radius: 999px; border: 0; background: transparent; color: var(--ink-2); font: inherit; font-size: var(--fs-md); cursor: pointer; }
-.dock-close:hover { background: var(--hover); color: var(--ink); }
+/* Hide is a real button (the .btn-t hairline pill, like Reset), so it reads as one */
+.dock-close { flex: none; }
 .dock-body { padding: var(--s-3) var(--s-4) var(--s-4); overflow: auto; min-height: 0; }
 .dock-body svg { max-width: 100%; height: auto; }
 @media (max-width: 600px) {
@@ -2107,9 +2109,17 @@ h1[tabindex="-1"]:focus, #sheet-title:focus { outline: none; }
 }
 .search-dlg[open] { display: flex; animation: search-in 160ms var(--ease-out); }
 .search-dlg::backdrop { background: rgba(20, 16, 10, .28); }
-/* dark: the box and the page are nearly one colour and a shadow can't show on black, so dim the page more and give the box a lighter edge */
-body.dark .search-dlg { border-color: #4A433A; box-shadow: 0 24px 64px rgba(0,0,0,.7); }
-body.dark .search-dlg::backdrop { background: rgba(0, 0, 0, .62); }
+/* Dark: a layer and the page are nearly one colour and a shadow can't show on black,
+   so every layer over the page dims it the same, harder, and carries a lighter edge */
+body.dark .search-dlg { border-color: var(--edge-raised); box-shadow: 0 24px 64px rgba(0,0,0,.7); }
+body.dark .search-dlg::backdrop, body.dark dialog.sheet::backdrop { background: rgba(0, 0, 0, .62); }
+body.dark.nav-open .nav-scrim { background: rgba(0, 0, 0, .62); }
+body.dark dialog.sheet { box-shadow: 0 0 0 1px var(--edge-raised), 0 24px 64px rgba(0, 0, 0, .7); }
+body.dark .dock { border-color: var(--edge-raised); }
+@media (max-width: 1023px) {
+  /* the menus drop from the top: a hairline under their rounded bottom edge */
+  body.dark .blind, body.dark .app-nav { box-shadow: 0 1px 0 0 var(--edge-raised), 0 16px 40px rgba(0, 0, 0, .6); }
+}
 @keyframes search-in { from { opacity: 0; transform: translateY(-6px) scale(.99); } }
 @media (max-width: 600px) { .search-dlg { margin-top: 8px; } }
 .search-field { display: flex; align-items: center; gap: var(--s-3); padding: 0 var(--s-4); border-bottom: 1px solid var(--border); }
