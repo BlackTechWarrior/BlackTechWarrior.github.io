@@ -96,34 +96,69 @@
 
     .fsm-tools { display: flex; flex-wrap: wrap; align-items: center; gap: var(--s-2); margin-bottom: var(--s-3); }
     .fsm-canvas { position: relative; }
-    .fsm-diagram svg { display: block; margin: 0 auto; max-width: 100%; height: auto; user-select: none; -webkit-user-select: none; touch-action: manipulation; }
+    .fsm-diagram svg { display: block; margin: 0 auto; max-width: 100%; height: auto; overflow: visible; user-select: none; -webkit-user-select: none; touch-action: manipulation; }
     .fsm-diagram text { pointer-events: none; }
     .fsm-hint { margin: var(--s-3) 0 var(--s-1); color: var(--ink-2); }
     .fsm-node { fill: var(--surface); stroke: var(--ink); stroke-width: 1.5; cursor: grab; }
 
-    /* Diagram editing: drag a state, drag from its ring, click a label */
-    .fsm-state, .fsm-elabel { touch-action: none; }
+    /* Diagram editing: tap to edit, drag to connect, hold (or inner drag on desktop) to move */
+    .fsm-state, .fsm-state *, .fsm-elabel, .fsm-edge-hit { touch-action: none; }
     .fsm-state:hover .fsm-node, .fsm-target .fsm-node { fill: var(--well); }
+    .fsm-target .fsm-node { stroke: var(--accent-ink); stroke-width: 2.4; }
     .fsm-selected .fsm-node, .fsm-selected:hover .fsm-node { fill: var(--select); }
+    .fsm-grabbed .fsm-node { fill: var(--select); stroke: var(--accent-ink); stroke-width: 2.5; }
     .fsm-sel-ring { fill: none; stroke: var(--ink); stroke-width: 2; pointer-events: none; }
     .fsm-ring { fill: none; stroke: transparent; pointer-events: stroke; cursor: crosshair; }
     .fsm-ring:hover, .fsm-target .fsm-ring { stroke: var(--hover); }
     .fsm-elabel { cursor: pointer; }
     .fsm-elabel:hover .fsm-label-bg { fill: var(--well); }
-    .fsm-preview { fill: none; stroke: var(--ink-2); stroke-width: 1.5; stroke-dasharray: 5 4; pointer-events: none; }
+    .fsm-preview { fill: none; stroke: var(--accent-ink); stroke-width: 1.8; stroke-dasharray: 5 4; pointer-events: none; }
     .fsm-dragging, .fsm-dragging * { cursor: grabbing; }
     .fsm-linking, .fsm-linking * { cursor: crosshair; }
 
-    /* Transition popover: a small card over the diagram */
-    .fsm-pop {
-      position: absolute; z-index: var(--z-sticky); width: min(21rem, calc(100vw - 32px));
-      padding: var(--s-4); background: var(--surface); border-radius: 16px;
-      box-shadow: 0 8px 28px rgba(0, 0, 0, 0.16), 0 1px 3px rgba(0, 0, 0, 0.12);
+    /* State & transition editor: anchored popover on desktop, viewport-lifted sheet on phones */
+    .fsm-pop-scrim {
+      display: none;
+      position: fixed; inset: 0; z-index: calc(var(--z-modal, 300) - 1);
+      background: rgba(0, 0, 0, 0.4);
     }
-    body.dark .fsm-pop { background: var(--well); box-shadow: 0 8px 28px rgba(0, 0, 0, 0.5), 0 1px 3px rgba(0, 0, 0, 0.4); }
+    body.dark .fsm-pop-scrim { background: rgba(0, 0, 0, 0.62); }
+    .fsm-pop-scrim[hidden] { display: none !important; }
+    .fsm-pop {
+      position: absolute; z-index: var(--z-sticky); width: min(21.5rem, calc(100vw - 32px));
+      padding: 0; background: var(--surface); border-radius: 20px;
+      box-shadow: 0 12px 36px rgba(0, 0, 0, 0.18), 0 1px 3px rgba(0, 0, 0, 0.12);
+      display: flex; flex-direction: column; overflow: hidden;
+    }
+    body.dark .fsm-pop { background: var(--surface); box-shadow: 0 0 0 1px var(--edge-raised), 0 16px 40px rgba(0, 0, 0, 0.6); }
     .fsm-pop[hidden] { display: none; }
     .fsm-pop:focus { outline: none; }
-    .fsm-pop-h { margin: 0 0 var(--s-3); }
+    .fsm-pop-head {
+      display: flex; align-items: center; justify-content: space-between; gap: var(--s-2);
+      padding: var(--s-3) var(--s-4) var(--s-2);
+      border-bottom: 1px solid var(--border-soft); flex-shrink: 0;
+    }
+    .fsm-pop-h { margin: 0; font-size: var(--fs-ui); font-weight: 600; color: var(--ink); }
+    .fsm-pop-h:focus { outline: none; }
+    .fsm-pop-close { min-height: 30px; padding: 0 10px; font-size: var(--fs-xs); }
+    .fsm-pop-body {
+      padding: var(--s-3) var(--s-4) var(--s-4);
+      overflow-y: auto; -webkit-overflow-scrolling: touch; overscroll-behavior: contain;
+    }
+    @media (max-width: 640px) {
+      .fsm-pop-scrim { display: block; }
+      .fsm-pop {
+        position: fixed; z-index: var(--z-modal, 300);
+        left: 16px !important; right: 16px; width: auto;
+        top: var(--vv-top, 16px) !important;
+        max-height: var(--vv-max-h, calc(100dvh - 32px));
+        border-radius: 24px;
+        box-shadow: 0 24px 64px rgba(0, 0, 0, 0.28);
+      }
+      .fsm-pop-head { padding: var(--s-4) var(--s-4) var(--s-3); }
+      .fsm-pop-h { font-size: var(--fs-lg, 1.125rem); }
+      .fsm-pop-body { padding: var(--s-3) var(--s-4) var(--s-4); }
+    }
     .fsm-pop-chips { display: flex; flex-wrap: wrap; gap: var(--s-2); margin-bottom: var(--s-4); }
     .fsm-pop-chips .btn-t { font-family: var(--font-mono); font-size: var(--fs-sm); }
     .fsm-pop .fsm-pop-seg { display: inline-flex; width: auto; max-width: 100%; margin-bottom: var(--s-4); }
@@ -144,6 +179,7 @@
     .fsm-node-rule { stroke: var(--border-strong); stroke-width: 1; }
     .fsm-edge { fill: none; stroke: var(--ink-2); stroke-width: 1.3; pointer-events: none; transition: stroke var(--dur-quick) var(--ease-out), stroke-width var(--dur-quick) var(--ease-out); }
     .fsm-edge-hit { fill: none; stroke: transparent; stroke-width: 16; pointer-events: stroke; cursor: pointer; }
+    @media (pointer: coarse) { .fsm-edge-hit { stroke-width: 26; } }
     .fsm-edge-hit:hover + .fsm-edge { stroke: var(--ink); stroke-width: 2.2; }
     .fsm-arrowhead { fill: var(--ink-2); }
     .fsm-label-bg { fill: var(--surface); }
@@ -288,37 +324,26 @@
 
   <div class="page-head">
     <h1>State machine designer</h1>
-    <p class="lede">Enter a Moore or Mealy state table and get the state diagram, state assignment, transition table and minimized flip-flop equations, checked by simulation.</p>
+    <p class="lede">Build a Moore or Mealy state machine from its diagram or table to get state assignments, minimized flip-flop equations and a simulation check.</p>
   </div>
 
   <details class="how-to">
     <summary>How it works</summary>
     <div class="how-to-body">
-      <p class="how-lead">Follows the sequential circuit design procedure: state table, state diagram, state assignment, transition table, flip-flop input and output equations, then a check.</p>
-      <h3>The procedure</h3>
-      <ol class="how-steps">
-        <li><strong>State table.</strong> For each present state and input value, pick the next state. Click an output to cycle it through 0, 1 and x. An x is a don&rsquo;t-care, and so is a next state of x.</li>
-        <li><strong>State assignment.</strong> Give each state a flip-flop code (see the encodings below).</li>
-        <li><strong>Transition table.</strong> Each row turns a change from Q to Q+ into flip-flop inputs: D = Q+, T = Q &oplus; Q+, and for JK one of the two inputs is a don&rsquo;t-care on every row.</li>
-        <li><strong>Equations.</strong> Minimum sums of products for the flip-flop inputs and outputs: fewest terms, then fewest literals. For a very large function the search can stop at a step limit, and the equation then says it may not be minimal. <strong>Open in K-map</strong> shows the same function, with its don&rsquo;t-cares, on a Karnaugh map.</li>
-        <li><strong>Check.</strong> The simulation runs your input sequence through the equations and compares every step with the state table. A wrong equation shows up as a mismatch.</li>
-      </ol>
-      <p class="how-note">The chips under the diagram show or hide each later stage: state assignment, transition table, equations and the check. Turn them all on for the whole procedure; the page remembers your choice.</p>
-      <h3>Choices</h3>
-      <dl class="how-terms">
-        <dt>Moore</dt><dd>The output depends only on the present state: written once per state, inside the circle.</dd>
-        <dt>Mealy</dt><dd>The output also depends on the input: written per transition as <code>input/output</code>.</dd>
-        <dt>Binary, Gray</dt><dd>&lceil;log<sub>2</sub> n&rceil; flip-flops; unused codes are don&rsquo;t-cares.</dd>
-        <dt>Custom</dt><dd>Type each state&rsquo;s code, with &lceil;log<sub>2</sub> n&rceil; up to n flip-flops; unused codes are don&rsquo;t-cares.</dd>
-        <dt>One-hot</dt><dd>One flip-flop per state. Each next-state equation ORs the transitions into that state: Q<sub>i</sub> times the input condition for each incoming edge.</dd>
-      </dl>
-      <h3>Running it</h3>
+      <p class="how-lead">Turns a state diagram or table into flip-flop equations and verifies them by simulation.</p>
+      <h3>Editing</h3>
       <ul>
-        <li><strong>Step through</strong> replays the simulation one clock edge at a time, lighting the current state and the transition it takes. Click a trace row to jump to it; a small copy of the diagram stays in view.</li>
-        <li><strong>Practice</strong>, under the diagram, picks a target state: apply inputs from reset and reach it in as few steps as the shortest path.</li>
-        <li>Changing the number of input bits keeps the machine working: a new input is ignored until you change the table, and the test sequence is rewritten to match.</li>
-        <li>The address bar always links to the machine on screen, with its settings and input sequence. <strong>Copy link</strong> copies it.</li>
+        <li><strong>Diagram:</strong> tap a state or path to edit its name, outputs, inputs or target. Drag from a state to connect paths (pull outward for a self-loop); use <strong>+</strong> to add states.</li>
+        <li><strong>State table:</strong> pick next states and click outputs to cycle 0, 1 and x (don&rsquo;t-care).</li>
       </ul>
+      <h3>Design stages</h3>
+      <ol class="how-steps">
+        <li><strong>State assignment:</strong> Binary, Gray, Custom (&lceil;log<sub>2</sub> n&rceil; to n flip-flops; unused codes are don&rsquo;t-cares) or One-hot (one flip-flop per state).</li>
+        <li><strong>Transition table:</strong> maps Q &rarr; Q+ into D, T or JK flip-flop inputs.</li>
+        <li><strong>Equations:</strong> minimized SOP expressions for each flip-flop and output, with <strong>Open in K-map</strong> links.</li>
+        <li><strong>Check:</strong> runs an input sequence through the equations and flags any mismatch with the table. Use <strong>Step through</strong> or <strong>Practice</strong> to trace live on the diagram.</li>
+      </ol>
+      <p class="how-note">Toggle the chips below the diagram to show or hide stages. <strong>Copy link</strong> saves the full machine and layout.</p>
       <p class="how-more">Go deeper: <a href="/learn/fsm/">Finite state machines</a> &middot; <a href="/learn/flip-flops/">Flip-flops and latches</a> &middot; <a href="/learn/karnaugh-maps/">Karnaugh maps</a></p>
     </div>
   </details>
@@ -327,7 +352,7 @@
     <div class="tool-controls">
       <div class="section workbench">
         <div id="fsm-link-err" class="err fsm-link-err" role="alert" hidden></div>
-        <p class="fsm-empty-note" id="fsm-empty-note">Pick an example or start blank, and its state table opens here to edit.</p>
+        <p class="fsm-empty-note" id="fsm-empty-note">Pick an example or start blank to edit its table here.</p>
         <div id="fsm-editor" hidden>
         <div class="fsm-field">
           <span class="lbl" id="fsm-ex-lbl">Examples</span>
@@ -354,7 +379,7 @@
             <button class="mode-btn" type="button" data-v="1">1</button>
             <button class="mode-btn" type="button" data-v="2">2</button>
           </div>
-          <input class="inp" id="fsm-in-names" spellcheck="false" autocomplete="off">
+          <input class="inp" id="fsm-in-names" spellcheck="false" autocomplete="off" data-auto-comma>
         </div>
 
         <div class="fsm-field fsm-io">
@@ -364,7 +389,7 @@
             <button class="mode-btn" type="button" data-v="1">1</button>
             <button class="mode-btn" type="button" data-v="2">2</button>
           </div>
-          <input class="inp" id="fsm-out-names" spellcheck="false" autocomplete="off">
+          <input class="inp" id="fsm-out-names" spellcheck="false" autocomplete="off" data-auto-comma>
         </div>
 
         <span class="lbl" id="fsm-table-lbl">State table <span class="lbl-hint">(click an output to cycle 0, 1, x)</span></span>
@@ -415,19 +440,19 @@
         <div class="fsm-starts">
           <button class="fsm-start-btn" type="button" data-preset="detector">
             <strong>101 detector</strong>
-            Mealy machine that outputs 1 on the input that completes 101, overlaps allowed.
+            Mealy machine, outputs 1 on 101 (overlaps allowed).
           </button>
           <button class="fsm-start-btn" type="button" data-preset="counter">
             <strong>Up/down counter</strong>
-            Moore counter through four states: E enables it, U picks up or down.
+            4-state Moore counter with enable E and direction U.
           </button>
           <button class="fsm-start-btn" type="button" data-preset="traffic">
             <strong>Traffic light</strong>
-            Moore controller that gives the side road a green when a car waits there.
+            Moore controller giving the side road green when a car waits.
           </button>
           <button class="fsm-start-btn" type="button" data-preset="blank">
             <strong>Start blank</strong>
-            Two states with no transitions yet. Draw them on the diagram or set them in the table.
+            Two empty states ready to wire up.
           </button>
         </div>
       </section>
@@ -444,9 +469,10 @@
         </div>
         <div class="fsm-canvas" id="fsm-canvas">
           <div class="fsm-diagram" id="fsm-diagram"></div>
+          <div class="fsm-pop-scrim" id="fsm-pop-scrim" hidden></div>
           <div class="fsm-pop" id="fsm-pop" role="dialog" aria-labelledby="fsm-pop-h" tabindex="-1" hidden></div>
         </div>
-        <p class="t-meta fsm-hint" id="fsm-hint">Click a state to edit its name, outputs or transitions, drag to move it, or drag from its edge to draw a path. Click any path or label to edit or reroute it.</p>
+        <p class="t-meta fsm-hint" id="fsm-hint">Click a state or path to edit. Drag a state&rsquo;s edge to draw a path, or its center to move.</p>
         <p class="t-meta" id="fsm-diagram-key"></p>
         <div class="fsm-reach">
           <button class="btn-t" type="button" id="fsm-reach-start" aria-expanded="false" aria-controls="fsm-reach-panel">Practice</button>
@@ -1356,6 +1382,53 @@
              out: [[[0], [0]], [[0], [0]], [[0], [1]]], seq: '0110101' };
   }
 
+  // Resolve which state a transition drag from `from` to diagram point `p` should snap to.
+  // Direct hit on another state wins; otherwise snap if closer to another state than to `from`
+  // or clearly aimed toward one; pulling outward into open space (or curling back onto `from`) self-loops.
+  function resolveLinkTarget(pos, from, p, left, nodeR) {
+    if (!pos || !pos[from] || !p) return -1;
+    var r = nodeR || NODE_R;
+    var A = pos[from], dA = Math.hypot(p.x - A.x, p.y - A.y);
+    var i, B, dB;
+    var hit = -1, hitD = Infinity;
+    for (i = 0; i < pos.length; i++) {
+      if (i === from) continue;
+      B = pos[i]; dB = Math.hypot(p.x - B.x, p.y - B.y);
+      if (dB <= r + 16 && dB < hitD) { hit = i; hitD = dB; }
+    }
+    if (hit >= 0) return hit;
+    if (dA <= r + 2) return left ? from : -1;
+
+    // Closer to another state than to the source state -> autofill/snap to nearest other state
+    var near = -1, nearD = Infinity;
+    for (i = 0; i < pos.length; i++) {
+      if (i === from) continue;
+      B = pos[i]; dB = Math.hypot(p.x - B.x, p.y - B.y);
+      if (dB < dA && dB < nearD) { near = i; nearD = dB; }
+    }
+    if (near >= 0) return near;
+
+    // Aimed toward another state once past the source state's border (within ~37 deg cone)
+    var aimed = -1, aimedScore = Infinity;
+    var ux = (p.x - A.x) / dA, uy = (p.y - A.y) / dA;
+    for (i = 0; i < pos.length; i++) {
+      if (i === from) continue;
+      B = pos[i];
+      var dx = B.x - A.x, dy = B.y - A.y, dAB = Math.hypot(dx, dy);
+      if (dAB < 1e-6) continue;
+      var cosT = (ux * dx + uy * dy) / dAB;
+      dB = Math.hypot(p.x - B.x, p.y - B.y);
+      if (cosT >= 0.80 && dB < dAB) {
+        var score = dB * (2 - cosT);
+        if (score < aimedScore) { aimed = i; aimedScore = score; }
+      }
+    }
+    if (aimed >= 0) return aimed;
+
+    // Pulled outward away from other states -> self-loop
+    return from;
+  }
+
   global.FSMCore = {
     NAME_RE: NAME_RE, EXCITATION: EXCITATION, FF_KINDS: FF_KINDS,
     bitsOf: bitsOf, excite: excite, applyFF: applyFF, ffCount: ffCount, assign: assign,
@@ -1365,7 +1438,7 @@
     parseSequence: parseSequence, edges: edges, validate: validate, preset: preset, kmapUrl: kmapUrl,
     shareQuery: shareQuery, parseShare: parseShare, seqBits: seqBits, formatSeq: formatSeq,
     NODE_R: NODE_R, POS_LIMIT: POS_LIMIT, circleLayout: circleLayout, frame: frame, clampPos: clampPos,
-    freeSpot: freeSpot, readPositions: readPositions,
+    freeSpot: freeSpot, readPositions: readPositions, resolveLinkTarget: resolveLinkTarget,
     newStateName: newStateName, resetCodes: resetCodes, growCodes: growCodes, shrinkCodes: shrinkCodes,
     freezeLayout: freezeLayout, addState: addState, removeState: removeState, moveState: moveState,
     edgeCombos: edgeCombos, setTransition: setTransition, clearTransition: clearTransition
@@ -1479,13 +1552,13 @@
   // Table and diagram edits share these: the edit runs on the editor state, then
   // everything is redrawn from it
   function editState() { return { machine: M, reset: resetState, custom: custom, pos: layout }; }
-  function commit(st) {
+  function commit(st, keepPop) {
     M = st.machine; resetState = st.reset; custom = st.custom; layout = st.pos;
     if (selected >= M.states.length) selected = -1;
     $('fsm-link-err').hidden = true;
     syncControls();
     renderTable();
-    update();
+    update(keepPop);
   }
 
   function snapFsm() {
@@ -1842,8 +1915,8 @@
     return r;
   }
 
-  function update() {
-    closePop();
+  function update(keepPop) {
+    if (!keepPop) closePop();
     if (!M) return;
     var names = document.querySelectorAll('#fsm-table .fsm-name');
     for (var i = 0; i < names.length; i++) {
@@ -2097,8 +2170,8 @@
     grow(rtx + (anchor === 'end' ? -36 : anchor === 'start' ? 36 : -18), rty - 8);
     grow(rtx + (anchor === 'end' ? 0 : anchor === 'start' ? 0 : 18), rty + 8);
 
-    // States. The ring is an invisible band around the edge: dragging from it draws a transition.
-    var ringR = coarse ? r + 8 : r + 3, ringW = coarse ? 26 : 18;
+    // States. The ring is an invisible band around the edge: on desktop, dragging from it draws a transition.
+    var ringR = coarse ? r + 8 : r + 4, ringW = coarse ? 26 : 22;
     var nodes = '';
     pos.forEach(function (p, i) {
       grow(p.x - r, p.y - r); grow(p.x + r, p.y + r);
@@ -2147,10 +2220,10 @@
 
     var inNames = M.inputs.join('');
     var key = mealy
-      ? 'Edges read ' + inNames + '/' + M.outputs.join('') + ', input then output.'
-      : 'Circles show the state over its output ' + M.outputs.join('') + '. Edges read ' + inNames + '.';
-    if (M.inputs.length === 2) key += ' A dash means either value.';
-    if (M.next.some(function (row) { return row.indexOf(-1) !== -1; })) key += ' Next states of x are not drawn.';
+      ? 'Labels: ' + inNames + '/' + M.outputs.join('') + ' (input/output).'
+      : 'Circles: state / ' + M.outputs.join('') + '. Labels: ' + inNames + '.';
+    if (M.inputs.length === 2) key += ' Dash = either.';
+    if (M.next.some(function (row) { return row.indexOf(-1) !== -1; })) key += ' Unset paths (x) are hidden.';
     $('fsm-diagram-key').textContent = key;
     paintLit();
   }
@@ -2158,12 +2231,12 @@
   // ── Diagram editing ──
   // Pointer events cover mouse, pen and touch. Every edit goes through the editor state
   // functions in FSMCore and then commit(), like a table edit.
-  var dia = $('fsm-diagram'), pop = $('fsm-pop');
+  var dia = $('fsm-diagram'), pop = $('fsm-pop'), scrim = $('fsm-pop-scrim');
   var drag = null;       // the gesture in progress
   var lastTap = null;    // for double-click and double-tap on empty space
-  var popState = null;   // the open transition popover
+  var popState = null;   // the open transition or state editor
 
-  if (coarse) $('fsm-hint').textContent = $('fsm-hint').textContent.replace('Double-click', 'Double-tap');
+  if (coarse) $('fsm-hint').textContent = 'Tap a state or path to edit. Drag from a state to draw a path; hold to move.';
 
   function svgEl() { return dia.querySelector('svg'); }
   function toDiagram(e) {
@@ -2173,17 +2246,13 @@
     return { x: p.x, y: p.y };
   }
   function viewBox(v) { return { x0: v.x, y0: v.y, x1: v.x + v.w, y1: v.y + v.h }; }
-  // The state under a point (within `slack` units of its circle), nearest first
-  function stateAt(p, slack) {
-    var best = -1, bestD = Infinity;
-    lastPos.forEach(function (q, i) {
-      var dd = Math.hypot(p.x - q.x, p.y - q.y);
-      if (dd <= NODE_R + slack && dd < bestD) { best = i; bestD = dd; }
-    });
-    return best;
-  }
   function editable(el) {
     return !!el && (/^(INPUT|SELECT|TEXTAREA)$/.test(el.tagName) || el.isContentEditable);
+  }
+  function clearHold(g) {
+    if (g && g.holdTimer) { clearTimeout(g.holdTimer); g.holdTimer = 0; }
+    var svg = svgEl();
+    if (svg) svg.querySelectorAll('.fsm-grabbed').forEach(function (el) { el.classList.remove('fsm-grabbed'); });
   }
 
   function select(s, openCfg) {
@@ -2204,22 +2273,42 @@
     if (!designOk || !lastView) { toast('Fix the state table, then edit the diagram.'); return; }
     var p = toDiagram(e);
     if (!p) return;
+    var isTouch = e.pointerType === 'touch';
     var t = e.target, ring = t.closest('.fsm-ring'), node = t.closest('.fsm-state');
     var edgeHit = t.closest('.fsm-elabel, .fsm-edge-hit');
-    var g = { id: e.pointerId, cx: e.clientX, cy: e.clientY, moved: false, left: false };
-    if (edgeHit) { g.kind = 'label'; g.from = +edgeHit.getAttribute('data-from'); g.to = +edgeHit.getAttribute('data-to'); }
-    else if (ring) { g.kind = 'link'; g.s = +ring.getAttribute('data-s'); }
-    else if (node) {
+    var g = { id: e.pointerId, cx: e.clientX, cy: e.clientY, moved: false, left: false, touch: isTouch, grabbed: false, holdTimer: 0 };
+    if (edgeHit) {
+      g.kind = 'label'; g.from = +edgeHit.getAttribute('data-from'); g.to = +edgeHit.getAttribute('data-to');
+    } else if (isTouch && (ring || node)) {
+      // Touch: quick tap edits state, immediate drag draws a path, 320ms hold switches to moving the state
+      g.kind = 'link';
+      g.s = +(ring || node).getAttribute('data-s');
+      g.off = { x: p.x - lastPos[g.s].x, y: p.y - lastPos[g.s].y };
+      g.holdTimer = setTimeout(function () {
+        if (drag !== g || g.moved) return;
+        g.holdTimer = 0;
+        g.kind = 'move';
+        g.grabbed = true;
+        var svg = svgEl();
+        var el = svg && svg.querySelector('.fsm-state[data-s="' + g.s + '"]');
+        if (el) el.classList.add('fsm-grabbed');
+        if (navigator.vibrate) try { navigator.vibrate(12); } catch (_) {}
+      }, 320);
+    } else if (ring) {
+      g.kind = 'link'; g.s = +ring.getAttribute('data-s');
+    } else if (node) {
       g.kind = 'move'; g.s = +node.getAttribute('data-s');
       g.off = { x: p.x - lastPos[g.s].x, y: p.y - lastPos[g.s].y };
-    } else g.kind = 'empty';
+    } else {
+      g.kind = 'empty';
+    }
     drag = g;
     // Touch on empty space may still scroll the page
     if (g.kind !== 'empty' || e.pointerType === 'mouse') e.preventDefault();
     try { dia.setPointerCapture(e.pointerId); } catch (err) {}
   });
 
-  // Stop the page from scrolling under a finger that is dragging a state
+  // Stop the page from scrolling under a finger that is touching a state or path
   dia.addEventListener('touchstart', function (e) {
     if (e.target.closest && e.target.closest('.fsm-state, .fsm-elabel, .fsm-edge-hit')) e.preventDefault();
   }, { passive: false });
@@ -2228,7 +2317,9 @@
     var g = drag;
     if (!g || e.pointerId !== g.id) return;
     if (!g.moved) {
-      if (Math.hypot(e.clientX - g.cx, e.clientY - g.cy) < 4) return;
+      var slop = g.touch ? 12 : 4;
+      if (Math.hypot(e.clientX - g.cx, e.clientY - g.cy) < slop) return;
+      if (g.holdTimer) { clearTimeout(g.holdTimer); g.holdTimer = 0; }
       g.moved = true;
       g.view = lastView;
       if (g.kind === 'move') dia.classList.add('fsm-dragging');
@@ -2250,18 +2341,19 @@
     var g = drag;
     if (!g || e.pointerId !== g.id) return;
     drag = null;
+    clearHold(g);
     dia.classList.remove('fsm-dragging', 'fsm-linking');
     try { if (dia.hasPointerCapture(e.pointerId)) dia.releasePointerCapture(e.pointerId); } catch (err) {}
     var p = toDiagram(e);
     if (g.kind === 'move') {
       if (g.moved) { $('fsm-link-err').hidden = true; update(); }   // redraw at full size and update the link
-      else if (!cancel) select(g.s, true);
+      else if (!cancel && !g.grabbed) select(g.s, true);
     } else if (g.kind === 'link') {
       clearPreview();
       if (cancel) return;
       if (!g.moved) { select(g.s, true); return; }
-      var t = p ? stateAt(p, 10) : -1;
-      if (t >= 0 && (t !== g.s || g.left)) openPop(g.s, t, false);
+      var t = p ? F.resolveLinkTarget(lastPos, g.s, p, g.left, NODE_R) : (g.target !== undefined ? g.target : -1);
+      if (t >= 0) openPop(g.s, t, false);
     } else if (g.kind === 'label') {
       if (!g.moved && !cancel) openPop(g.from, g.to, true);
     } else if (!g.moved && !cancel && p) {
@@ -2279,7 +2371,7 @@
   dia.addEventListener('pointercancel', function (e) { endGesture(e, true); });
   dia.addEventListener('lostpointercapture', function (e) { endGesture(e, true); });
 
-  // Dashed line from the source state to the pointer, or a dashed loop back onto it
+  // Dashed arrow snapping to target state, or dashed self-loop when pulling outward / back onto source
   function drawPreview(g, p) {
     var svg = svgEl();
     if (!svg) return;
@@ -2290,15 +2382,21 @@
       path.setAttribute('marker-end', 'url(#fsm-arrow)');
       svg.appendChild(path);
     }
-    var A = lastPos[g.s], t = stateAt(p, 10);
-    if (t !== g.s) g.left = true;
-    var target = t >= 0 && (t !== g.s || g.left) ? t : -1;
+    var A = lastPos[g.s];
+    if (Math.hypot(p.x - A.x, p.y - A.y) > NODE_R + 2) g.left = true;
+    var target = F.resolveLinkTarget(lastPos, g.s, p, g.left, NODE_R);
+    g.target = target;
     var on = svg.querySelectorAll('.fsm-target');
     for (var i = 0; i < on.length; i++) on[i].classList.remove('fsm-target');
-    if (target >= 0) svg.querySelector('.fsm-state[data-s="' + target + '"]').classList.add('fsm-target');
+    if (target >= 0) {
+      var tel = svg.querySelector('.fsm-state[data-s="' + target + '"]');
+      if (tel) tel.classList.add('fsm-target');
+    }
     var d;
     if (target === g.s) {
-      d = loopPath(A, Math.atan2(p.y - A.y, p.x - A.x) || -Math.PI / 2);
+      var ang = Math.atan2(p.y - A.y, p.x - A.x);
+      if (!isFinite(ang) || Math.hypot(p.x - A.x, p.y - A.y) < 4) ang = A.a || -Math.PI / 2;
+      d = loopPath(A, ang);
     } else {
       var B = target >= 0 ? lastPos[target] : p;
       var dx = B.x - A.x, dy = B.y - A.y, len = Math.hypot(dx, dy) || 1, ux = dx / len, uy = dy / len;
@@ -2316,14 +2414,44 @@
     for (var i = 0; i < on.length; i++) on[i].classList.remove('fsm-target');
   }
 
-  // ── Transition popover (with reroute) & State config popover ──
+  // ── Transition & State editor (anchored popover on desktop, keyboard-aware sheet on phones) ──
   function comboChip(c) { return comboText(c); }
+  function isPhoneSheet() { return !!(window.matchMedia && window.matchMedia('(max-width: 640px)').matches); }
+
+  // Keep mobile sheet lifted above the iOS/Android virtual keyboard via visualViewport
+  function syncPopViewport() {
+    if (!popState || !isPhoneSheet()) return;
+    var vv = window.visualViewport;
+    var vvTop = vv ? vv.offsetTop : 0;
+    var vvH = vv ? vv.height : window.innerHeight;
+    var pad = 12;
+    var maxH = Math.max(180, Math.round(vvH - pad * 2));
+    pop.style.setProperty('--vv-max-h', maxH + 'px');
+    var h = Math.min(pop.offsetHeight || maxH, maxH);
+    // When keyboard shrinks the viewport, sit near the top so header + input stay completely visible
+    var top = vvTop + Math.max(pad, Math.min(28, Math.round((vvH - h) / 2)));
+    pop.style.setProperty('--vv-top', Math.round(top) + 'px');
+  }
+  function bindViewportSync(on) {
+    var vv = window.visualViewport;
+    if (on) {
+      if (vv) { vv.addEventListener('resize', syncPopViewport); vv.addEventListener('scroll', syncPopViewport); }
+      window.addEventListener('resize', syncPopViewport);
+    } else {
+      if (vv) { vv.removeEventListener('resize', syncPopViewport); vv.removeEventListener('scroll', syncPopViewport); }
+      window.removeEventListener('resize', syncPopViewport);
+      pop.style.removeProperty('--vv-top');
+      pop.style.removeProperty('--vv-max-h');
+    }
+  }
 
   function openStatePop(s) {
     if (!M || !(s >= 0 && s < M.states.length)) return;
     popState = { mode: 'state', s: s };
     var ni = M.inputs.length, nc = 1 << ni, mealy = M.type === 'mealy';
-    var h = '<h3 class="fsm-pop-h" id="fsm-pop-h">Edit state</h3>' +
+    var h = '<div class="fsm-pop-head"><h3 class="fsm-pop-h" id="fsm-pop-h" tabindex="-1">Edit state</h3>' +
+      '<button class="btn-t fsm-pop-close" type="button" id="fsm-pop-close">Close</button></div>' +
+      '<div class="fsm-pop-body">' +
       '<div class="fsm-pop-field"><label class="lbl" for="fsm-sp-name">Name</label>' +
       '<input class="inp" id="fsm-sp-name" value="' + esc(M.states[s]) + '" maxlength="12" spellcheck="false" autocomplete="off"></div>' +
       '<label class="fsm-sp-reset"><input type="checkbox" id="fsm-sp-reset"' + (resetState === s ? ' checked' : '') + '> Initial (reset) state</label>';
@@ -2350,26 +2478,37 @@
       if (mealy) {
         M.outputs.forEach(function (oname, o) {
           var v = bitText(M.out[s][c][o]);
-          h += '<button class="fsm-bit" type="button" data-sp-mc="' + c + '" data-sp-mo="' + o + '" title="' + esc(oname + ' on ' + comboChip(c)) + '" aria-label="' + esc(oname + ' on ' + comboChip(c) + ': ' + v) + '">' + v + '</button>';
+          h += '<button class="btn-t fsm-bit" type="button" data-sp-mc="' + c + '" data-sp-mo="' + o + '" data-v="' + v + '" title="' + esc(oname + ' on ' + comboChip(c)) + '" aria-label="' + esc(oname + ' on ' + comboChip(c) + ': ' + v) + '">' + v + '</button>';
         });
       }
       h += '</div>';
     }
     h += '</div><div class="fsm-pop-actions"><button class="btn-go" type="button" id="fsm-sp-done">Done</button>' +
-      (M.states.length > 2 ? '<button class="btn-t" type="button" id="fsm-sp-remove">Remove state</button>' : '') + '</div>';
+      (M.states.length > 2 ? '<button class="btn-t" type="button" id="fsm-sp-remove">Remove state</button>' : '') + '</div></div>';
     pop.innerHTML = h;
     pop.hidden = false;
+    if (scrim) scrim.hidden = !isPhoneSheet();
     placePop(s);
-    var nameInp = $('fsm-sp-name');
-    if (nameInp) nameInp.focus({ preventScroll: true });
+    bindViewportSync(true);
+    // Avoid ambushing mobile users with the keyboard on tap; focus title on touch, Name on desktop
+    var focusEl = (coarse || isPhoneSheet()) ? $('fsm-pop-h') : $('fsm-sp-name');
+    if (focusEl) focusEl.focus({ preventScroll: true });
   }
 
   function openPop(from, to, edit) {
     var combos = F.edgeCombos(M, from, to);
-    popState = { mode: 'edge', from: from, to: to, dest: to, edit: edit, edge: combos, sel: combos.slice(), outs: [], touched: [] };
+    var initSel = combos.slice();
+    // On a brand-new path with no inputs yet, pre-select the first unassigned input combo for 1-tap flow
+    if (!edit && !initSel.length) {
+      var nc0 = 1 << M.inputs.length;
+      for (var u = 0; u < nc0; u++) { if (M.next[from][u] < 0) { initSel.push(u); break; } }
+    }
+    popState = { mode: 'edge', from: from, to: to, dest: to, edit: edit, edge: combos, sel: initSel, outs: [], touched: [] };
     prefillOuts();
     var ni = M.inputs.length, nc = 1 << ni, mealy = M.type === 'mealy';
-    var h = '<h3 class="fsm-pop-h" id="fsm-pop-h">' + esc(M.states[from]) + ' to ' + esc(M.states[to]) + '</h3>' +
+    var h = '<div class="fsm-pop-head"><h3 class="fsm-pop-h" id="fsm-pop-h" tabindex="-1">' + esc(M.states[from]) + ' to ' + esc(M.states[to]) + '</h3>' +
+      '<button class="btn-t fsm-pop-close" type="button" id="fsm-pop-close">Close</button></div>' +
+      '<div class="fsm-pop-body">' +
       '<div class="fsm-pop-field"><label class="lbl" for="fsm-pop-dest">Destination state</label>' +
       '<select class="inp" id="fsm-pop-dest">' +
       M.states.map(function (stName, idx) {
@@ -2388,12 +2527,15 @@
     });
     h += '<p class="t-meta fsm-pop-note" id="fsm-pop-note" hidden></p>' +
       '<div class="fsm-pop-actions"><button class="btn-go" type="button" id="fsm-pop-set">' + (edit ? 'Update transition' : 'Set transition') + '</button>' +
-      (edit ? '<button class="btn-t" type="button" id="fsm-pop-remove">Remove</button>' : '') + '</div>';
+      (edit ? '<button class="btn-t" type="button" id="fsm-pop-remove">Remove</button>' : '') + '</div></div>';
     pop.innerHTML = h;
     syncPop();
     pop.hidden = false;
+    if (scrim) scrim.hidden = !isPhoneSheet();
     placePop(to);
-    pop.focus({ preventScroll: true });   // Tab moves on to the controls; Esc closes
+    bindViewportSync(true);
+    var hd = $('fsm-pop-h');
+    if (hd) hd.focus({ preventScroll: true });
   }
 
   // Mealy outputs start at the value the chosen inputs share; blank (keep) when they differ
@@ -2440,9 +2582,14 @@
     return ps.sel.filter(function (c) { return ps.edge.indexOf(c) >= 0; });
   }
 
-  // Beside the target state if there is room, otherwise below it. It may reach past the
-  // diagram (a narrow column) but stays 16px inside the window.
+  // Beside the target state on desktop (clamped to window), or viewport-lifted sheet on phones.
   function placePop(s) {
+    if (isPhoneSheet()) {
+      pop.style.left = '';
+      pop.style.top = '';
+      syncPopViewport();
+      return;
+    }
     var svg = svgEl(), m = svg && svg.getScreenCTM();
     if (!m) return;
     var box = $('fsm-canvas').getBoundingClientRect();
@@ -2450,12 +2597,14 @@
     var rr = (NODE_R + 6) * m.a, x = c.x - box.left, y = c.y - box.top, gap = 8;
     pop.style.left = '0px';
     pop.style.top = '0px';
-    var pw = pop.offsetWidth, left, top;
+    var pw = pop.offsetWidth, ph = pop.offsetHeight, left, top;
     var lo = 16 - box.left, hi = document.documentElement.clientWidth - 16 - box.left - pw;
     if (x + rr + gap <= hi) { left = x + rr + gap; top = y - rr; }
     else if (x - rr - gap - pw >= lo) { left = x - rr - gap - pw; top = y - rr; }
     else { left = x - pw / 2; top = y + rr + gap; }
     left = Math.max(Math.min(left, hi), Math.min(lo, hi));
+    var maxTop = window.innerHeight - 16 - box.top - ph;
+    if (top > maxTop) top = Math.max(0, maxTop);
     pop.style.left = Math.round(left) + 'px';
     pop.style.top = Math.round(Math.max(0, top)) + 'px';
   }
@@ -2463,9 +2612,23 @@
   function closePop() {
     if (!popState) return;
     popState = null;
+    bindViewportSync(false);
     pop.hidden = true;
     pop.innerHTML = '';
+    if (scrim) scrim.hidden = true;
   }
+
+  // When focusing a text field inside the mobile sheet, lift the sheet above the keyboard
+  pop.addEventListener('focusin', function (e) {
+    if (!popState || !isPhoneSheet()) return;
+    var el = e.target;
+    syncPopViewport();
+    setTimeout(function () {
+      syncPopViewport();
+      if (el && el.scrollIntoView) try { el.scrollIntoView({ block: 'nearest' }); } catch (_) {}
+    }, 140);
+    setTimeout(syncPopViewport, 360);
+  });
 
   pop.addEventListener('input', function (e) {
     var ps = popState;
@@ -2473,11 +2636,12 @@
     if (e.target.id === 'fsm-sp-name') {
       var val = e.target.value.trim();
       if (!val) return;
+      if (!ps.nameSaved) { pushHistory(); ps.nameSaved = true; }
       M.states[ps.s] = val;
-      // Keep destination dropdown option text in sync without losing focus
+      // Keep destination dropdown option text in sync without losing focus or closing editor
       var opts = pop.querySelectorAll('.fsm-sp-dest option[value="' + ps.s + '"]');
       for (var i = 0; i < opts.length; i++) opts[i].textContent = val;
-      commit(editState());
+      commit(editState(), true);
     }
   });
 
@@ -2494,12 +2658,12 @@
       if (e.target.id === 'fsm-sp-reset') {
         pushHistory();
         resetState = e.target.checked ? ps.s : (ps.s === 0 ? 1 : 0);
-        commit(editState());
+        commit(editState(), true);
       } else if (e.target.classList.contains('fsm-sp-dest')) {
         pushHistory();
         var c = +e.target.getAttribute('data-c');
         M.next[ps.s][c] = +e.target.value;
-        commit(editState());
+        commit(editState(), true);
       }
     }
   });
@@ -2507,6 +2671,7 @@
   pop.addEventListener('click', function (e) {
     var ps = popState;
     if (!ps) return;
+    if (e.target.closest('#fsm-pop-close')) { closePop(); return; }
     if (ps.mode === 'state') {
       var spSeg = e.target.closest('[data-sp-o] .mode-btn');
       var spBit = e.target.closest('[data-sp-mc]');
@@ -2520,7 +2685,7 @@
           btns[k].classList.toggle('on', on);
           btns[k].setAttribute('aria-pressed', String(on));
         }
-        commit(editState());
+        commit(editState(), true);
       } else if (spBit) {
         pushHistory();
         var mc = +spBit.getAttribute('data-sp-mc'), mo = +spBit.getAttribute('data-sp-mo');
@@ -2528,7 +2693,8 @@
         var next = cur === 0 ? 1 : cur === 1 ? null : 0;
         M.out[ps.s][mc][mo] = next;
         spBit.textContent = bitText(next);
-        commit(editState());
+        spBit.setAttribute('data-v', bitText(next));
+        commit(editState(), true);
       } else if (e.target.closest('#fsm-sp-done')) {
         closePop();
       } else if (e.target.closest('#fsm-sp-remove')) {
@@ -2553,12 +2719,10 @@
     } else if (e.target.closest('#fsm-pop-set')) {
       if (!ps.sel.length) return;
       pushHistory();
-      // If rerouted to a different destination, clear any inputs on the old edge that were unchecked
-      if (ps.dest !== ps.to) {
-        F.setTransition(M, ps.from, ps.dest, ps.sel, M.type === 'mealy' ? ps.outs : null);
-      } else {
-        F.setTransition(M, ps.from, ps.to, ps.sel, M.type === 'mealy' ? ps.outs : null);
-      }
+      // Clear any input combos that used to belong to this edge but were unchecked (e.g. changing 0 -> 1)
+      var dropped = ps.edge.filter(function (ic) { return ps.sel.indexOf(ic) < 0; });
+      if (dropped.length) F.clearTransition(M, ps.from, dropped);
+      F.setTransition(M, ps.from, ps.dest, ps.sel, M.type === 'mealy' ? ps.outs : null);
       closePop();
       commit(editState());
     } else if (e.target.closest('#fsm-pop-remove')) {
@@ -2570,6 +2734,8 @@
       commit(editState());
     }
   });
+
+  if (scrim) scrim.addEventListener('click', closePop);
 
   // Esc or a press outside cancels
   document.addEventListener('pointerdown', function (e) {
@@ -3002,8 +3168,8 @@
 
   // An edit can change what the lit state means: a running game restarts, a step-through resets
   var baseUpdate = update;
-  update = function () {
-    baseUpdate();
+  update = function (keepPop) {
+    baseUpdate(keepPop);
     if (!M) return;
     if (reach && (reach.goal >= M.states.length || reach.cur >= M.states.length || reach.goal < 0)) newTarget();
     else if (reach) renderReach();
@@ -3047,6 +3213,44 @@
 
   syncPlayer();
   loadFromLink();
+
+  // Time-boxed, non-pestering corner trigger for direct diagram editing tips (auto-expires 2026-12-25)
+  var initFsmTip = function () {
+    if (!window.P14M || !P14M.whatsNew) return;
+    var art =
+      '<svg viewBox="0 0 380 124" role="img" aria-hidden="true">' +
+        '<path class="wn-draw" pathLength="1" d="M104 42 C 52 10, 52 114, 104 82" fill="none" stroke="var(--d3)" stroke-width="2" stroke-linecap="round"/>' +
+        '<path d="M98 86 L106 81 L101 74" fill="none" stroke="var(--d3)" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>' +
+        '<path class="wn-draw" pathLength="1" d="M148 56 Q 198 30 246 56" fill="none" stroke="var(--accent-ink)" stroke-width="2.2" stroke-linecap="round"/>' +
+        '<path d="M240 50 L247 56 L239 60" fill="none" stroke="var(--accent-ink)" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>' +
+        '<circle cx="122" cy="62" r="26" fill="var(--surface)" stroke="var(--ink)" stroke-width="1.6"/>' +
+        '<text x="122" y="67" text-anchor="middle" font-family="var(--font-mono)" font-size="14" font-weight="600" fill="var(--ink)">S0</text>' +
+        '<g class="wn-pop"><circle cx="272" cy="62" r="32" fill="none" stroke="var(--select)" stroke-width="6"/></g>' +
+        '<circle cx="272" cy="62" r="26" fill="var(--surface)" stroke="var(--accent-ink)" stroke-width="2"/>' +
+        '<text x="272" y="67" text-anchor="middle" font-family="var(--font-mono)" font-size="14" font-weight="600" fill="var(--ink)">S1</text>' +
+        '<rect x="44" y="52" width="22" height="20" rx="5" fill="var(--surface)"/><text x="55" y="66" text-anchor="middle" font-family="var(--font-mono)" font-size="12" font-weight="600" fill="var(--d3)">0</text>' +
+        '<rect x="186" y="24" width="22" height="20" rx="5" fill="var(--surface)"/><text x="197" y="38" text-anchor="middle" font-family="var(--font-mono)" font-size="12" font-weight="600" fill="var(--accent-ink)">1</text>' +
+        '<text x="190" y="110" text-anchor="middle" font-family="var(--font-sans)" font-size="12" fill="var(--muted)">Snap to state or pull outward to self-loop</text>' +
+      '</svg>';
+    P14M.whatsNew({
+      id: 'fsm-diagram-touch',
+      tool: 'fsm',
+      until: '2026-12-25',
+      pill: 'Diagram tips',
+      eyebrow: 'Updated diagram controls',
+      title: 'Direct diagram editing',
+      art: art,
+      html:
+        '<ul>' +
+          '<li><strong>Tap a state or path</strong> to rename, toggle outputs, switch inputs or reroute.</li>' +
+          '<li><strong>Drag from a state</strong> to wire a path: release closer to another state to snap, or pull outward to self-loop.</li>' +
+          '<li><strong>Hold to move</strong> a state on touch, add states with <strong>+</strong>, and undo with <code>Ctrl+Z</code>.</li>' +
+        '</ul>',
+      actionLabel: 'Got it',
+    });
+  };
+  if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', initFsmTip);
+  else initFsmTip();
 })();
 </script>
 </body>

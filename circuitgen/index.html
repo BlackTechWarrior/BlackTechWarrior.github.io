@@ -3,8 +3,8 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
-  <title>CircuitGen: Boolean Expression to Logic Circuit Diagram | p14m</title>
-  <meta name="description" content="Turn a Boolean expression or truth table into a gate-level logic circuit diagram. Supports AND, OR, NOT, NAND, NOR, XOR and XNOR gates, with SVG export and a link to the K-map solver.">
+  <title>CircuitGen: Truth Table &amp; Expression to Logic Circuit | p14m</title>
+  <meta name="description" content="Turn a Boolean expression or truth table into a gate-level logic circuit. Supports AND, OR, NOT, NAND, NOR, XOR and XNOR gates, simulation and SVG export.">
   <meta name="author" content="Peter Moses">
   <link rel="canonical" href="https://p14m.com/circuitgen/">
   <meta name="theme-color" media="(prefers-color-scheme: light)" content="#F5F1E9">
@@ -13,15 +13,15 @@
   <meta property="og:site_name" content="p14m">
   <meta property="og:locale" content="en_US">
   <meta property="og:url" content="https://p14m.com/circuitgen/">
-  <meta property="og:title" content="CircuitGen: Boolean Expression to Logic Circuit Diagram | p14m">
-  <meta property="og:description" content="Turn a Boolean expression into a gate-level logic circuit diagram. Supports AND, OR, NOT, NAND, NOR, XOR and XNOR gates, with SVG export and a link back to the K-map solver.">
+  <meta property="og:title" content="CircuitGen: Truth Table &amp; Expression to Logic Circuit | p14m">
+  <meta property="og:description" content="Turn a Boolean expression or truth table into a gate-level logic circuit. Supports AND, OR, NOT, NAND, NOR, XOR and XNOR gates, simulation and SVG export.">
   <meta property="og:image" content="https://p14m.com/og/circuitgen.png">
   <meta property="og:image:width" content="1200">
   <meta property="og:image:height" content="630">
   <meta property="og:image:alt" content="CircuitGen on p14m.com">
   <meta name="twitter:card" content="summary_large_image">
-  <meta name="twitter:title" content="CircuitGen: Boolean Expression to Logic Circuit Diagram | p14m">
-  <meta name="twitter:description" content="Turn a Boolean expression into a gate-level logic circuit diagram. Supports AND, OR, NOT, NAND, NOR, XOR and XNOR gates, with SVG export and a link back to the K-map solver.">
+  <meta name="twitter:title" content="CircuitGen: Truth Table &amp; Expression to Logic Circuit | p14m">
+  <meta name="twitter:description" content="Turn a Boolean expression or truth table into a gate-level logic circuit. Supports AND, OR, NOT, NAND, NOR, XOR and XNOR gates, simulation and SVG export.">
   <meta name="twitter:image" content="https://p14m.com/og/circuitgen.png">
   <link rel="icon" href="/favicon.svg" type="image/svg+xml">
   <link rel="icon" type="image/png" sizes="48x48" href="/favicon-48.png">
@@ -30,7 +30,7 @@
   <link rel="preload" href="/fonts/jetbrains-mono-latin.woff2" as="font" type="font/woff2" crossorigin>
   <link rel="stylesheet" href="/shared.css">
   <script src="/lib/site.js" defer></script>
-  <script type="application/ld+json">{"@context":"https://schema.org","@graph":[{"@type":"WebApplication","name":"CircuitGen","url":"https://p14m.com/circuitgen/","description":"Turn a Boolean expression into a gate-level logic circuit diagram. Supports AND, OR, NOT, NAND, NOR, XOR and XNOR gates, with SVG export and a link back to the K-map solver.","applicationCategory":"EducationalApplication","operatingSystem":"Any","browserRequirements":"Requires JavaScript","isAccessibleForFree":true,"offers":{"@type":"Offer","price":"0","priceCurrency":"USD"},"author":{"@type":"Person","name":"Peter Moses","url":"https://p14m.com/"},"inLanguage":"en","image":"https://p14m.com/og/circuitgen.png"},{"@type":"BreadcrumbList","itemListElement":[{"@type":"ListItem","position":1,"name":"p14m","item":"https://p14m.com/"},{"@type":"ListItem","position":2,"name":"CircuitGen","item":"https://p14m.com/circuitgen/"}]}]}</script>
+  <script type="application/ld+json">{"@context":"https://schema.org","@graph":[{"@type":"WebApplication","name":"CircuitGen","url":"https://p14m.com/circuitgen/","description":"Turn a Boolean expression or truth table into a gate-level logic circuit. Supports AND, OR, NOT, NAND, NOR, XOR and XNOR gates, simulation and SVG export.","applicationCategory":"EducationalApplication","operatingSystem":"Any","browserRequirements":"Requires JavaScript","isAccessibleForFree":true,"offers":{"@type":"Offer","price":"0","priceCurrency":"USD"},"author":{"@type":"Person","name":"Peter Moses","url":"https://p14m.com/"},"inLanguage":"en","image":"https://p14m.com/og/circuitgen.png"},{"@type":"BreadcrumbList","itemListElement":[{"@type":"ListItem","position":1,"name":"p14m","item":"https://p14m.com/"},{"@type":"ListItem","position":2,"name":"CircuitGen","item":"https://p14m.com/circuitgen/"}]}]}</script>
   <script src="/lib/feedback.js" defer></script>
   <!-- Google Analytics -->
   <script>try{if(localStorage.getItem('p14m.analytics.optout')==='1')window['ga-disable-G-JTNTDY1XRQ']=true;}catch(e){}window.dataLayer=window.dataLayer||[];function gtag(){dataLayer.push(arguments);}gtag('js',new Date());(function(){var cfg={page_location:location.origin+location.pathname};if(document.referrer&&document.referrer.indexOf(location.origin)===0)cfg.page_referrer=document.referrer.split(/[?#]/)[0];gtag('config','G-JTNTDY1XRQ',cfg);})();</script>
@@ -200,18 +200,18 @@
 
   <div class="page-head">
     <h1>CircuitGen</h1>
-    <p class="lede">Draw a gate-level circuit from a Boolean expression or truth table. Every standard gate is supported and the diagram exports as SVG or PNG.</p>
+    <p class="lede">Draw a gate-level logic circuit from a Boolean expression or truth table. Supports every standard gate, unit-delay simulation, critical path and SVG or PNG export.</p>
   </div>
 
   <details class="how-to">
     <summary>How it works</summary>
     <div class="how-to-body">
-      <p class="how-lead">The circuit is drawn as you type or toggle rows. Hand-written layout code places every gate: inputs on the left, output on the right, wires routed between them.</p>
+      <p class="how-lead">The circuit is drawn as you type an expression or toggle truth-table rows. Hand-written layout code places every gate: inputs on the left, output on the right, wires routed between them.</p>
       <h3>Input modes</h3>
       <ul>
         <li><strong>Expression:</strong> AND, OR, NOT, XOR, NAND, NOR and XNOR. Symbols and words mix freely, so <code>A * (B + C')</code> and <code>A and (B or not C)</code> draw the same circuit. Every symbol and word is under <strong>Operators</strong>.</li>
         <li>Names and operator words ignore case: <code>a</code> and <code>A</code> are the same input. Letters side by side are ANDed, as in the K-map generator: <code>AB + CD</code> is <code>A&middot;B + C&middot;D</code>. For a longer name include a digit or underscore: <code>x1</code>, <code>in_a</code>.</li>
-        <li><strong>Truth table:</strong> list 1 to 6 variables and the rows generate automatically. Click any row output to cycle <strong>0, 1 and X</strong> (don&rsquo;t-care); CircuitGen minimizes the function into an SOP expression and draws its circuit.</li>
+        <li><strong>Truth table:</strong> list 1 to 6 variables separated by spaces or commas (<code>A B C</code> auto-formats to <code>A, B, C</code>) and the rows generate automatically. Click any row output to cycle <strong>0, 1 and X</strong> (don&rsquo;t-care); CircuitGen minimizes the function and draws it with SOP or XOR gates.</li>
       </ul>
       <h3>Views and options</h3>
       <dl class="how-terms">
@@ -247,8 +247,8 @@
           <input type="text" class="inp" id="exprInput" placeholder="A * (B + C')" spellcheck="false" autocomplete="off" autocapitalize="off">
         </div>
         <div class="field" id="truthField" hidden>
-          <label class="lbl" for="ttVarsInput">Variables <span class="lbl-hint">(1 to 6)</span></label>
-          <input type="text" class="inp" id="ttVarsInput" value="" placeholder="A, B, C" spellcheck="false" autocomplete="off" autocapitalize="off">
+          <label class="lbl" for="ttVarsInput">Variables <span class="lbl-hint">(1 to 6, spaces or commas)</span></label>
+          <input type="text" class="inp" id="ttVarsInput" value="" placeholder="A, B, C" spellcheck="false" autocomplete="off" autocapitalize="off" data-auto-comma>
           <p class="tt-edit-hint" id="ttEditHint" hidden>Click an output cell to toggle 0, 1 and X (don&rsquo;t-care).</p>
           <div class="tt-edit-wrap" id="ttEditWrap" hidden></div>
         </div>
@@ -1181,6 +1181,7 @@ document.addEventListener('DOMContentLoaded', function() {
     applyOverlay();
     updateKmapLink();
   }
+  TruthTableInput.announceSpaceComma('circuitgen');
 });
 </script>
 </body>

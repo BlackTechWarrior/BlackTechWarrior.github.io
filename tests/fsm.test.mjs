@@ -253,5 +253,27 @@ S.eq('ffCount binary 8', F.ffCount(8, 'binary'), 3);
   S.eq('addState no self-loops', bm.next[idx], [-1, -1]);
   S.eq('addState blank edges', F.edges(bm).length, 0);
 }
+// Smart path target snapping and self-loop detection
+{
+  const two = [{ x: -80, y: 0 }, { x: 80, y: 0 }];
+  // Closer to S1 than S0 -> autofills S1 even without reaching S1's circle
+  S.eq('snap closer to S1', F.resolveLinkTarget(two, 0, { x: 10, y: 5 }, true, 28), 1);
+  // Aimed toward S1 just past S0's border (dA=32) -> snaps immediately to S1 without self-loop flicker
+  S.eq('snap aimed just past border', F.resolveLinkTarget(two, 0, { x: -48, y: 0 }, true, 28), 1);
+  S.eq('snap aimed at S1', F.resolveLinkTarget(two, 0, { x: -30, y: 0 }, true, 28), 1);
+  // Short pull outward just past border (touch-friendly self-loop, dA=33) -> self-loop on S0
+  S.eq('snap short outward left self-loop', F.resolveLinkTarget(two, 0, { x: -113, y: 0 }, true, 28), 0);
+  S.eq('snap short outward up self-loop', F.resolveLinkTarget(two, 0, { x: -80, y: -33 }, true, 28), 0);
+  S.eq('snap outward left self-loop', F.resolveLinkTarget(two, 0, { x: -130, y: 0 }, true, 28), 0);
+  S.eq('snap outward up self-loop', F.resolveLinkTarget(two, 0, { x: -80, y: -55 }, true, 28), 0);
+  // Pulled out then curled back onto S0 -> self-loop on S0
+  S.eq('snap curl-back self-loop', F.resolveLinkTarget(two, 0, { x: -75, y: 10 }, true, 28), 0);
+  // Barely moved inside S0 without leaving -> no target yet
+  S.eq('snap inside not left', F.resolveLinkTarget(two, 0, { x: -72, y: 4 }, false, 28), -1);
+  // Direct hit on another state in 3-state triangle
+  const tri = [{ x: 0, y: -80 }, { x: 80, y: 60 }, { x: -80, y: 60 }];
+  S.eq('snap tri direct S2', F.resolveLinkTarget(tri, 0, { x: -75, y: 55 }, true, 28), 2);
+  S.eq('snap tri outward top self-loop', F.resolveLinkTarget(tri, 0, { x: 0, y: -130 }, true, 28), 0);
+}
 
 S.done();

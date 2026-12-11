@@ -47,4 +47,15 @@ S.eq('resize remembers', [two, TT.resize(['A', 'B'], two, ['A', 'B', 'D'], mem)]
 TT.forget(mem);
 S.eq('resize forgets', TT.resize(['A', 'B'], [0, 0, 0, 0], ['A', 'B', 'C'], mem), [0, 0, 0, 0, 0, 0, 0, 0]);
 
+// Auto-comma formatting for variable & term lists
+S.eq('autoComma trailing space untouched', TT.formatCommaList('A ', 2), { value: 'A ', pos: 2, changed: false });
+S.eq('autoComma trailing multi-space untouched', TT.formatCommaList('A   ', 4), { value: 'A   ', pos: 4, changed: false });
+S.eq('autoComma converts on next char', TT.formatCommaList('A B', 3), { value: 'A, B', pos: 4, changed: true });
+S.eq('autoComma multi-space chain', TT.formatCommaList('A   B  C', 8), { value: 'A, B, C', pos: 7, changed: true });
+S.eq('autoComma keeps trailing after multi', TT.formatCommaList('A, B C ', 7), { value: 'A, B, C ', pos: 8, changed: true });
+S.eq('autoComma mid-insert caret', TT.formatCommaList('A B', 2), { value: 'A, B', pos: 3, changed: true });
+S.eq('autoComma existing comma untouched', TT.formatCommaList('A, B', 4), { value: 'A, B', pos: 4, changed: false });
+S.eq('autoComma space before comma untouched', TT.formatCommaList('A , B', 5), { value: 'A , B', pos: 5, changed: false });
+S.eq('autoComma preserves ranges with dash', TT.formatCommaList('1 - 3 5', 7), { value: '1 - 3, 5', pos: 8, changed: true });
+
 S.done();

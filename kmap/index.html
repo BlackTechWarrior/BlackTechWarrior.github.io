@@ -4,7 +4,7 @@
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
   <title>K-Map Generator and Solver: Karnaugh Map Calculator, 2 to 6 Variables | p14m</title>
-  <meta name="description" content="Free online K-map generator and solver: a Karnaugh map calculator for 2 to 6 variables. Enter a Boolean expression, minterms or maxterms and get the minimized SOP and POS, groups, truth table, Verilog, VHDL and circuit.">
+  <meta name="description" content="K-map generator and solver for 2 to 6 variables. Enter a truth table, Boolean expression, minterms or maxterms for minimized SOP, POS, steps and circuit.">
   <meta name="author" content="Peter Moses">
   <link rel="canonical" href="https://p14m.com/kmap/">
   <meta name="theme-color" media="(prefers-color-scheme: light)" content="#F5F1E9">
@@ -14,14 +14,14 @@
   <meta property="og:locale" content="en_US">
   <meta property="og:url" content="https://p14m.com/kmap/">
   <meta property="og:title" content="K-Map Generator and Solver: Karnaugh Map Calculator, 2 to 6 Variables | p14m">
-  <meta property="og:description" content="Free online K-map generator and solver: a Karnaugh map calculator for 2 to 6 variables. Enter a Boolean expression, minterms or maxterms and get the minimized SOP and POS, groups, truth table, Verilog, VHDL and circuit.">
+  <meta property="og:description" content="K-map generator and solver for 2 to 6 variables. Enter a truth table, Boolean expression, minterms or maxterms for minimized SOP, POS, steps and circuit.">
   <meta property="og:image" content="https://p14m.com/og/kmap.png">
   <meta property="og:image:width" content="1200">
   <meta property="og:image:height" content="630">
   <meta property="og:image:alt" content="K-Map generator on p14m.com">
   <meta name="twitter:card" content="summary_large_image">
   <meta name="twitter:title" content="K-Map Generator and Solver: Karnaugh Map Calculator, 2 to 6 Variables | p14m">
-  <meta name="twitter:description" content="Free online K-map generator and solver: a Karnaugh map calculator for 2 to 6 variables. Enter a Boolean expression, minterms or maxterms and get the minimized SOP and POS, groups, truth table, Verilog, VHDL and circuit.">
+  <meta name="twitter:description" content="K-map generator and solver for 2 to 6 variables. Enter a truth table, Boolean expression, minterms or maxterms for minimized SOP, POS, steps and circuit.">
   <meta name="twitter:image" content="https://p14m.com/og/kmap.png">
   <link rel="icon" href="/favicon.svg" type="image/svg+xml">
   <link rel="icon" type="image/png" sizes="48x48" href="/favicon-48.png">
@@ -30,7 +30,7 @@
   <link rel="preload" href="/fonts/jetbrains-mono-latin.woff2" as="font" type="font/woff2" crossorigin>
   <link rel="stylesheet" href="/shared.css">
   <script src="/lib/site.js" defer></script>
-  <script type="application/ld+json">{"@context":"https://schema.org","@graph":[{"@type":"WebApplication","name":"K-Map generator","url":"https://p14m.com/kmap/","description":"Free online K-map generator and solver: a Karnaugh map calculator for 2 to 6 variables. Enter a Boolean expression, minterms or maxterms and get the minimized SOP and POS, groups, truth table, Verilog, VHDL and circuit.","applicationCategory":"EducationalApplication","operatingSystem":"Any","browserRequirements":"Requires JavaScript","isAccessibleForFree":true,"offers":{"@type":"Offer","price":"0","priceCurrency":"USD"},"author":{"@type":"Person","name":"Peter Moses","url":"https://p14m.com/"},"inLanguage":"en","image":"https://p14m.com/og/kmap.png"},{"@type":"BreadcrumbList","itemListElement":[{"@type":"ListItem","position":1,"name":"p14m","item":"https://p14m.com/"},{"@type":"ListItem","position":2,"name":"K-Map generator","item":"https://p14m.com/kmap/"}]}]}</script>
+  <script type="application/ld+json">{"@context":"https://schema.org","@graph":[{"@type":"WebApplication","name":"K-Map generator","url":"https://p14m.com/kmap/","description":"K-map generator and solver for 2 to 6 variables. Enter a truth table, Boolean expression, minterms or maxterms for minimized SOP, POS, steps and circuit.","applicationCategory":"EducationalApplication","operatingSystem":"Any","browserRequirements":"Requires JavaScript","isAccessibleForFree":true,"offers":{"@type":"Offer","price":"0","priceCurrency":"USD"},"author":{"@type":"Person","name":"Peter Moses","url":"https://p14m.com/"},"inLanguage":"en","image":"https://p14m.com/og/kmap.png"},{"@type":"BreadcrumbList","itemListElement":[{"@type":"ListItem","position":1,"name":"p14m","item":"https://p14m.com/"},{"@type":"ListItem","position":2,"name":"K-Map generator","item":"https://p14m.com/kmap/"}]}]}</script>
   <script src="/lib/feedback.js" defer></script>
   <!-- Google Analytics -->
   <script>try{if(localStorage.getItem('p14m.analytics.optout')==='1')window['ga-disable-G-JTNTDY1XRQ']=true;}catch(e){}window.dataLayer=window.dataLayer||[];function gtag(){dataLayer.push(arguments);}gtag('js',new Date());(function(){var cfg={page_location:location.origin+location.pathname};if(document.referrer&&document.referrer.indexOf(location.origin)===0)cfg.page_referrer=document.referrer.split(/[?#]/)[0];gtag('config','G-JTNTDY1XRQ',cfg);})();</script>
@@ -425,18 +425,18 @@
 
     <div class="page-head">
     <h1>K-Map generator</h1>
-    <p class="lede">Karnaugh map solver for 2 to 6 variables. Enter an expression, minterms or maxterms to get the grouped map, the minimized SOP and POS with every step shown, Verilog, VHDL and the circuit. You can also check any expression against the map.</p>
+    <p class="lede">Karnaugh map solver for 2 to 6 variables. Enter a truth table, Boolean expression, minterms or maxterms to get the grouped map, minimized SOP and POS with every step shown, Verilog, VHDL and a gate-level circuit. You can also check any expression against the map.</p>
   </div>
 
     <details class="how-to">
       <summary>How it works</summary>
       <div class="how-to-body">
-        <p class="how-lead">Builds the Karnaugh map for 2 to 6 variables, finds the prime implicant groups and reads off the minimized SOP and POS. The same function also comes as a truth table, Verilog, VHDL and a gate-level circuit.</p>
+        <p class="how-lead">Builds the Karnaugh map for 2 to 6 variables from a truth table, Boolean expression, minterms or maxterms, finds the prime implicant groups and reads off the minimized SOP and POS. Also outputs Verilog, VHDL and a gate-level circuit.</p>
         <h3>Four ways to enter a function</h3>
         <dl class="how-terms">
-          <dt>Expression</dt><dd>List the variables comma-separated (<code>A, B, C, D</code>), then type the expression. Names and operator words ignore case, so <code>a and b</code> matches <code>A, B</code>. Leave the expression blank to fill K-map cells by hand.</dd>
-          <dt>Truth table</dt><dd>Rows generate automatically from the variables. Click any row output to cycle <strong>0, 1 and X</strong> (don&rsquo;t-care).</dd>
-          <dt>Minterms/Maxterms</dt><dd>Type the indices directly, e.g. <code>1, 3, 5, 7</code>.</dd>
+          <dt>Expression</dt><dd>List 2 to 6 variables separated by spaces or commas (<code>A B C D</code> auto-formats to <code>A, B, C, D</code>), then type the expression. Names and operator words ignore case, so <code>a and b</code> matches <code>A, B</code>. Leave the expression blank to fill K-map cells by hand.</dd>
+          <dt>Truth table</dt><dd>Rows generate automatically from the variables. Click any row output to cycle <strong>0, 1 and X</strong> (don&rsquo;t-care) and watch the K-map and minimized forms update live.</dd>
+          <dt>Minterms/Maxterms</dt><dd>Type the indices separated by spaces or commas, e.g. <code>1, 3, 5, 7</code> or ranges like <code>2-5</code>.</dd>
         </dl>
         <h3>Writing expressions</h3>
         <ul>
@@ -467,8 +467,8 @@
     <div class="section workbench">
       <div class="input-row">
         <div>
-          <label class="lbl" for="varInput">Variables</label>
-          <input class="inp" id="varInput" value="A, B, C" placeholder="A, B, C, D" spellcheck="false">
+          <label class="lbl" for="varInput">Variables <span class="lbl-hint">(2 to 6, spaces or commas)</span></label>
+          <input class="inp" id="varInput" value="A, B, C" placeholder="A, B, C, D" spellcheck="false" data-auto-comma>
         </div>
         <div>
           <span class="lbl" id="modeLabel">Input mode</span>
@@ -492,17 +492,17 @@
         </div>
         <div id="mintermsInputRow" style="display: none;">
           <label class="lbl" for="mintermsInput">Minterms <span class="lbl-hint">(indices where F=1, ranges like 2-5 work)</span></label>
-          <input class="inp" id="mintermsInput" placeholder="1, 3, 5, 7" spellcheck="false">
+          <input class="inp" id="mintermsInput" placeholder="1, 3, 5, 7" spellcheck="false" data-auto-comma>
         </div>
         <div id="maxtermsInputRow" style="display: none;">
           <label class="lbl" for="maxtermsInput">Maxterms <span class="lbl-hint">(indices where F=0, ranges like 2-5 work)</span></label>
-          <input class="inp" id="maxtermsInput" placeholder="0, 2, 4, 6" spellcheck="false">
+          <input class="inp" id="maxtermsInput" placeholder="0, 2, 4, 6" spellcheck="false" data-auto-comma>
         </div>
       </div>
 
       <div id="dcRow" style="margin-top: 15px;">
         <label class="lbl" for="dcInput">Don't-care terms <span class="lbl-hint">(optional)</span></label>
-        <input class="inp" id="dcInput" placeholder="2, 5, 7" spellcheck="false" style="max-width: 300px;">
+        <input class="inp" id="dcInput" placeholder="2, 5, 7" spellcheck="false" style="max-width: 300px;" data-auto-comma>
       </div>
 
       <div class="btn-row">
@@ -2839,6 +2839,7 @@ if (['algebra', 'qm'].includes(urlParams.get('view'))) state.stepsView = urlPara
 
 generate();
 booted = true;
+TruthTableInput.announceSpaceComma('kmap');
 </script>
 </body>
 </html>
