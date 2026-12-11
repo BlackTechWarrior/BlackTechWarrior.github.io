@@ -53,7 +53,6 @@
       min-height: 240px; position: relative; touch-action: pan-x pan-y pinch-zoom;
     }
     .diagram-wrap svg { display: block; margin: 0 auto; }
-    .diagram-wrap:has(> svg:not(.cg-mark)) { min-height: 0; }
     /* Empty state: an AND gate draws itself, then its output lights */
     .diagram-wrap svg.cg-mark { width: 42px; height: 42px; overflow: visible; fill: none; stroke: currentColor; stroke-width: 1.6; stroke-linecap: round; stroke-linejoin: round; }
     .cg-mark path { stroke-dasharray: 1; stroke-dashoffset: 1; animation: cg-draw var(--dur, 420ms) var(--ease-out) var(--d, 0ms) forwards; }
@@ -103,13 +102,12 @@
       border-radius: var(--radius-control); background: var(--well); font-size: var(--fs-sm); color: var(--ink-2);
     }
     .synth-bar[hidden] { display: none; }
-    .synth-lines { display: grid; gap: 2px; }
-    .synth-lines > span[hidden] { display: none; }
-    /* the line not drawn steps back */
-    .synth-lines > .is-off, .synth-lines > .is-off .synth-expr { color: var(--muted); font-weight: 400; }
-    .synth-actions { display: flex; align-items: center; gap: var(--s-2); flex-wrap: wrap; }
-    .synth-actions .mode-selector { margin: 0; }
-    .synth-actions .mode-selector[hidden] { display: none; }
+    .synth-actions { display: inline-flex; align-items: center; gap: var(--s-2); }
+    .synth-actions [hidden] { display: none; }
+    /* Same size as Edit as expression beside it */
+    .synth-actions .btn-t { min-height: 0; padding: 4px 12px; font-size: var(--fs-xs); gap: 4px; }
+    .synth-actions .btn-t.on { padding-left: 9px; }
+    .synth-actions .btn-t.on::before { width: 12px; height: 12px; }
     .synth-expr { font-family: var(--font-mono); font-weight: 600; color: var(--ink); overflow-wrap: anywhere; }
 
     /* Simulate: wires carrying 1 wear a data hue; Longest path: everything else steps back */
@@ -311,17 +309,11 @@
           <div class="diagram-empty"><svg class="cg-mark" viewBox="0 0 28 28" aria-hidden="true"><path pathLength="1" d="M3 10.5H9" style="--d:0ms"/><path pathLength="1" d="M3 17.5H9" style="--d:70ms"/><path pathLength="1" d="M9 6.5H14.5A7.5 7.5 0 0 1 14.5 21.5H9Z" style="--d:130ms;--dur:480ms"/><path pathLength="1" d="M22 14H24.2" style="--d:480ms;--dur:200ms"/><circle class="cg-mark-led" cx="25" cy="14" r="2.2"/></svg><span>Type an expression to draw its circuit</span></div>
         </div>
         <div id="synthBar" class="synth-bar" hidden>
-          <div class="synth-lines">
-            <span id="synthXorLine" hidden>XOR form: <span class="synth-expr" id="synthXor"></span></span>
-            <span id="synthSopLine">Minimized SOP: <span class="synth-expr" id="synthExpr"></span></span>
-          </div>
-          <div class="synth-actions">
-            <div class="mode-selector" id="drawMode" role="group" aria-label="Draw the circuit as" hidden>
-              <button class="mode-btn" type="button" data-draw="xor" aria-pressed="true">XOR form</button>
-              <button class="mode-btn" type="button" data-draw="sop" aria-pressed="false">SOP</button>
-            </div>
+          <span><span id="synthLabel">Minimized SOP</span>: <span class="synth-expr" id="synthExpr"></span></span>
+          <span class="synth-actions">
+            <button class="btn-t" type="button" id="xorChip" aria-pressed="true" title="Draw with XOR/XNOR gates when the table has that pattern" hidden>XOR gates</button>
             <button class="btn-copy" type="button" id="editExprBtn">Edit as expression</button>
-          </div>
+          </span>
         </div>
         <div id="overlayInfo" class="overlay-info" aria-live="polite" hidden></div>
         <p id="cgEgg" class="cg-egg" hidden></p>
@@ -523,25 +515,15 @@ function computeTruthTable(ast, varNames) {
   return table;
 }
 
-/* ── Fit: the diagram scales to the frame, from 65% of its drawn size (labels stay readable)
-   up to 125%. Past the 65% floor it scrolls, and Expand opens it full screen. ── */
+/* ── Fit: the diagram scales to the frame, from 75% of its drawn size (labels stay readable)
+   up to 125%. Past the 75% floor it scrolls, and Expand opens it full screen. ── */
 function fitDiagram(svg) {
-  // Trim the layout's empty margins so the drawing itself sets the size.
-  try {
-    var bb = svg.getBBox(), pad = 14;
-    if (bb.width && bb.height) {
-      var cw = Math.ceil(bb.width + pad * 2), ch = Math.ceil(bb.height + pad * 2);
-      svg.setAttribute('viewBox', Math.floor(bb.x - pad) + ' ' + Math.floor(bb.y - pad) + ' ' + cw + ' ' + ch);
-      svg.setAttribute('width', cw);
-      svg.setAttribute('height', ch);
-    }
-  } catch (e) {}
   var w = +svg.getAttribute('width');
   if (!w) return;
   svg.style.width = '100%';
   svg.style.height = 'auto';
   svg.style.maxWidth = Math.round(w * 1.25) + 'px';
-  svg.style.minWidth = Math.round(w * 0.65) + 'px';
+  svg.style.minWidth = Math.round(w * 0.75) + 'px';
   syncExpand();
 }
 function syncExpand() {
@@ -777,17 +759,11 @@ function generate() {
       if (xor && ttDraw === 'xor') { try { drawAst = parse(tokenize(xor.expr)); useXor = true; } catch (e) { drawAst = synth.ast; } }
       lastSynthExpr = useXor ? xor.expr : synth.sopExpr;
       drawCircuit(drawAst, ttVars.slice(), warn);
-      document.getElementById('synthExpr').textContent = synth.sopExpr;
-      document.getElementById('synthXor').textContent = xor ? xor.expr : '';
-      document.getElementById('synthXorLine').hidden = !xor;
-      document.getElementById('synthXorLine').classList.toggle('is-off', !!xor && !useXor);
-      document.getElementById('synthSopLine').classList.toggle('is-off', useXor);
-      var dm = document.getElementById('drawMode');
-      dm.hidden = !xor;
-      dm.querySelectorAll('[data-draw]').forEach(function (b) {
-        var on = b.getAttribute('data-draw') === (useXor ? 'xor' : 'sop');
-        b.classList.toggle('on', on); b.setAttribute('aria-pressed', String(on));
-      });
+      document.getElementById('synthLabel').textContent = useXor ? 'XOR form' : 'Minimized SOP';
+      document.getElementById('synthExpr').textContent = lastSynthExpr;
+      var chip = document.getElementById('xorChip');
+      chip.hidden = !xor;
+      chip.classList.toggle('on', useXor); chip.setAttribute('aria-pressed', String(useXor));
       document.getElementById('synthBar').hidden = false;
       updateKmapLink();
       applyOverlay();
@@ -1263,14 +1239,10 @@ document.addEventListener('DOMContentLoaded', function() {
     else if (e.key === 'x' || e.key === 'X') { e.preventDefault(); setRowValue(idx, 'X'); }
   });
 
-  document.querySelectorAll('#drawMode [data-draw]').forEach(function (b) {
-    b.addEventListener('click', function () {
-      var v = b.getAttribute('data-draw');
-      if (v === ttDraw) return;
-      ttDraw = v;
-      if (window.P14M && P14M.track) P14M.track('feature_use', { tool: 'circuitgen', feature: 'draw_' + v });
-      generate();
-    });
+  document.getElementById('xorChip').addEventListener('click', function () {
+    ttDraw = ttDraw === 'xor' ? 'sop' : 'xor';
+    if (window.P14M && P14M.track) P14M.track('feature_use', { tool: 'circuitgen', feature: 'draw_' + ttDraw });
+    generate();
   });
 
   document.getElementById('editExprBtn').addEventListener('click', function () {
