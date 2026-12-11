@@ -244,7 +244,9 @@
 
     /* Group highlight: pointing at a term or legend swatch dims the other cells */
     /* the other groups keep their hue a notch down; their outlines are muted in JS (shared table borders ignore opacity) */
-    .km-tbl.km-focus .km-cell:not(.km-in) { opacity: .4; }
+    .km-tbl.km-focus .km-cell:not(.km-in) { opacity: .32; }
+    /* a lit cell takes its lit group's hue a step stronger, so a shared cell shows which group is meant */
+    .km-tbl.km-focus .km-cell.km-in { background: color-mix(in srgb, var(--lit) 22%, transparent) !important; }
     .km-cell { transition: opacity var(--dur-quick) var(--ease-out), background var(--dur-quick) var(--ease-out); }
     .km-term { border-radius: 4px; padding: 1px 2px; cursor: default; white-space: nowrap; }
     /* A sum of products, one term per row: the operator in its own column, so the terms line up */
@@ -257,7 +259,7 @@
     .lbl-short { display: none; }
     @media (max-width: 600px) { .lbl-long { display: none; } .lbl-short { display: inline; } }
     #kmRest > .result-label:first-child { margin-top: var(--s-5); }
-    .km-term.on, .km-term:hover { background: var(--select); }
+    .km-term.on, .km-term:hover { background: color-mix(in srgb, var(--accent) 16%, var(--select)); box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--accent) 45%, transparent); }
     .group-item { border-radius: 999px; padding: 2px 8px 2px 4px; cursor: default; }
     .group-item.on { background: var(--select); }
     /* Steps linked to the map: a group step lights its cells; a pinned or pointed step mutes the rest */
@@ -2353,6 +2355,7 @@ function paintBorders(tbl, gis) {
       }
       cell.style['border' + side + 'Color'] = col;
     });
+    if (lit.has(r + ',' + c)) cell.style.setProperty('--lit', lit.get(r + ',' + c)); else cell.style.removeProperty('--lit');
   });
 }
 function highlightGroup(gi) { highlightGroups(gi === null ? null : [gi]); }
