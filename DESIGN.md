@@ -8,7 +8,7 @@ readable in two seconds, with nothing between them and it.
 
 This doctrine is the sibling of Breadmaxxer's (`DESIGN.md` there). It
 borrows the grammar (one loud thing per screen, flat surfaces, roles not
-values, sentence case, accent = action) and the serif.
+values, sentence case, accent = action).
 
 ## The four laws
 
@@ -31,14 +31,14 @@ dark are both first-class; the page follows the system and the toggle
 
 | role | light | dark | job |
 |---|---|---|---|
-| `--bg` | #F5F0E6 | #15130F | page ground |
-| `--surface` | #FBF8F2 | #1E1B17 | cards, inputs |
-| `--well` | #ECE5D8 | #29251F | inner wells, code, table heads |
-| `--well-2` | #E3DACB | #332E27 | slider tracks, deeper wells |
-| `--select` | #EFE3C8 | #3A3328 | selected chip, segment, nav item |
+| `--bg` | #F5F1E9 | #15130F | page ground |
+| `--surface` | #FDFBF7 | #1E1B17 | cards, inputs |
+| `--well` | #F0EBE1 | #29251F | inner wells, code, table heads |
+| `--well-2` | #E6E0D4 | #332E27 | slider tracks, deeper wells |
+| `--select` | #F2E7CE | #3A3328 | selected chip, segment, nav item |
 | `--hover` | ink at 6% | ink at 7% | state layer |
-| `--border` | #DDD4C4 | #36312A | row hairlines |
-| `--border-soft` | #E8E1D4 | #2A2620 | quieter hairlines |
+| `--border` | #E2DBD0 | #36312A | row hairlines |
+| `--border-soft` | #ECE6DC | #2A2620 | quieter hairlines |
 | `--border-strong` | #8A8070 | #6E6457 | control outlines (3:1 on bg) |
 | `--ink` | #1E1B17 | #F1EBDF | headings, values, body |
 | `--ink-2` | #474037 | #CFC6B6 | secondary body, labels |
@@ -62,38 +62,40 @@ role names.
 
 Three faces, all self-hosted latin subsets in `/fonts`:
 
-- **Newsreader** (variable, 400–600, optical size): page and section names,
-  and long reading text. Set at 500. It never sets a control, a label, a
-  number or a button.
-- **Mona Sans** (variable, 200–900): UI and body: controls, labels, rows,
-  card titles, navigation. Text tops out at 600.
-- **Monaspace Neon** (variable, 300–700): data and code. Tabular figures on.
-  Never a label, never a heading, never a button.
+- **Source Serif 4** (variable, 400–700, optical size): names and places:
+  page and section names, the destinations in the tool drawer and the
+  personal menu, and long reading text. Set at 500. It never sets a button,
+  a label or a number.
+- **DM Sans** (variable, 300–800, optical size): UI and body: controls, labels, rows,
+  card titles, group labels and links in the navigation. Text tops out at 600.
+- **JetBrains Mono** (variable, 300–700): data and code. Tabular figures on.
+  Never a label, never a heading, never a button. A value standing alone
+  is mono; a sentence is sans even when it carries numbers.
 
-Preload only what the first screen needs (Newsreader and Mona Sans on
-personal pages; add Monaspace where code or data is above the fold).
+Preload only what the first screen needs (Source Serif 4 and DM Sans on
+personal pages; add JetBrains Mono where code or data is above the fold).
 
 | role | class | spec |
 |---|---|---|
-| display | `h1`, `.t-display` | Newsreader 500, clamp(2.125rem → 3rem), lh 1.05, ls −0.02em |
-| headline | `h2`, `.t-headline` | Newsreader 500, 1.625rem, lh 1.15, ls −0.01em |
-| title | `h3`, `.t-title`, `.result-label`, `.ob-card-title` | Mona Sans 600, 1rem, lh 1.3 |
-| body | `body`, `.t-body` | Mona Sans 400, 1rem, lh 1.55 |
-| lede | `.lede`, `.subtitle` | Mona Sans 400, 1.125rem, ink-2 |
-| label | `.lbl`, `.t-label` | Mona Sans 500, 0.875rem, ink-2, sentence case |
-| meta | `.t-meta` | Mona Sans 400, 0.75rem, muted |
-| data | `.t-data`, `.inp`, `pre.code`, tables of values | Monaspace 400/500, tabular |
+| display | `h1`, `.t-display` | Source Serif 4 500, clamp(2.125rem → 3rem), lh 1.05, ls −0.02em |
+| headline | `h2`, `.t-headline` | Source Serif 4 500, 1.625rem, lh 1.15, ls −0.01em |
+| title | `h3`, `.t-title`, `.result-label`, `.ob-card-title` | DM Sans 600, 1rem, lh 1.3 |
+| body | `body`, `.t-body` | DM Sans 400, 1rem, lh 1.55 |
+| lede | `.lede`, `.subtitle` | DM Sans 400, 1.125rem, ink-2 |
+| label | `.lbl`, `.t-label` | DM Sans 500, 0.875rem, ink-2, sentence case |
+| meta | `.t-meta` | DM Sans 400, 0.75rem, muted |
+| data | `.t-data`, `.inp`, `pre.code`, tables of values | JetBrains Mono 400/500, tabular |
 
 An `h2` that works as a card title or a rail label (`.result-label`,
-`.ob-card-title`, `.learn-rail h2`) stays in Mona Sans.
+`.ob-card-title`, `.learn-rail h2`) stays in DM Sans.
 
 ## Two rooms
 
 **Personal pages** (`/`, `/tools/`, `/vokun/`, `/resume/`): `body.room`. A
-slim sticky masthead: the name "Peter Moses" in Newsreader with the amber
+slim sticky masthead: the name "Peter Moses" in Source Serif 4 with the amber
 bit on the left, folding to "PM" once the page scrolls, and a hamburger on
 the right at every width. The menu drops from the top like a blind (Projects,
-Tools, Learn, Resume, Contact in Newsreader; then the sun/moon switch; then
+Tools, Learn, Resume, Contact in Source Serif 4; then the sun/moon switch; then
 GitHub, LinkedIn, Resume, Email).
 Swipe it up, tap outside, press Esc or the X to tuck it away. One editorial column, 720px (`--col`), on the ground. Lists
 are hairline rows (`.rows`, `.row-name`, `.row-text`), never a card per
@@ -112,7 +114,7 @@ button and slides over the page. Page order on a tool: h1 + one-sentence
 lede → "How it works" disclosure → the tool layout (controls card left,
 results right, one column below 960px) → footer.
 
-**Front page**: the bio is the hero, one Newsreader paragraph with a
+**Front page**: the bio is the hero, one Source Serif 4 paragraph with a
 smooth slider from "Keep it short" to "Sell me more" (five versions of the
 same pitch in `lib/home.js`: the short end adds sentences, the long end
 rewrites). A `</>` "Change view" icon in the header, beside the hamburger
@@ -179,13 +181,34 @@ queue").
 `<title>` under 60 characters, name first; `meta description` 120–155
 characters that says what the tool does; `link rel=canonical`; Open Graph
 and Twitter card with `/og/<page>.png`; `theme-color` for both schemes
-(#F5F0E6 / #15130F);
+(#F5F1E9 / #15130F);
 JSON-LD (`WebApplication` for tools, `Person` + `WebSite` on the front page,
 `CollectionPage` on `/tools/`, `SoftwareApplication` on project pages,
 `ProfilePage` on the resume, `LearningResource` on learn topics); one `h1`; landmarks (`header`, `nav`,
 `main`, `footer`); a skip link. Learn topics are static pages under
 `/learn/<id>/` so each is indexable; the hash router keeps working for
 in-app navigation.
+
+## No build step, and the math is tested
+
+The site is plain HTML, CSS and JavaScript served as written: no framework,
+no bundler, no npm dependencies. GitHub Pages could publish a build, so this
+is a choice, kept because nothing can rot (a page written today runs
+untouched in years), pages load with nothing extra to fetch, and anyone can
+view source and read the real code behind a tool on a learning site. The
+only generators are small Node scripts whose output is committed
+(`scripts/build-learn.mjs` after editing `learn/app.js`).
+
+What a build would buy, tests, does not need one: `node tests/run.mjs` loads
+each tool's live code into Node and checks it against an independent
+reference (`--full` runs the exhaustive versions). Run it before pushing a
+change to a tool's logic, and add a case for every bug fixed.
+
+Simulators show what the hardware does, the way mainstream textbooks teach
+it (Patterson & Hennessy, Harris & Harris, Weste & Harris, Hamacher,
+Parhami): each lane computes its own values through its datapath, and a
+value appears when it would settle under the page's stated delay model.
+Where a niche source disagrees with the mainstream, the mainstream wins.
 
 ## Review-only rules (no grep can hold these)
 

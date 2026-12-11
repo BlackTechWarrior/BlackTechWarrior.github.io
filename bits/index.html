@@ -7,7 +7,7 @@
   <meta name="description" content="Visualize bitwise operations step by step: AND, OR, XOR, shifts, rotates, popcount and more on 4 to 32-bit values, with a variable bank and a reference of common bit tricks.">
   <meta name="author" content="Peter Moses">
   <link rel="canonical" href="https://p14m.com/bits/">
-  <meta name="theme-color" media="(prefers-color-scheme: light)" content="#F5F0E6">
+  <meta name="theme-color" media="(prefers-color-scheme: light)" content="#F5F1E9">
   <meta name="theme-color" media="(prefers-color-scheme: dark)" content="#15130F">
   <meta property="og:type" content="website">
   <meta property="og:site_name" content="p14m">
@@ -26,8 +26,8 @@
   <link rel="icon" href="/favicon.svg" type="image/svg+xml">
   <link rel="icon" type="image/png" sizes="48x48" href="/favicon-48.png">
   <link rel="apple-touch-icon" href="/favicon-48.png">
-  <link rel="preload" href="/fonts/mona-sans-latin.woff2" as="font" type="font/woff2" crossorigin>
-  <link rel="preload" href="/fonts/monaspace-neon-latin.woff2" as="font" type="font/woff2" crossorigin>
+  <link rel="preload" href="/fonts/dm-sans-latin.woff2" as="font" type="font/woff2" crossorigin>
+  <link rel="preload" href="/fonts/jetbrains-mono-latin.woff2" as="font" type="font/woff2" crossorigin>
   <link rel="stylesheet" href="/shared.css">
   <script src="/lib/site.js" defer></script>
   <script type="application/ld+json">{"@context":"https://schema.org","@graph":[{"@type":"WebApplication","name":"Bit manipulation visualizer","url":"https://p14m.com/bits/","description":"Visualize bitwise operations step by step: AND, OR, XOR, shifts, rotates, popcount and more on 4 to 32-bit values, with a variable bank and a reference of common bit tricks.","applicationCategory":"EducationalApplication","operatingSystem":"Any","browserRequirements":"Requires JavaScript","isAccessibleForFree":true,"offers":{"@type":"Offer","price":"0","priceCurrency":"USD"},"author":{"@type":"Person","name":"Peter Moses","url":"https://p14m.com/"},"inLanguage":"en","image":"https://p14m.com/og/bits.png"},{"@type":"BreadcrumbList","itemListElement":[{"@type":"ListItem","position":1,"name":"p14m","item":"https://p14m.com/"},{"@type":"ListItem","position":2,"name":"Bit manipulation visualizer","item":"https://p14m.com/bits/"}]}]}</script>
@@ -41,7 +41,8 @@
     .var-controls .mode-selector { margin-bottom: 0; }
     .var-row { padding: var(--s-4) 0; border-top: 1px solid var(--border-soft); }
     /* Practice flips A only: the other variables step aside */
-    body[data-quiz="target"] #varBank .var-row:not(:first-child) { display: none; }
+    body[data-quiz="target"] #varBank .var-row:not(:first-child),
+    body[data-quiz="target"] #addVarBtn { display: none; }
     body[data-quiz="target"] #varBank .var-row:first-child { padding-bottom: 0; }
     .var-row:first-child { border-top: 0; padding-top: 0; }
     .var-row:last-child { padding-bottom: 0; }
@@ -50,6 +51,22 @@
     .var-value-input { flex: 1; max-width: 180px; padding: 6px 10px; }
     .var-eq { color: var(--muted); font-size: var(--fs-sm); }
     .var-bits { overflow-x: auto; max-width: 100%; padding-bottom: 2px; }
+    .var-icon-btn {
+      display: inline-grid; place-items: center; width: 36px; height: 36px; padding: 0;
+      border: 0; border-radius: 999px; background: transparent;
+      color: var(--ink-2); flex-shrink: 0; margin-left: auto;
+      transition: background var(--dur-quick) var(--ease-out), color var(--dur-quick) var(--ease-out), transform var(--dur-quick) var(--ease-out);
+    }
+    .var-icon-btn svg { width: 18px; height: 18px; transform-origin: center; transition: transform 180ms var(--ease-out); }
+    @media (hover: hover) {
+      .var-icon-btn:hover:not(:disabled) { background: var(--hover); color: var(--ink); }
+      #addVarBtn:hover:not(:disabled) svg { transform: rotate(90deg) scale(1.08); }
+      .var-rm-btn:hover:not(:disabled) { color: var(--error); }
+      .var-rm-btn:hover:not(:disabled) svg { transform: scaleX(1.16); }
+    }
+    .var-icon-btn:active:not(:disabled) { transform: scale(0.92); }
+    .var-icon-btn:disabled { opacity: 0.3; cursor: not-allowed; }
+    @media (prefers-reduced-motion: reduce) { .var-icon-btn, .var-icon-btn svg { transition: none; transform: none !important; } }
 
     /* ── Bit sprint ── */
     .sprint-head { display: flex; align-items: baseline; justify-content: space-between; gap: var(--s-2) var(--s-3); flex-wrap: wrap; margin-bottom: var(--s-3); }
@@ -75,7 +92,7 @@
     .target-more { margin: 0 0 var(--s-4); }
     .target-line b { font-family: var(--font-mono); color: var(--ink); font-weight: 600; }
     .target-line .right { color: var(--success); }
-    .var-head { display: flex; align-items: baseline; justify-content: space-between; gap: var(--s-2) var(--s-3); flex-wrap: wrap; margin-bottom: var(--s-3); }
+    .var-head { display: flex; align-items: center; justify-content: space-between; gap: var(--s-2) var(--s-3); flex-wrap: wrap; margin-bottom: var(--s-3); }
     .var-head .result-label { margin: 0; }
     .magic-note { font-size: var(--fs-md); color: var(--muted); margin: var(--s-2) 0 0; }
 
@@ -98,6 +115,41 @@
     .bit-cell.click:hover { border-color: var(--border-strong); }
     .bit-cell.click:focus-visible { outline: 2px solid var(--accent-ink); outline-offset: 1px; }
     .bit-cell.highlight { background: var(--d1-wash); border-color: var(--d1); color: var(--d1); }
+    /* Shifts, rotates, and step working: one aligned grid per step inside one scroller */
+    .step-scroll { overflow-x: auto; -webkit-overflow-scrolling: touch; touch-action: pan-x pan-y; max-width: 100%; padding-bottom: 4px; }
+    .step-grid {
+      display: grid;
+      grid-template-columns: max-content max-content max-content max-content max-content;
+      column-gap: var(--s-2);
+      row-gap: 5px;
+      align-items: center;
+      width: max-content;
+      padding: 4px 2px;
+      font-family: var(--font-mono);
+      font-variant-numeric: tabular-nums;
+      font-size: var(--fs-xs);
+      color: var(--ink-2);
+    }
+    .step-grid .bit-row { max-width: none; overflow: visible; }
+    .step-grid .step-row-lbl { text-align: right; padding-right: 2px; white-space: nowrap; color: var(--ink-2); }
+    .step-grid .step-row-lbl.is-res { color: var(--ink); font-weight: 600; }
+    .step-grid .step-row-op { color: var(--accent-ink); font-weight: 600; margin-right: 4px; }
+    .step-grid .step-eq { color: var(--muted); text-align: center; }
+    .step-grid .step-dec { text-align: right; padding-left: var(--s-2); color: var(--ink-2); white-space: nowrap; }
+    .step-grid .step-hex { text-align: right; padding-left: var(--s-1); color: var(--muted); white-space: nowrap; }
+    .step-grid .is-res-val { color: var(--ink); font-weight: 600; }
+    .step-grid .step-rule { grid-column: 1 / -1; height: 1px; background: var(--border); margin: 2px 0; }
+    .step-grid .step-ruler { display: flex; align-items: flex-end; gap: 1px; }
+    .step-grid .step-ridx { width: 20px; text-align: center; font-size: 9px; line-height: 11px; color: var(--muted); flex-shrink: 0; }
+    .step-grid .step-ridx.edge { width: 2px; margin: 0 5px; }
+    .bit-cell.spacer { visibility: hidden; }
+    .bit-cell.fill { border-style: dashed; border-color: var(--d1); color: var(--d1); background: var(--d1-wash); }
+    .bit-cell.wrap { border-color: var(--d1); color: var(--d1); background: var(--d1-wash); }
+    .bit-cell.ghost { background: transparent; border-style: dashed; color: var(--muted); opacity: 0.7; text-decoration: line-through; }
+    .shift-edge { width: 2px; align-self: stretch; background: var(--border-strong); margin: 0 5px; border-radius: 1px; flex-shrink: 0; }
+    .move-key { display: flex; flex-wrap: wrap; gap: 6px var(--s-4); align-items: center; padding: 4px 0 2px; font-size: var(--fs-xs); color: var(--muted); }
+    .move-key-item { display: inline-flex; align-items: center; gap: 6px; }
+    .move-key .bit-cell { display: inline-flex; width: 12px; height: 12px; }
     .bit-4 { width: 32px; height: 32px; font-size: 14px; }
     .bit-8 { width: 28px; height: 28px; font-size: 13px; }
     .bit-16 { width: 24px; height: 24px; font-size: 12px; }
@@ -122,6 +174,7 @@
     .chain-vals { font-size: var(--fs-xs); color: var(--muted); flex-shrink: 0; }
 
     /* ── Result and steps ── */
+    .how-to-body code { font-variant-ligatures: none; }   /* == and != stay as typed, not as ligature glyphs */
     .eval-empty { margin: 0; color: var(--muted); font-size: var(--fs-ui); }
     #evalSection:has(#exprResult > *) .eval-empty, #evalSection:has(#historyContainer[style*="block"]) .eval-empty { display: none; }
     #exprResult .result-label { margin-top: 0; }
@@ -129,18 +182,14 @@
     .result-box { display: flex; align-items: center; gap: var(--s-3); margin-top: var(--s-2); flex-wrap: wrap; }
     .result-dec { font-family: var(--font-mono); font-size: var(--fs-ui); font-weight: 600; font-variant-numeric: tabular-nums; }
     .result-hex { font-family: var(--font-mono); font-size: var(--fs-xs); color: var(--muted); }
-    .step-group { padding: var(--s-2) 0; border-top: 1px solid var(--border-soft); }
+    .step-group { padding: var(--s-3) 0; border-top: 1px solid var(--border-soft); }
     .step-group:first-of-type { border-top: 0; }
-    .step-header { display: flex; align-items: center; gap: var(--s-3); padding: 4px 0; font-family: var(--font-mono); font-size: var(--fs-sm); flex-wrap: wrap; }
-    .step-label { font-family: var(--font-sans); font-weight: 500; font-size: var(--fs-xs); color: var(--muted); min-width: 48px; flex-shrink: 0; }
-    .step-expr { min-width: 120px; flex-shrink: 0; font-weight: 500; }
-    .step-eq { color: var(--muted); flex-shrink: 0; }
-    .step-vals { font-size: var(--fs-xs); color: var(--muted); flex-shrink: 0; }
-    .step-operand { display: flex; align-items: center; gap: var(--s-3); padding: 3px 0 3px 60px; font-family: var(--font-mono); font-size: var(--fs-xs); color: var(--ink-2); flex-wrap: wrap; }
-    .step-operand-expr { min-width: 80px; flex-shrink: 0; }
-    .step-applied { padding: 2px 0 4px 60px; font-size: var(--fs-xs); color: var(--muted); }
-    .step-from-ref { font-family: var(--font-sans); font-size: var(--fs-2xs); color: var(--muted); }
-    .step-overflow { padding-left: 60px; margin-top: 2px; }
+    .step-header { display: flex; align-items: baseline; gap: var(--s-2) var(--s-3); margin-bottom: var(--s-2); flex-wrap: wrap; }
+    .step-label { font-family: var(--font-sans); font-weight: 600; font-size: var(--fs-xs); color: var(--muted); flex-shrink: 0; }
+    .step-expr { font-family: var(--font-mono); font-size: var(--fs-sm); font-weight: 600; color: var(--ink); }
+    .step-applied { padding: 4px 0 0; font-size: var(--fs-xs); color: var(--muted); line-height: 1.5; }
+    .step-from-ref { font-family: var(--font-sans); font-size: var(--fs-2xs); color: var(--muted); margin-left: 4px; font-weight: 400; }
+    .step-overflow { margin-top: 4px; }
 
     /* ── History ── */
     .history-list { max-height: 200px; overflow-y: auto; margin-top: var(--s-2); }
@@ -167,13 +216,11 @@
       .bit-8 { width: 24px; height: 24px; font-size: 12px; }
       .bit-16 { width: 20px; height: 20px; font-size: 10px; }
       .bit-32 { width: 18px; height: 18px; font-size: 9px; }
-      .bit-small { width: 16px; height: 16px; font-size: 9px; }
+      .bit-small { width: 18px; height: 18px; font-size: 9px; }
+      .step-grid .step-ridx { width: 18px; }
       .var-top { flex-wrap: wrap; }
       .var-value-input { max-width: 140px; }
-      .step-header, .trick-row { font-size: var(--fs-xs); gap: var(--s-2); }
-      .step-operand, .step-applied, .step-overflow { padding-left: 0; }
-      .step-label { min-width: 0; }
-      .step-expr { min-width: 0; }
+      .trick-row { font-size: var(--fs-xs); gap: var(--s-2); }
       .trick-name { min-width: 100px; }
       .trick-expr { min-width: 0; }
       .ref-table tr { display: flex; flex-wrap: wrap; gap: 2px 0; }
@@ -248,24 +295,50 @@
     <details class="how-to">
       <summary>How it works</summary>
       <div class="how-to-body">
-        <p>This bit manipulation visualizer lets you evaluate bitwise expressions step by step and see the binary result of every operation. Define variables, toggle individual bits, and use operators like AND, OR, XOR, shifts, and rotates to explore how bitwise logic works at the bit level.</p>
-        <ul>
-          <li>Define variables in the <strong>variable bank</strong> (up to 6). Click any bit cell to toggle it, or type a value directly.</li>
-          <li>Enter expressions like <code>(A &gt;&gt; 4) &amp; 0xF</code> and press Enter to evaluate. Numbers work on their own too: <code>255 + 1</code> or <code>0xFF &amp; 0x0F</code>.</li>
-          <li><strong>Number literals</strong> work in decimal (<code>255</code>), hex (<code>0xFF</code>), binary (<code>0b11111111</code>), and octal (<code>0o377</code>).</li>
-          <li><strong>Equality:</strong> <code>==</code> and <code>!=</code> compare two expressions and return 1 (true) or 0 (false), e.g. <code>A &amp; 1 == 0</code>.</li>
-          <li><strong>Functions:</strong> <code>rol(val, n)</code> and <code>ror(val, n)</code> for bitwise rotate left/right. <code>popcount(val)</code> counts set bits, <code>clz(val)</code> counts leading zeros, <code>ctz(val)</code> counts trailing zeros. <code>udiv(a, b)</code> and <code>urem(a, b)</code> divide reading both operands as unsigned.</li>
-          <li><strong>Division:</strong> <code>/</code> and <code>%</code> read both operands as signed (two&rsquo;s complement) and truncate toward zero, like C on signed integers. The remainder takes the sign of the dividend. In 8-bit, <code>255 / 2</code> is <code>-1 / 2</code> = 0; use <code>udiv(255, 2)</code> for 127.</li>
-          <li><strong>Shifts:</strong> <code>&lt;&lt;</code> and <code>&gt;&gt;&gt;</code> fill with zeros, <code>&gt;&gt;</code> copies the sign bit (arithmetic shift). The count is read as unsigned and is not reduced: a count equal to the bit width or more gives 0, or all copies of the sign bit for <code>&gt;&gt;</code>. JavaScript would take the count mod 32, and C leaves it undefined.</li>
-          <li><strong>Operator precedence</strong> (low to high): <code>== !=</code>, then <code>|</code>, <code>^</code>, <code>&amp;</code>, shifts <code>&lt;&lt; &gt;&gt; &gt;&gt;&gt;</code>, <code>+ -</code>, <code>* / %</code>, unary <code>~ -</code>, then functions. Use parentheses to override.</li>
-          <li><strong>Chain mode:</strong> toggle it on to pipe results between expressions. Use <code>$</code> to reference the previous step's result, e.g. <code>A &gt;&gt; 4</code> then <code>$ &amp; 0xF</code>.</li>
-          <li>Arrow keys <strong>Up/Down</strong> in the expression input to cycle through history. Press <strong>Escape</strong> to clear.</li>
-          <li>Changing <strong>bit width</strong> resets all variable values to 0 and clears the chain.</li>
-          <li>A <span class="overflow-val">red Dec value</span> means signed overflow: the true result, reading the operands as signed, does not fit in the bit width. A <span class="overflow-val">red Unsigned value</span> means unsigned overflow: reading the operands as unsigned, the true result does not fit (a carry or borrow out).</li>
-          <li>The <strong>Bit tricks</strong> section at the bottom follows the last focused variable.</li>
-          <li><strong>Bit sprint</strong> gives you 60 seconds of bit tricks on random values at the current width. Answer in decimal, <code>0x</code> or <code>0b</code>; every right answer scores and builds a streak, and the best score is kept per width.</li>
-          <li><strong>Practice</strong> in the Variables card names a value; flip A&rsquo;s bits until A equals it, in as few flips as you can.</li>
+        <h3>Evaluate</h3>
+        <ol class="how-steps">
+          <li>Set values in the <strong>variable bank</strong> (up to 6): click a bit cell to toggle it, or type a value. Changing the <strong>bit width</strong> resets every variable to 0 and clears the chain.</li>
+          <li>Type an expression like <code>(A &gt;&gt; 4) &amp; 0xF</code> and press Enter. Plain numbers work too: <code>255 + 1</code>, <code>0xFF &amp; 0x0F</code>. Literals can be decimal (<code>255</code>), hex (<code>0xFF</code>), binary (<code>0b11111111</code>) or octal (<code>0o377</code>).</li>
+          <li>To pipe results, turn on <strong>Chain mode</strong> and use <code>$</code> for the previous step&rsquo;s result: <code>A &gt;&gt; 4</code>, then <code>$ &amp; 0xF</code>. A result already on screen becomes step 1, and typing <code>$</code> outside chain mode turns chain mode on the same way.</li>
+        </ol>
+        <ul class="how-keys" aria-label="Keyboard, in the expression input">
+          <li><kbd>Enter</kbd>evaluate</li>
+          <li><kbd>&uarr;</kbd><kbd>&darr;</kbd>history</li>
+          <li><kbd>Esc</kbd>clear</li>
         </ul>
+        <h3>Operators, loosest to tightest</h3>
+        <table class="how-table">
+          <tbody>
+            <tr><th scope="row">Equality</th><td><code>==</code> <code>!=</code></td></tr>
+            <tr><th scope="row">Bitwise</th><td><code>|</code>, then <code>^</code>, then <code>&amp;</code></td></tr>
+            <tr><th scope="row">Shifts</th><td><code>&lt;&lt;</code> <code>&gt;&gt;</code> <code>&gt;&gt;&gt;</code></td></tr>
+            <tr><th scope="row">Additive</th><td><code>+</code> <code>-</code></td></tr>
+            <tr><th scope="row">Multiplicative</th><td><code>*</code> <code>/</code> <code>%</code></td></tr>
+            <tr><th scope="row">Unary</th><td><code>~</code> <code>-</code></td></tr>
+            <tr><th scope="row">Functions</th><td>tightest of all</td></tr>
+          </tbody>
+        </table>
+        <p class="how-note">Parentheses override the order. <code>==</code> and <code>!=</code> give 1 (true) or 0 (false): <code>A &amp; 1 == 0</code>.</p>
+        <h3>Functions</h3>
+        <dl class="how-terms">
+          <dt><code>rol(val, n)</code> <code>ror(val, n)</code></dt><dd>Rotate left, right.</dd>
+          <dt><code>popcount(val)</code></dt><dd>Counts set bits.</dd>
+          <dt><code>clz(val)</code> <code>ctz(val)</code></dt><dd>Count leading, trailing zeros.</dd>
+          <dt><code>udiv(a, b)</code> <code>urem(a, b)</code></dt><dd>Divide reading both operands as unsigned.</dd>
+        </dl>
+        <h3>Rules that differ from JavaScript</h3>
+        <dl class="how-terms">
+          <dt>Division</dt><dd><code>/</code> and <code>%</code> read both operands as signed (two&rsquo;s complement) and truncate toward zero, like C on signed integers; the remainder takes the dividend&rsquo;s sign. In 8 bits <code>255 / 2</code> is <code>-1 / 2</code> = 0; <code>udiv(255, 2)</code> gives 127.</dd>
+          <dt>Shifts</dt><dd><code>&lt;&lt;</code> and <code>&gt;&gt;&gt;</code> fill with zeros; <code>&gt;&gt;</code> copies the sign bit. The count is read as unsigned and not taken mod the width: the width or more gives 0, or all sign bits for <code>&gt;&gt;</code>. A computed count such as <code>(200+56)</code> wraps first like any result (256 is 0 in 8 bits). JavaScript takes the count mod 32; C leaves it undefined.</dd>
+          <dt>Overflow</dt><dd>A <span class="overflow-val">red Dec value</span> is signed overflow: reading the operands as signed, the true result does not fit. A <span class="overflow-val">red Unsigned value</span> is unsigned overflow: reading them as unsigned, it does not fit (a carry or borrow out).</dd>
+        </dl>
+        <h3>Practice</h3>
+        <dl class="how-terms">
+          <dt>Bit tricks</dt><dd>The section at the bottom follows the last focused variable.</dd>
+          <dt>Bit sprint</dt><dd>60 seconds of bit tricks on random values at the current width. Answer in decimal, <code>0x</code> or <code>0b</code>; each right answer scores and builds a streak, and the best score is kept per width.</dd>
+          <dt>Practice</dt><dd>In the Variables card: it names a value, and you flip A&rsquo;s bits until A equals it, in as few flips as you can.</dd>
+        </dl>
+        <p class="how-more">Go deeper: <a href="/learn/twos-complement/">Two&rsquo;s complement</a> &middot; <a href="/learn/overflow-detection/">Overflow detection</a> &middot; <a href="/learn/sign-extension/">Sign extension</a> &middot; <a href="/learn/barrel-shifter/">Barrel shifter</a></p>
       </div>
     </details>
 
@@ -282,8 +355,6 @@
             </div>
           </div>
           <div class="var-controls" style="margin-bottom:0;">
-            <button class="btn-t" id="addVarBtn">Add variable</button>
-            <button class="btn-t" id="rmVarBtn">Remove variable</button>
             <button class="btn-t btn-reset" type="button" id="resetBtn" title="Back to how the tool opens (Ctrl+Z undoes it)">Reset</button>
           </div>
         </div>
@@ -383,13 +454,16 @@
 let bitWidth = 8;
 let variables = [
   { name: 'A', value: 0 },
-  { name: 'B', value: 0 },
 ];
+if (new URLSearchParams(location.search).has('b')) {
+  variables.push({ name: 'B', value: 0 });
+}
 let activeVarIndex = 0;
 let history = [];
 let historyIndex = -1;
 let chainMode = false;
 let chainSteps = [];
+let shownExpr = null;   // the expression whose result is on screen outside chain mode; chaining starts from it
 
 /* ═══════════════════════ Helpers ═══════════════════════ */
 
@@ -433,14 +507,25 @@ function toUnsigned(v) {
   return v;
 }
 
-// Undo: what every variable held before a bit flip
+// Undo: what every variable held before a bit flip or reset
 function snapVars() {
-  const vals = variables.map(v => v.value);
+  const snap = variables.map(v => ({ name: v.name, value: v.value }));
+  const prevActive = activeVarIndex;
   return () => {
-    vals.forEach((x, i) => { if (variables[i]) variables[i].value = x; });
+    variables = snap.map(v => ({ name: v.name, value: v.value }));
+    activeVarIndex = Math.min(prevActive, variables.length - 1);
     renderAll();
     if (document.getElementById('exprInput').value.trim()) evaluate();
   };
+}
+
+// A literal's value. Past 2^53 parseInt drops low bits, so big literals are read exactly and kept
+// as 2^32 + (value mod 2^32): masking still sees the right low bits, and it still reads as too big.
+function parseLit(digits, radix) {
+  const v = parseInt(digits, radix);
+  if (!(v > 0xFFFFFFFF)) return v;
+  const prefix = { 16: '0x', 2: '0b', 8: '0o', 10: '' }[radix];
+  return Number(BigInt(prefix + digits) % 0x100000000n) + 0x100000000;
 }
 
 function parseValue(str) {
@@ -451,10 +536,10 @@ function parseValue(str) {
   if (str[0] === '-') { neg = true; str = str.substring(1).trim(); }
 
   let val;
-  if (/^0[xX]/.test(str)) val = parseInt(str.substring(2), 16);
-  else if (/^0[bB]/.test(str)) val = parseInt(str.substring(2), 2);
-  else if (/^0[oO]/.test(str)) val = parseInt(str.substring(2), 8);
-  else val = parseInt(str, 10);
+  if (/^0[xX]/.test(str)) val = parseLit(str.substring(2), 16);
+  else if (/^0[bB]/.test(str)) val = parseLit(str.substring(2), 2);
+  else if (/^0[oO]/.test(str)) val = parseLit(str.substring(2), 8);
+  else val = /^\d+$/.test(str) ? parseLit(str, 10) : parseInt(str, 10);
 
   if (isNaN(val)) return 0;
   if (neg) val = -val;
@@ -577,6 +662,11 @@ function renderVarBank() {
     html += '<input class="inp var-name-input" value="' + escHtml(v.name) + '" data-var-idx="' + i + '" data-field="name" maxlength="4" spellcheck="false" aria-label="Variable name">';
     html += '<span class="var-eq">=</span>';
     html += '<input class="inp var-value-input" value="' + escHtml(toSigned(v.value).toString()) + '" data-var-idx="' + i + '" data-field="value" placeholder="0" spellcheck="false" data-literal data-step' + (i < 2 ? ' data-param="' + 'ab'[i] + '"' : '') + ' aria-label="Value for variable ' + escHtml(v.name) + '">';
+    if (i === 0) {
+      html += '<button class="var-icon-btn" type="button" id="addVarBtn" aria-label="Add variable" title="Add variable"' + (variables.length >= 6 ? ' disabled' : '') + '><svg viewBox="0 0 256 256" aria-hidden="true"><path d="M40 128h176M128 40v176" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="16"/></svg></button>';
+    } else {
+      html += '<button class="var-icon-btn var-rm-btn" type="button" data-rm-idx="' + i + '" aria-label="Remove variable ' + escHtml(v.name) + '" title="Remove variable ' + escHtml(v.name) + '"><svg viewBox="0 0 256 256" aria-hidden="true"><path d="M40 128h176" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="16"/></svg></button>';
+    }
     html += '</div>';
     html += '<div class="var-bits" data-var-idx="' + i + '" data-rove="bits-' + i + '">';
     html += renderBitCells(v.value, true);
@@ -585,6 +675,25 @@ function renderVarBank() {
     html += '</div>';
   });
   container.innerHTML = html;
+
+  const addBtn = document.getElementById('addVarBtn');
+  if (addBtn) {
+    addBtn.addEventListener('click', addVariable);
+  }
+
+  // Attach remove handlers on added variables
+  container.querySelectorAll('.var-rm-btn').forEach(btn => {
+    btn.addEventListener('click', function() {
+      let idx = parseInt(this.dataset.rmIdx);
+      if (idx <= 0 || idx >= variables.length) return;
+      P14M.history.push(snapVars());
+      variables.splice(idx, 1);
+      if (activeVarIndex === idx) activeVarIndex = Math.min(idx, variables.length - 1);
+      else if (activeVarIndex > idx) activeVarIndex--;
+      renderAll();
+      if (document.getElementById('exprInput').value.trim()) evaluate();
+    });
+  });
 
   // Attach click handlers for bit cells
   container.querySelectorAll('.bit-cell.click').forEach(cell => {
@@ -725,26 +834,26 @@ function tokenize(expr) {
           i += 2;
           while (i < s.length && /[0-9a-fA-F]/.test(s[i])) i++;
           if (i === start + 2) throw new Error('"' + s.substring(start, i) + '" needs at least one hex digit after it, e.g. 0xFF');
-          tokens.push({ type: TK.NUM, value: parseInt(s.substring(start, i), 16), raw: s.substring(start, i) });
+          tokens.push({ type: TK.NUM, value: parseLit(s.substring(start + 2, i), 16), raw: s.substring(start, i) });
           continue;
         }
         if (s[i+1] === 'b' || s[i+1] === 'B') {
           i += 2;
           while (i < s.length && (s[i] === '0' || s[i] === '1')) i++;
           if (i === start + 2) throw new Error('"' + s.substring(start, i) + '" needs at least one binary digit after it, e.g. 0b1010');
-          tokens.push({ type: TK.NUM, value: parseInt(s.substring(start + 2, i), 2), raw: s.substring(start, i) });
+          tokens.push({ type: TK.NUM, value: parseLit(s.substring(start + 2, i), 2), raw: s.substring(start, i) });
           continue;
         }
         if (s[i+1] === 'o' || s[i+1] === 'O') {
           i += 2;
           while (i < s.length && s[i] >= '0' && s[i] <= '7') i++;
           if (i === start + 2) throw new Error('"' + s.substring(start, i) + '" needs at least one octal digit after it, e.g. 0o17');
-          tokens.push({ type: TK.NUM, value: parseInt(s.substring(start + 2, i), 8), raw: s.substring(start, i) });
+          tokens.push({ type: TK.NUM, value: parseLit(s.substring(start + 2, i), 8), raw: s.substring(start, i) });
           continue;
         }
       }
       while (i < s.length && s[i] >= '0' && s[i] <= '9') i++;
-      tokens.push({ type: TK.NUM, value: parseInt(s.substring(start, i), 10), raw: s.substring(start, i) });
+      tokens.push({ type: TK.NUM, value: parseLit(s.substring(start, i), 10), raw: s.substring(start, i) });
       continue;
     }
 
@@ -910,14 +1019,127 @@ function checkOverflow(signedFull, unsignedFull) {
   return { signedOverflow: signedFlag, unsignedOverflow: unsignedFlag };
 }
 
+// ── Shifts and rotates, drawn as moves ──
+function plural(k, one, many) { return k + ' ' + (k === 1 ? one : (many || one + 's')); }
+function shiftDesc(op, count, v) {
+  const sign = (toUnsigned(v) >>> (bitWidth - 1)) & 1;
+  if (count >= bitWidth) {
+    return op === '>>'
+      ? 'The count is the width or more, so every bit is pushed off the right end and the sign bit (' + sign + ') fills every place.'
+      : 'The count is the width or more, so every bit is pushed off the ' + (op === '<<' ? 'left' : 'right') + ' end and zeros fill every place.';
+  }
+  if (count === 0) return 'Shifting by 0 leaves every bit where it is.';
+  if (op === '<<') return 'Every bit moves ' + plural(count, 'place') + ' left. The ' + plural(count, 'bit') + ' pushed off the left end ' + (count === 1 ? 'is' : 'are') + ' dropped, and ' + plural(count, 'zero') + ' fill in on the right.';
+  if (op === '>>') return 'Arithmetic shift: every bit moves ' + plural(count, 'place') + ' right. The ' + plural(count, 'bit') + ' pushed off the right end ' + (count === 1 ? 'is' : 'are') + ' dropped, and ' + plural(count, 'copy', 'copies') + ' of the sign bit (' + sign + ') fill in on the left, so the sign is kept.';
+  return 'Logical shift: every bit moves ' + plural(count, 'place') + ' right. The ' + plural(count, 'bit') + ' pushed off the right end ' + (count === 1 ? 'is' : 'are') + ' dropped, and ' + plural(count, 'zero') + ' fill in on the left.';
+}
+function rotateDesc(name, k, typed) {
+  const wrapNote = typed !== k ? ' (' + typed + ' mod ' + bitWidth + ' = ' + k + ')' : '';
+  if (k === 0) return 'Rotating by a multiple of the width' + wrapNote + ' leaves every bit where it is.';
+  return name === 'rol'
+    ? 'Every bit moves ' + plural(k, 'place') + ' left' + wrapNote + ', and the ' + plural(k, 'bit') + ' pushed off the left end come back in on the right. Nothing is lost.'
+    : 'Every bit moves ' + plural(k, 'place') + ' right' + wrapNote + ', and the ' + plural(k, 'bit') + ' pushed off the right end come back in on the left. Nothing is lost.';
+}
+// Cells for one row: main holds bitWidth cells (MSB first), gutter sits past one edge
+function moveCells(cells) {
+  let h = '';
+  cells.forEach((c, idx) => {
+    if (c.edge) { h += '<div class="shift-edge" aria-hidden="true"></div>'; return; }
+    if (c.gap) { h += '<div class="nibble-gap"></div>'; return; }
+    h += '<div class="bit-cell bit-small' + (c.bit === null ? ' spacer' : (c.bit ? ' b1' : ' b0')) + (c.cls ? ' ' + c.cls : '') + '"' + (c.title ? ' title="' + c.title + '"' : '') + '>' + (c.bit === null ? '' : c.bit) + '</div>';
+  });
+  return h;
+}
+function withGaps(list) {
+  const out = [];
+  list.forEach((c, i) => { if (i > 0 && (bitWidth - i) % 4 === 0) out.push({ gap: true }); out.push(c); });
+  return out;
+}
+function renderBitRuler(leftPad, rightPad) {
+  let h = '<div class="step-ruler" aria-hidden="true">';
+  for (let j = 0; j < leftPad; j++) h += '<span class="step-ridx"></span>';
+  if (leftPad > 0) h += '<span class="step-ridx edge"></span>';
+  for (let i = bitWidth - 1; i >= 0; i--) {
+    if (i < bitWidth - 1 && (i + 1) % 4 === 0) h += '<div class="nibble-gap"></div>';
+    const show = (i === bitWidth - 1 || i === 0 || i % 4 === 0);
+    h += '<span class="step-ridx">' + (show ? i : '') + '</span>';
+  }
+  if (rightPad > 0) h += '<span class="step-ridx edge"></span>';
+  for (let j = 0; j < rightPad; j++) h += '<span class="step-ridx"></span>';
+  return h + '</div>';
+}
+
+function renderMove(step) {
+  const W = bitWidth, op = step.move.op, k = step.move.count;
+  const v = toUnsigned(step.operands[0].value), r = toUnsigned(step.result);
+  const bitAt = (x, i) => (x >>> i) & 1;               // i = 0 is the least significant bit
+  const isShift = op === '<<' || op === '>>' || op === '>>>';
+  const kk = Math.min(k, W);                            // places that move off (all of them past the width)
+  const inRow = [], outRow = [];
+  for (let i = W - 1; i >= 0; i--) {
+    inRow.push({ bit: bitAt(v, i) });
+    let cls = '', title = '';
+    if (isShift && op === '<<' && i < kk) { cls = 'fill'; title = 'filled in with 0'; }
+    if (isShift && op !== '<<' && i >= W - kk) { cls = 'fill'; title = op === '>>' ? 'copy of the sign bit' : 'filled in with 0'; }
+    if (op === 'rol' && i < k) { cls = 'wrap'; title = 'came back in from the left end'; }
+    if (op === 'ror' && i >= W - k) { cls = 'wrap'; title = 'came back in from the right end'; }
+    outRow.push({ bit: bitAt(r, i), cls, title });
+  }
+  const lost = [], blank = [];
+  if (isShift && kk > 0) {
+    for (let j = 0; j < kk; j++) {
+      const i = op === '<<' ? W - kk + j : kk - 1 - j;
+      lost.push({ bit: bitAt(v, i), cls: 'ghost', title: 'pushed off and dropped' });
+      blank.push({ bit: null });
+    }
+  }
+  const left = isShift && op === '<<' && kk > 0, right = isShift && op !== '<<' && kk > 0;
+  const rowIn = (left ? blank.concat([{ edge: true }]) : []).concat(withGaps(inRow)).concat(right ? [{ edge: true }].concat(blank) : []);
+  const rowOut = (left ? lost.concat([{ edge: true }]) : []).concat(withGaps(outRow)).concat(right ? [{ edge: true }].concat(lost) : []);
+  const opName = { '<<': '<<', '>>': '>>', '>>>': '>>>', rol: 'rol', ror: 'ror' }[op];
+  const refNote = step.operands[0].fromStep ? '<span class="step-from-ref">(step ' + step.operands[0].fromStep + ')</span>' : '';
+  let h = '<div class="step-scroll"><div class="step-grid">';
+  // Bit index ruler
+  h += '<span></span><span></span>' + renderBitRuler(left ? kk : 0, right ? kk : 0) + '<span></span><span></span>';
+  // Input row
+  h += '<span class="step-row-lbl">' + escHtml(step.operands[0].expr) + refNote + '</span>';
+  h += '<span class="step-eq">=</span>';
+  h += '<div class="bit-row">' + moveCells(rowIn) + '</div>';
+  h += '<span class="step-dec">' + escHtml(toSigned(v).toString()) + '</span>';
+  h += '<span class="step-hex">' + escHtml(fmtHex(v)) + '</span>';
+  // Divider
+  h += '<div class="step-rule"></div>';
+  // Result row
+  h += '<span class="step-row-lbl is-res"><span class="step-row-op">' + opName + '</span>' + k + '</span>';
+  h += '<span class="step-eq">=</span>';
+  h += '<div class="bit-row">' + moveCells(rowOut) + '</div>';
+  h += '<span class="step-dec is-res-val">' + escHtml(toSigned(r).toString()) + '</span>';
+  h += '<span class="step-hex is-res-val">' + escHtml(fmtHex(r)) + '</span>';
+  h += '</div></div>';
+  const notes = [];
+  if (step.move.countText !== String(k)) notes.push('count: ' + escHtml(step.move.countText));
+  if (notes.length) h += '<div class="move-key">' + notes.join('; ') + '</div>';
+  const keys = [];
+  if (isShift && kk > 0) keys.push('<span class="move-key-item"><span class="bit-cell bit-small fill b0" aria-hidden="true"></span> filled in</span>', '<span class="move-key-item"><span class="bit-cell bit-small ghost b0" aria-hidden="true"></span> pushed off</span>');
+  if (!isShift && k > 0) keys.push('<span class="move-key-item"><span class="bit-cell bit-small wrap b0" aria-hidden="true"></span> came back around</span>');
+  if (keys.length) h += '<div class="move-key">' + keys.join('') + '</div>';
+  return h;
+}
+
 // Evaluator with hierarchical step collection and overflow detection
 function evalAST(node, env) {
   let steps = [];
+  // A child joined by a looser operator keeps its parentheses in the step text: B << (1 + 2), not B << 1 + 2
+  const PREC = { '==': 1, '!=': 1, '|': 2, '^': 3, '&': 4, '<<': 5, '>>': 5, '>>>': 5, '+': 6, '-': 6, '*': 7, '/': 7, '%': 7 };
+  const wrap = (c, parentOp, right) => c.prec !== undefined && (c.prec < PREC[parentOp] || (right && c.prec === PREC[parentOp])) ? '(' + c.expr + ')' : c.expr;
+  // A count typed in the box (or a variable) is shown as it was typed; a computed one says where it came from
+  const countText = c => c.stepRef ? c.expr + ' = ' + toUnsigned(c.value) + ' (from step ' + c.stepRef + ')'
+    : c.literal ? c.expr : c.expr + ' = ' + toUnsigned(c.value);
 
   function ev(n) {
     if (n.type === 'num') {
       let v = applyMask(n.value);
-      return { value: v, expr: n.raw, count: n.value };
+      return { value: v, expr: n.raw, count: n.value, literal: true };
     }
     if (n.type === 'var') {
       let name = n.name;
@@ -942,6 +1164,7 @@ function evalAST(node, env) {
       let exprStr = n.op + '(' + operand.expr + ')';
       let step = {
         expr: exprStr,
+        op: n.op,
         result: result,
         operands: [{ expr: operand.expr, value: operand.value, fromStep: operand.stepRef || null }],
         operation: desc,
@@ -985,11 +1208,17 @@ function evalAST(node, env) {
       let operands = args.map(a => ({ expr: a.expr, value: a.value, fromStep: a.stepRef || null }));
       let step = {
         expr: exprStr,
+        op: n.op,
         result: result,
         operands: operands,
         operation: fn.desc,
         overflow: null
       };
+      if (n.name === 'rol' || n.name === 'ror') {
+        const k = ((args[1].value % bitWidth) + bitWidth) % bitWidth;
+        step.move = { op: n.name, count: k, countText: countText(args[1]) };
+        step.operation = rotateDesc(n.name, k, toUnsigned(args[1].value));
+      }
       steps.push(step);
       return { value: result, expr: exprStr, stepRef: steps.length };
     }
@@ -1034,15 +1263,15 @@ function evalAST(node, env) {
         case '<<':
           result = count >= bitWidth ? 0 : applyMask(leftVal << count);
           overflow = checkOverflow(sl * Math.pow(2, count), ul * Math.pow(2, count));
-          desc = 'shifted left ' + count;
+          desc = shiftDesc('<<', count, leftVal);
           break;
         case '>>':
           result = count >= bitWidth ? applyMask(sl < 0 ? -1 : 0) : applyMask(sl >> count);
-          desc = 'arithmetic shift right ' + count;
+          desc = shiftDesc('>>', count, leftVal);
           break;
         case '>>>':
           result = count >= bitWidth ? 0 : applyMask(ul >>> count);
-          desc = 'logical shift right ' + count;
+          desc = shiftDesc('>>>', count, leftVal);
           break;
         case '&':
           result = applyMask(leftVal & rightVal);
@@ -1067,9 +1296,10 @@ function evalAST(node, env) {
       }
 
 
-      let exprStr = left.expr + ' ' + n.op + ' ' + right.expr;
+      let exprStr = wrap(left, n.op, false) + ' ' + n.op + ' ' + wrap(right, n.op, true);
       let step = {
         expr: exprStr,
+        op: n.op,
         result: result,
         operands: [
           { expr: left.expr, value: left.value, fromStep: left.stepRef || null },
@@ -1078,8 +1308,11 @@ function evalAST(node, env) {
         operation: desc,
         overflow: overflow
       };
+      if (n.op === '<<' || n.op === '>>' || n.op === '>>>') {
+        step.move = { op: n.op, count: count, countText: countText(right) };
+      }
       steps.push(step);
-      return { value: result, expr: exprStr, stepRef: steps.length };
+      return { value: result, expr: exprStr, stepRef: steps.length, prec: PREC[n.op] };
     }
   }
 
@@ -1100,16 +1333,18 @@ function evaluate() {
   resultDiv.innerHTML = '';
   stepsDiv.innerHTML = '';
 
-  if (!expr) return;
+  if (!expr) { if (!chainMode) shownExpr = null; return; }
 
   try {
     // Check for $ usage
     let hasDollar = /\$/.test(expr);
+    // $ outside chain mode means the result on screen: chain mode turns on with it as step 1
     if (hasDollar && !chainMode) {
-      throw new Error('$ is only available in chain mode');
+      if (!shownExpr) throw new Error('$ is the previous result: evaluate an expression first');
+      setChainMode(true);
     }
     if (hasDollar && chainMode && chainSteps.length === 0) {
-      throw new Error('No previous result: $ is not available in the first step');
+      throw new Error('$ is the previous result: evaluate an expression first');
     }
 
     // Build env from variables
@@ -1134,6 +1369,8 @@ function evaluate() {
       chainSteps.push({ expr: expr, result: evalResult.result });
       renderChainPipeline();
       input.value = '';
+    } else {
+      shownExpr = expr;
     }
 
     // Add to history — in chain mode, substitute $ with its concrete value
@@ -1170,46 +1407,54 @@ function evaluate() {
     if (bitWidth === 32 && MAGIC[toUnsigned(rv)]) html += '<p class="magic-note">' + fmtHex(rv) + ': ' + MAGIC[toUnsigned(rv)] + '.</p>';
     resultDiv.innerHTML = html;
 
-    // Render hierarchical steps
+    // Render hierarchical steps: each step aligns operands above a divider and the result directly underneath
     if (steps.length > 0) {
+      const opBadge = (step) => (step.operands.length === 2 && step.op)
+        ? '<span class="step-row-op">' + escHtml(step.op) + '</span>'
+        : '';
       let sHtml = '<div class="result-label">Steps</div>';
       for (let i = 0; i < steps.length; i++) {
         let step = steps[i];
-        let prevVal = i > 0 ? steps[i - 1].result : undefined;
 
         sHtml += '<div class="step-group">';
-
-        // Step header
         sHtml += '<div class="step-header">';
         sHtml += '<span class="step-label">Step ' + (i + 1) + '</span>';
         sHtml += '<span class="step-expr">' + escHtml(step.expr) + '</span>';
-        sHtml += '<span class="step-eq">=</span>';
-        sHtml += renderSmallBitCells(step.result, prevVal);
-        sHtml += '<span class="step-vals">' + escHtml(toSigned(step.result).toString()) + '&nbsp;&nbsp;' + escHtml(fmtHex(step.result)) + '</span>';
         sHtml += '</div>';
 
-        // Operand rows
-        for (let j = 0; j < step.operands.length; j++) {
-          let op = step.operands[j];
-          sHtml += '<div class="step-operand">';
-          sHtml += '<span class="step-operand-expr">' + escHtml(op.expr) + '</span>';
-          sHtml += '<span class="step-eq">=</span>';
-          sHtml += renderSmallBitCells(op.value);
-          sHtml += '<span class="step-vals">' + escHtml(toSigned(op.value).toString()) + '&nbsp;&nbsp;' + escHtml(fmtHex(op.value)) + '</span>';
-          if (op.fromStep) {
-            sHtml += '<span class="step-from-ref">(from step ' + op.fromStep + ')</span>';
-          }
+        if (step.move) {
+          sHtml += renderMove(step);
+          sHtml += '<div class="step-applied">' + escHtml(step.operation) + '</div>';
+          if (step.overflow) sHtml += '<div class="format-line step-overflow">' + formatLine(step.result, step.overflow) + '</div>';
           sHtml += '</div>';
+          continue;
         }
 
-        // Operation description
-        sHtml += '<div class="step-applied">' + escHtml(step.operation) + '</div>';
+        // Unified column-aligned grid: ruler -> operands -> hairline -> result
+        sHtml += '<div class="step-scroll"><div class="step-grid">';
+        sHtml += '<span></span><span></span>' + renderBitRuler(0, 0) + '<span></span><span></span>';
+        const opSym = opBadge(step);
+        for (let j = 0; j < step.operands.length; j++) {
+          let op = step.operands[j];
+          const ref = op.fromStep ? '<span class="step-from-ref">(step ' + op.fromStep + ')</span>' : '';
+          sHtml += '<span class="step-row-lbl">' + (j === 1 ? opSym : '') + escHtml(op.expr) + ref + '</span>';
+          sHtml += '<span class="step-eq">=</span>';
+          sHtml += renderSmallBitCells(op.value);
+          sHtml += '<span class="step-dec">' + escHtml(toSigned(op.value).toString()) + '</span>';
+          sHtml += '<span class="step-hex">' + escHtml(fmtHex(op.value)) + '</span>';
+        }
+        sHtml += '<div class="step-rule"></div>';
+        sHtml += '<span class="step-row-lbl is-res">Result</span>';
+        sHtml += '<span class="step-eq">=</span>';
+        sHtml += renderSmallBitCells(step.result, step.operands[0].value);
+        sHtml += '<span class="step-dec is-res-val">' + escHtml(toSigned(step.result).toString()) + '</span>';
+        sHtml += '<span class="step-hex is-res-val">' + escHtml(fmtHex(step.result)) + '</span>';
+        sHtml += '</div></div>';
 
-        // Format line with overflow indicators for this step
+        sHtml += '<div class="step-applied">' + escHtml(step.operation) + '</div>';
         if (step.overflow) {
           sHtml += '<div class="format-line step-overflow">' + formatLine(step.result, step.overflow) + '</div>';
         }
-
         sHtml += '</div>';
       }
       stepsDiv.innerHTML = sHtml;
@@ -1217,6 +1462,7 @@ function evaluate() {
 
     renderHistory();
   } catch (e) {
+    if (!chainMode) shownExpr = null;
     errBox.textContent = e.message;
     errBox.style.display = 'block';
   }
@@ -1426,8 +1672,9 @@ document.getElementById('bitWidthSelector').addEventListener('click', function(e
 
 /* ═══════════════════════ Add/Remove Variables ═══════════════════════ */
 
-document.getElementById('addVarBtn').addEventListener('click', function() {
+function addVariable() {
   if (variables.length >= 6) return;
+  P14M.history.push(snapVars());
   let names = 'ABCDEF';
   let usedNames = new Set(variables.map(v => v.name));
   let newName = '';
@@ -1437,14 +1684,7 @@ document.getElementById('addVarBtn').addEventListener('click', function() {
   if (!newName) newName = 'V' + variables.length;
   variables.push({ name: newName, value: 0 });
   renderAll();
-});
-
-document.getElementById('rmVarBtn').addEventListener('click', function() {
-  if (variables.length <= 1) return;
-  variables.pop();
-  if (activeVarIndex >= variables.length) activeVarIndex = variables.length - 1;
-  renderAll();
-});
+}
 
 /* ═══════════════════════ Expression Input Events ═══════════════════════ */
 
@@ -1471,6 +1711,7 @@ document.getElementById('exprInput').addEventListener('keydown', function(e) {
   } else if (e.key === 'Escape') {
     this.value = '';
     historyIndex = -1;
+    if (!chainMode) shownExpr = null;
     document.getElementById('exprError').style.display = 'none';
     document.getElementById('exprResult').innerHTML = '';
     document.getElementById('exprSteps').innerHTML = '';
@@ -1480,25 +1721,47 @@ document.getElementById('exprInput').addEventListener('keydown', function(e) {
 /* ═══════════════════════ Chain Mode ═══════════════════════ */
 
 function toggleChainMode() {
-  chainMode = !chainMode;
+  setChainMode(!chainMode);
+  document.getElementById('exprInput').focus();
+}
+
+// Turning chain mode on while a result is on screen makes that expression step 1, so the next
+// expression can use $ right away. With nothing on screen the chain starts empty.
+function setChainMode(on) {
+  chainMode = on;
   chainSteps = [];
   document.getElementById('chainToggle').classList.toggle('on', chainMode);
   document.getElementById('chainToggle').setAttribute('aria-pressed', chainMode ? 'true' : 'false');
   document.getElementById('chainClear').style.display = chainMode ? '' : 'none';
   document.getElementById('chainHint').style.display = chainMode ? '' : 'none';
   document.getElementById('chainPipeline').innerHTML = '';
-  // Clear expression result when toggling
   document.getElementById('exprError').style.display = 'none';
-  document.getElementById('exprResult').innerHTML = '';
-  document.getElementById('exprSteps').innerHTML = '';
+  let seeded = false;
+  if (chainMode && shownExpr) {
+    try {
+      let env = {};
+      variables.forEach(v => { env[v.name] = v.value; });
+      chainSteps.push({ expr: shownExpr, result: evalAST(parseExpr(tokenize(shownExpr)), env).result });
+      seeded = true;
+    } catch (e) { chainSteps = []; }
+    const input = document.getElementById('exprInput');
+    if (input.value.trim() === shownExpr) input.value = '';
+    renderChainPipeline();
+  }
+  shownExpr = null;
+  if (!seeded) {
+    document.getElementById('exprResult').innerHTML = '';
+    document.getElementById('exprSteps').innerHTML = '';
+  }
 }
 
-// Reset: every variable back to 0 and the expression cleared; Ctrl/Cmd+Z brings them back
+// Reset: back to variable A = 0 and the expression cleared; Ctrl/Cmd+Z brings them back
 function resetBits() {
   const restoreVars = snapVars();
   const ex = document.getElementById('exprInput'), prevExpr = ex.value;
   P14M.history.push(() => { ex.value = prevExpr; restoreVars(); });
-  variables.forEach(v => { v.value = 0; });
+  variables = [{ name: 'A', value: 0 }];
+  activeVarIndex = 0;
   ex.value = '';
   clearChain();
   if (location.search) window.history.replaceState(null, '', location.pathname);
@@ -1506,11 +1769,12 @@ function resetBits() {
 }
 document.addEventListener('DOMContentLoaded', () => {
   const b = document.getElementById('resetBtn'); if (b) b.addEventListener('click', resetBits);
-  P14M.watchReset(() => variables.every(v => v.value === 0) && !document.getElementById('exprInput').value.trim());
+  P14M.watchReset(() => variables.length === 1 && variables[0].name === 'A' && variables[0].value === 0 && !document.getElementById('exprInput').value.trim());
 });
 
 function clearChain() {
   chainSteps = [];
+  shownExpr = null;
   document.getElementById('chainPipeline').innerHTML = '';
   document.getElementById('exprError').style.display = 'none';
   document.getElementById('exprResult').innerHTML = '';

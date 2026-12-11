@@ -7,7 +7,7 @@
   <meta name="description" content="Interactive limit order book. Place limit and market orders, step through price-time priority matching one operation at a time, and load scenarios like sweeps, icebergs and spread collapse.">
   <meta name="author" content="Peter Moses">
   <link rel="canonical" href="https://p14m.com/orderbook/">
-  <meta name="theme-color" media="(prefers-color-scheme: light)" content="#F5F0E6">
+  <meta name="theme-color" media="(prefers-color-scheme: light)" content="#F5F1E9">
   <meta name="theme-color" media="(prefers-color-scheme: dark)" content="#15130F">
   <meta property="og:type" content="website">
   <meta property="og:site_name" content="p14m">
@@ -26,8 +26,8 @@
   <link rel="icon" href="/favicon.svg" type="image/svg+xml">
   <link rel="icon" type="image/png" sizes="48x48" href="/favicon-48.png">
   <link rel="apple-touch-icon" href="/favicon-48.png">
-  <link rel="preload" href="/fonts/mona-sans-latin.woff2" as="font" type="font/woff2" crossorigin>
-  <link rel="preload" href="/fonts/monaspace-neon-latin.woff2" as="font" type="font/woff2" crossorigin>
+  <link rel="preload" href="/fonts/dm-sans-latin.woff2" as="font" type="font/woff2" crossorigin>
+  <link rel="preload" href="/fonts/jetbrains-mono-latin.woff2" as="font" type="font/woff2" crossorigin>
   <link rel="stylesheet" href="/shared.css">
   <script src="/lib/site.js" defer></script>
   <script src="/lib/player.js" defer></script>
@@ -142,24 +142,26 @@
     .ob-card-title { font-size: var(--fs-ui); font-weight: 600; color: var(--ink); margin: 0 0 var(--s-3); line-height: 1.3; }
     .ob-group + .ob-group { border-top: 1px solid var(--border); margin-top: var(--s-4); padding-top: var(--s-4); }
 
-    /* Segmented toggles: selected = ink */
+    /* Segmented toggles: v3 pill vocabulary, matching .mode-selector */
     .ob-side-toggle, .ob-type-toggle {
-      display: flex; gap: 2px; padding: 3px;
-      border: 1px solid var(--border); border-radius: var(--radius-control);
-      background: var(--well); margin-bottom: var(--s-3);
+      display: flex; gap: 0; padding: 0; overflow: hidden;
+      border: 1px solid var(--border); border-radius: 999px;
+      background: transparent; margin-bottom: var(--s-3);
     }
     .ob-side-btn, .ob-type-btn {
-      flex: 1; padding: 6px 8px; border: 0; background: transparent;
-      font-family: var(--font-sans); font-size: var(--fs-sm); font-weight: 500; line-height: 1.4;
-      color: var(--ink-2); border-radius: var(--radius-control-sm);
+      flex: 1; min-height: 40px; padding: 0 var(--s-3); border: 0; background: transparent;
+      font-family: var(--font-sans); font-size: var(--fs-md); font-weight: 500; line-height: 1.4;
+      color: var(--ink-2); border-radius: 0;
       display: inline-flex; align-items: center; justify-content: center; gap: 6px;
-      transition: background var(--dur-quick) var(--ease-out), color var(--dur-quick) var(--ease-out);
+      transition: background var(--dur-quick) var(--ease-out), color var(--dur-quick) var(--ease-out), transform 100ms var(--ease-out);
     }
-    .ob-side-btn:hover, .ob-type-btn:hover { color: var(--ink); }
+    .ob-side-btn + .ob-side-btn, .ob-type-btn + .ob-type-btn { border-left: 1px solid var(--border); }
+    .ob-side-btn:hover, .ob-type-btn:hover { background: var(--hover); color: var(--ink); }
+    .ob-side-btn:active, .ob-type-btn:active { transform: scale(0.97); }
     .ob-side-btn::before { content: ''; width: 8px; height: 8px; border-radius: 2px; flex: 0 0 auto; }
     #ob-side-buy::before { background: var(--success); }
     #ob-side-sell::before { background: var(--error); }
-    .ob-side-btn.ob-buy-active, .ob-side-btn.ob-sell-active, .ob-type-btn.active { background: var(--ink); color: var(--bg); }
+    .ob-side-btn.ob-buy-active, .ob-side-btn.ob-sell-active, .ob-type-btn.active { background: var(--select); color: var(--ink); font-weight: 600; }
 
     .ob-field { margin-bottom: var(--s-3); }
     .ob-field label {
@@ -167,34 +169,35 @@
     }
     .ob-field input {
       width: 100%; box-sizing: border-box; padding: 9px 12px;
-      border: 1px solid var(--border); border-radius: var(--radius-control);
+      border: 1px solid var(--border); border-radius: var(--radius-field, 12px);
       font-family: var(--font-mono); font-variant-numeric: tabular-nums; font-size: var(--fs-ui);
       background: var(--surface); color: var(--ink); outline: none;
-      transition: border-color var(--dur-quick) var(--ease-out), box-shadow var(--dur-quick) var(--ease-out);
+      transition: border-color var(--dur-quick) var(--ease-out);
     }
     .ob-field input:hover { border-color: var(--border-strong); }
-    .ob-field input:focus { border-color: var(--accent-ink); box-shadow: 0 0 0 1px var(--accent-ink); }
+    .ob-field input:focus { border-color: var(--accent-ink); }
     .ob-field input:disabled { opacity: 0.45; cursor: not-allowed; }
     .ob-field input::placeholder { color: var(--muted); opacity: 1; }
 
     /* The one primary action on the page */
     .ob-submit-btn {
-      width: 100%; padding: 10px 16px; border: 1px solid transparent; border-radius: var(--radius-control);
+      width: 100%; min-height: 44px; padding: 10px 20px; border: 0; border-radius: 999px;
       background: var(--accent); color: var(--on-accent);
       font-family: var(--font-sans); font-size: var(--fs-md); font-weight: 600; line-height: 1.3;
       margin-bottom: var(--s-2);
-      transition: background var(--dur-quick) var(--ease-out), transform var(--dur-quick) var(--ease-out);
+      transition: background var(--dur-quick) var(--ease-out), transform 100ms var(--ease-out);
     }
     .ob-submit-btn:hover { background: var(--accent-hover); }
-    .ob-submit-btn:active { transform: translateY(1px); }
+    .ob-submit-btn:active { transform: scale(0.97); }
 
     .ob-reset-btn, .ob-step-btn {
-      width: 100%; padding: 7px 12px; border: 1px solid var(--border); border-radius: var(--radius-control-sm);
+      width: 100%; min-height: 36px; padding: 6px 16px; border: 1px solid var(--border); border-radius: 999px;
       background: transparent; color: var(--ink-2);
-      font-family: var(--font-sans); font-size: var(--fs-sm); font-weight: 500; line-height: 1.4;
-      transition: border-color var(--dur-quick) var(--ease-out), color var(--dur-quick) var(--ease-out), background var(--dur-quick) var(--ease-out);
+      font-family: var(--font-sans); font-size: var(--fs-md); font-weight: 500; line-height: 1.4;
+      transition: border-color var(--dur-quick) var(--ease-out), color var(--dur-quick) var(--ease-out), background var(--dur-quick) var(--ease-out), transform 100ms var(--ease-out);
     }
-    .ob-reset-btn:hover, .ob-step-btn:hover { border-color: var(--border-strong); color: var(--ink); background: var(--well); }
+    .ob-reset-btn:hover, .ob-step-btn:hover { border-color: var(--border); color: var(--ink); background: var(--hover); }
+    .ob-reset-btn:active, .ob-step-btn:active { transform: scale(0.97); }
     .ob-reset-btn { width: auto; }
 
     /* Step mode */
@@ -265,6 +268,10 @@
     .ob-bottom { display: grid; grid-template-columns: minmax(0, 1fr); gap: var(--s-4); margin: 0; }
     .ob-log-head { display: flex; align-items: center; justify-content: space-between; gap: var(--s-2) var(--s-3); flex-wrap: wrap; margin-bottom: var(--s-3); }
     .ob-log-head .ob-card-title { margin: 0; }
+    /* While matching steps play, the order form folds to its title so the player sits higher */
+    .ob-entry-head { display: flex; align-items: center; justify-content: space-between; gap: var(--s-3); flex-wrap: wrap; }
+    .ob-entry-head:has(#ob-entry-open:not([hidden])) .ob-card-title { margin: 0; }
+    #ob-entry-body[hidden] { display: none; }
     .ob-log-head .mode-btn { min-height: 34px; }
     /* Narrow cards scroll the log sideways instead of clipping columns */
     .ob-bottom > * { min-width: 0; overflow-x: auto; }
@@ -387,16 +394,31 @@
   <details class="how-to">
     <summary>How it works</summary>
     <div class="how-to-body">
-      <p>This order book simulator lets you place limit and market orders against a live book and watch how a matching engine fills them in real time. Use step mode to walk through price-time priority (FIFO) matching one operation at a time, or load preset scenarios to see how sweeps, iceberg orders, and spread collapses actually work.</p>
-      <p><strong>The book</strong> shows all resting buy orders (bids, green) and sell orders (asks, red) for a fictional instrument. Asks are on top, bids on bottom, with the spread in the middle. Each row shows the price, total quantity and number of orders at that level, cumulative depth, and a depth bar.</p>
-      <p><strong>Place orders</strong> using the entry panel. Choose Buy/Sell, Limit/Market, set a price (for limit orders) and quantity, then submit. Click any price level in the book to auto-fill the price input.</p>
-      <p><strong>Limit orders</strong> rest in the book if they don't cross the spread. If they do cross (buy price &ge; best ask, or sell price &le; best bid), they match against resting orders at each level using FIFO (first in, first out) priority.</p>
-      <p><strong>Market orders</strong> fill immediately at the best available price(s), walking through levels if needed. A market order never rests: if the other side runs out part way, the unfilled remainder is cancelled, and if there is nothing to fill against at all, the order is rejected.</p>
-      <p><strong>Step mode</strong> is the teaching feature. Turn it on, then submit an order or load a scenario. Each step of the matching algorithm is shown one at a time on the step player: play it, step back and forward, or drag the timeline. The space bar steps forward from anywhere outside a field; with the player focused it plays and pauses and the arrow keys step. Watch how the engine checks prices, fills quantities, and handles partial fills.</p>
-      <p><strong>Predict each fill</strong>: before an order matches, guess how many price levels it will trade at (0 if it will not trade). The reveal gives the fill and the average price, and right calls build a streak.</p>
-      <p><strong>Your position</strong> under the order form tracks your own fills: net quantity and profit or loss marked to the mid. Buy at the ask and sell at the bid and you will see what crossing the spread costs.</p>
-      <p><strong>Scenarios</strong> preset the book and queue specific orders to demonstrate interesting behaviors. Each auto-enables step mode so you can walk through what happens.</p>
-      <p><strong>Reset</strong> generates a fresh random book. The shape, depth, spread width, and order distribution will be different each time.</p>
+      <p class="how-lead">Place limit and market orders against a live book and watch a matching engine fill them with price-time priority (FIFO), one operation at a time if you like.</p>
+      <h3>The book</h3>
+      <p>Resting sell orders (asks, red) sit on top, buy orders (bids, green) below, the spread between them, for a fictional instrument. Each row shows the price, total quantity and order count at that level, cumulative depth and a depth bar. Click a level to fill in the price. <strong>Reset book</strong> generates a fresh random book, with a different shape, depth, spread and order distribution each time.</p>
+      <h3>Orders</h3>
+      <dl class="how-terms">
+        <dt>Limit</dt><dd>Rests in the book unless it crosses the spread (buy price &ge; best ask, or sell price &le; best bid). Then it matches resting orders level by level, first in, first out.</dd>
+        <dt>Market</dt><dd>Fills at once at the best prices, walking through levels as needed. It never rests: if the other side runs out part way, the remainder is cancelled; with nothing to fill against, the order is rejected.</dd>
+      </dl>
+      <p class="how-note">Choose Buy or Sell and Limit or Market in the entry panel, set a price (limit only) and quantity, then submit.</p>
+      <h3>Step through matching</h3>
+      <ol class="how-steps">
+        <li>Turn on <strong>Step mode</strong>, then submit an order or load a scenario (scenarios turn it on for you).</li>
+        <li>Play, step back and forward, or drag the timeline, and watch the engine check prices, fill quantities and handle partial fills.</li>
+        <li>Optionally <strong>predict each fill</strong>: how many price levels the order will trade at (0 if none). The reveal gives the fill and average price; right calls build a streak.</li>
+      </ol>
+      <ul class="how-keys">
+        <li><kbd>Space</kbd>step forward (outside a field); play or pause with the player focused</li>
+        <li><kbd>&larr;</kbd><kbd>&rarr;</kbd>step, with the player focused</li>
+      </ul>
+      <h3>Things to try</h3>
+      <ul>
+        <li>Load a <strong>scenario</strong>: each presets the book and queues orders that show a sweep, an iceberg, a spread collapse and more.</li>
+        <li>Buy at the ask and sell at the bid. <strong>Your position</strong>, under the order form, tracks your net quantity and profit or loss marked to the mid, so you see what crossing the spread costs.</li>
+      </ul>
+      <p class="how-more">Go deeper: <a href="/learn/order-book-mechanics/">Order book mechanics</a> &middot; <a href="/learn/order-matching-engine/">Matching engines</a></p>
     </div>
   </details>
 
@@ -451,7 +473,11 @@
     <div class="ob-panel">
       <!-- Order entry -->
       <section class="ob-card workbench" aria-labelledby="ob-place-h">
-        <h2 class="ob-card-title" id="ob-place-h">Place an order</h2>
+        <div class="ob-entry-head">
+          <h2 class="ob-card-title" id="ob-place-h">Place an order</h2>
+          <button class="btn-t" type="button" id="ob-entry-open" hidden aria-controls="ob-entry-body" aria-expanded="false" onclick="foldEntry(false, true)">Show order form</button>
+        </div>
+        <div id="ob-entry-body">
         <div class="ob-side-toggle">
           <button class="ob-side-btn ob-buy-active" id="ob-side-buy" onclick="setSide('buy')" aria-label="Buy side">Buy</button>
           <button class="ob-side-btn" id="ob-side-sell" onclick="setSide('sell')" aria-label="Sell side">Sell</button>
@@ -470,6 +496,7 @@
         </div>
         <button class="ob-submit-btn" id="ob-submit" onclick="submitOrder()">Submit buy order</button>
         <button class="ob-reset-btn" onclick="resetBook()">Reset book</button>
+        </div>
         <div class="ob-pnl" id="ob-pnl" aria-live="polite" data-new-until="2027-01-31"></div>
       </section>
 
@@ -936,6 +963,7 @@ function resetBook() {
    ════════════════════════════════════════════════════════════ */
 
 function loadScenario(name) {
+  entryHeldOpen = false;   // a scenario is a fresh run, so the form folds again
   dropTimeline();
   // Enable step mode
   stepMode = true;
@@ -1188,6 +1216,18 @@ function highlightFor(steps, i) {
   return pick(steps[i]) || pick(steps[i + 1]);
 }
 
+// The order form folds while a timeline plays. Opening it by hand keeps it open (orders placed
+// from it play without folding it) until the next scenario.
+let entryHeldOpen = false;
+function foldEntry(fold, byHand) {
+  if (byHand) entryHeldOpen = !fold;
+  document.getElementById('ob-entry-body').hidden = fold;
+  const open = document.getElementById('ob-entry-open');
+  open.hidden = !fold;
+  open.setAttribute('aria-expanded', String(!fold));
+  if (!fold && byHand) document.getElementById('ob-side-buy').focus();
+}
+
 function startTimeline(info, specs) {
   const frames = [], segs = [];
   for (const st of info) frames.push({ snap: fullSnap(), text: st.text, seg: -1 });
@@ -1217,6 +1257,7 @@ function startTimeline(info, specs) {
   tl = { frames, segs, reg: Object.assign({}, allOrders), maxShown: 0, guesses: {}, scored: {}, egged: {}, lastShown: -1 };
   const wrap = document.getElementById('ob-player');
   wrap.hidden = false;
+  if (!entryHeldOpen) foldEntry(true);
   document.getElementById('ob-narration').classList.add('visible');
   if (!player) {
     player = p14mPlayer({
@@ -1268,6 +1309,7 @@ function frameLabel(p) {
 // Leave step mode's timeline: the book keeps whatever the player shows now
 function dropTimeline() {
   tl = null;
+  foldEntry(false);
   fifoHighlight = null;
   if (player) player.pause();
   document.getElementById('ob-player').hidden = true;

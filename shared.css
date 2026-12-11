@@ -1,33 +1,32 @@
 /* ─────────────────────────────────────────────────────────────
    p14m.com — shared.css
    Design system v3 (2026-12). See DESIGN.md for the doctrine.
-   Notebook ground, amber action. Newsreader for page and section
-   names, Mona Sans for UI and body, Monaspace Neon for data.
+   Notebook ground, amber action. Source Serif 4 for page and section
+   names, DM Sans for UI and body, JetBrains Mono for data.
    Sentence case. Two rooms: personal pages and the tool workbench.
    ───────────────────────────────────────────────────────────── */
 
 /* ── Fonts (self-hosted, latin subsets) ──────────────────────── */
 @font-face {
-  font-family: 'Newsreader';
+  font-family: 'Source Serif 4';
   font-style: normal;
-  font-weight: 400 600;
+  font-weight: 400 700;
   font-display: swap;
-  src: url('/fonts/newsreader-latin.woff2') format('woff2');
+  src: url('/fonts/source-serif-4-latin.woff2') format('woff2');
 }
 @font-face {
-  font-family: 'Mona Sans';
+  font-family: 'DM Sans';
   font-style: normal;
-  font-weight: 200 900;
-  font-stretch: 75% 125%;
+  font-weight: 300 800;
   font-display: swap;
-  src: url('/fonts/mona-sans-latin.woff2') format('woff2');
+  src: url('/fonts/dm-sans-latin.woff2') format('woff2');
 }
 @font-face {
-  font-family: 'Monaspace Neon';
+  font-family: 'JetBrains Mono';
   font-style: normal;
   font-weight: 300 700;
   font-display: swap;
-  src: url('/fonts/monaspace-neon-latin.woff2') format('woff2');
+  src: url('/fonts/jetbrains-mono-latin.woff2') format('woff2');
 }
 
 /* ── Tokens ──────────────────────────────────────────────────────
@@ -38,13 +37,13 @@
   color-scheme: light;
 
   /* Grounds */
-  --bg:           #F5F0E6;
-  --surface:      #FBF8F2;
-  --well:         #ECE5D8;
-  --well-2:       #E3DACB;
-  --select:       #EFE3C8;   /* selected chip, segment, nav item */
-  --border:       #DDD4C4;
-  --border-soft:  #E8E1D4;
+  --bg:           #F5F1E9;
+  --surface:      #FDFBF7;
+  --well:         #F0EBE1;
+  --well-2:       #E6E0D4;
+  --select:       #F2E7CE;   /* selected chip, segment, nav item */
+  --border:       #E2DBD0;
+  --border-soft:  #ECE6DC;
   --border-strong:#8A8070;
 
   /* Ink */
@@ -85,9 +84,9 @@
   --d6-wash: rgba(142, 82, 40, 0.12);
 
   /* Type */
-  --font-serif: 'Newsreader', 'Iowan Old Style', Georgia, serif;
-  --font-sans: 'Mona Sans', system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif;
-  --font-mono: 'Monaspace Neon', ui-monospace, 'SF Mono', Menlo, Consolas, monospace;
+  --font-serif: 'Source Serif 4', 'Iowan Old Style', Georgia, serif;
+  --font-sans: 'DM Sans', system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif;
+  --font-mono: 'JetBrains Mono', ui-monospace, 'SF Mono', Menlo, Consolas, monospace;
 
   /* Type scale: every interface size comes from here (rem, so it follows the reader's text setting).
      Text drawn inside fixed-size boxes (diagrams, bit cells, K-map cells) stays in px with its box. */
@@ -382,7 +381,6 @@ strong, b { font-weight: 600; }
   align-items: baseline;
   gap: 5px;
   font-weight: 700;
-  font-stretch: 105%;
   font-size: var(--fs-xl);
   letter-spacing: -0.02em;
   text-decoration: none;
@@ -531,6 +529,37 @@ body.dark .tool-strip a[aria-current="page"] { background: var(--well); }
   color: var(--ink);
 }
 .how-to-body strong { color: var(--ink); }
+.how-to-body code { white-space: nowrap; }   /* short examples like A * (B + C') stay on one line */
+
+/* How it works building blocks. Each tool picks the ones its content needs, in its own order:
+   h3 labels its blocks; .how-steps for doing, .how-table for numbers, .how-terms for meanings and rules,
+   .how-keys for shortcuts, .how-more for the Learn topics that go deeper. */
+.how-to-body h3 { margin: var(--s-5) 0 var(--s-2); font-family: var(--font-sans); font-size: var(--fs-sm); font-weight: 600; letter-spacing: .02em; color: var(--ink); }
+.how-to-body h3:first-child { margin-top: 0; }
+.how-to-body .how-lead { color: var(--ink); }
+.how-steps { margin: 0; padding: 0; list-style: none; counter-reset: how; }
+.how-steps > li { position: relative; padding-left: 28px; margin-bottom: var(--s-2); counter-increment: how; }
+.how-steps > li::before {
+  content: counter(how); position: absolute; left: 0; top: .2em;
+  display: inline-grid; place-items: center; width: 18px; height: 18px; border-radius: 999px;
+  background: var(--select); color: var(--ink); font-size: var(--fs-2xs); font-weight: 600; line-height: 1;
+}
+.how-table { border-collapse: collapse; margin: 0; font-size: var(--fs-sm); }
+.how-table th, .how-table td { padding: 5px var(--s-4) 5px 0; text-align: left; border-bottom: 1px solid var(--border-soft); vertical-align: top; }
+.how-table thead th { font-weight: 500; color: var(--muted); font-size: var(--fs-xs); }
+.how-table tbody th { font-weight: 500; color: var(--ink); }
+.how-table tr:last-child > * { border-bottom: 0; }
+.how-table td { font-variant-numeric: tabular-nums; }
+.how-note { margin: var(--s-2) 0 0; font-size: var(--fs-sm); color: var(--muted); }
+.how-terms { display: grid; grid-template-columns: minmax(7rem, max-content) minmax(0, 1fr); gap: var(--s-2) var(--s-4); margin: 0; }
+.how-terms dt { color: var(--ink); font-weight: 500; }
+.how-terms dd { margin: 0; }
+@media (max-width: 560px) { .how-terms { grid-template-columns: 1fr; gap: 2px; } .how-terms dd { margin-bottom: var(--s-2); } }
+.how-keys { display: flex; flex-wrap: wrap; gap: var(--s-2) var(--s-4); margin: 0; padding: 0; list-style: none; font-size: var(--fs-sm); }
+.how-steps + .how-keys { padding-left: 28px; }
+.how-keys kbd { font-family: var(--font-sans); font-size: var(--fs-xs); padding: 1px 6px; margin-right: 4px; border: 1px solid var(--border); border-radius: 6px; color: var(--ink); background: var(--bg); }
+.how-more { margin: var(--s-5) 0 0; padding-top: var(--s-3); border-top: 1px solid var(--border-soft); font-size: var(--fs-sm); }
+.how-more a { color: var(--ink); }
 
 /* ── Panels ──────────────────────────────────────────────────── */
 .section, .panel {
@@ -878,9 +907,13 @@ select.inp, .select {
   transition: color var(--dur-quick) var(--ease-out), background var(--dur-quick) var(--ease-out);
 }
 .feedback-btn svg { width: 20px; height: 20px; }
-@media (hover: hover) { .feedback-btn:not(:disabled):not([data-picked]):hover { background: var(--hover); color: var(--ink); } }
+.feedback-btn.just-picked svg { animation: fb-pop 360ms var(--ease-out); }
+@keyframes fb-pop { 0% { transform: scale(1); } 45% { transform: scale(1.28) rotate(-8deg); } 100% { transform: scale(1); } }
+@media (prefers-reduced-motion: reduce) { .feedback-btn.just-picked svg { animation: none; } }
+@media (hover: hover) { .feedback-btn:not([data-picked]):hover { background: var(--hover); color: var(--ink); } }
 .feedback-btn[data-picked] { color: var(--ink); cursor: default; }
-.feedback-btn:disabled:not([data-picked]) { opacity: .35; cursor: default; }
+.feedback-btn[aria-pressed="false"] { opacity: .5; }
+@media (hover: hover) { .feedback-btn[aria-pressed="false"]:hover { opacity: 1; } }
 .feedback-thanks { font-size: var(--fs-md); color: var(--ink-2); }
 .feedback-thanks:empty { display: none; }
 .feedback-thanks a { color: var(--ink); }
@@ -1308,7 +1341,29 @@ main p, main li, main dd, .lede, .how-to-body, .page-head, .app-nav, .site-foote
 .tool-controls, .tool-results { min-width: 0; }
 @media (max-width: 960px) { .tool-layout { grid-template-columns: minmax(0, 1fr); } }
 
+/* ── Run bar: during a run the setup card folds into one line (lib/player.js p14mRunBar) ── */
+.run-bar { display: none; }
+.tool-layout.is-running { grid-template-columns: minmax(0, 1fr); }
+.tool-layout.is-running > .tool-controls { display: none; }
+.tool-layout.is-running > .run-bar {
+  display: flex; flex-wrap: wrap; align-items: flex-end; justify-content: space-between;
+  gap: var(--s-3) var(--s-5); padding: var(--s-4) var(--s-5); margin: 0;
+}
+.run-sum { margin: 0 0 10px; flex: 1 1 240px; font-weight: 600; color: var(--ink); min-width: 0; }
+.run-row { display: flex; flex-wrap: wrap; align-items: flex-end; gap: var(--s-3); }
+.run-field { display: flex; flex-direction: column; }
+.run-field .lbl { margin-bottom: 4px; }
+.run-field .inp { width: 9.5em; padding-top: 10px; padding-bottom: 10px; }
+.run-btns { display: flex; flex-wrap: wrap; gap: var(--s-2); }
+@media (max-width: 640px) {
+  .tool-layout.is-running > .run-bar { padding: var(--s-4); }
+  .run-field { flex: 1 1 8em; }
+  .run-field .inp { width: 100%; }
+}
+
 /* ── Sheet: a modal explanation (native <dialog>, opened by p14mSheet in lib/site.js) ── */
+/* A wide sheet for a diagram too big for its frame (CircuitGen Expand) */
+dialog.sheet.sheet-wide { width: calc(100vw - 32px); max-width: none; max-height: calc(100vh - 32px); }
 dialog.sheet {
   width: min(680px, calc(100vw - 32px));
   max-height: min(84vh, 900px);
@@ -1320,7 +1375,7 @@ dialog.sheet {
   box-shadow: 0 24px 64px rgba(0, 0, 0, 0.24);
   overflow: hidden;
 }
-dialog.sheet[open] { display: flex; flex-direction: column; animation: sheet-in var(--dur-smooth) var(--ease-emph-decel); }
+dialog.sheet[open] { display: flex; flex-direction: column; animation: sheet-in 360ms var(--ease-emph-decel); }   /* full-height sheets travel further than a control */
 dialog.sheet::backdrop { background: rgba(0, 0, 0, 0.4); }
 @keyframes sheet-in { from { opacity: 0; transform: translateY(8px) scale(0.98); } to { opacity: 1; transform: none; } }
 @media (prefers-reduced-motion: reduce) { dialog.sheet[open] { animation: none; } }
@@ -1425,7 +1480,7 @@ a.row-name:hover { color: var(--accent-ink); text-decoration: underline; text-de
 .row-text { margin: 2px 0 0; color: var(--ink-2); max-width: 64ch; }
 .row-meta { color: var(--muted); font-size: var(--fs-md); }
 
-/* Code on personal pages: a well, Monaspace, scrolls inside itself */
+/* Code on personal pages: a well, JetBrains Mono, scrolls inside itself */
 pre.code {
   margin: 0 0 var(--s-4);
   padding: var(--s-4) var(--s-5);
@@ -1544,16 +1599,26 @@ body.is-scrolled .masthead::after { opacity: 1; }
 .mark .wordmark-bit { margin-left: 5px; }
 .mark-rest {
   display: inline-block;
-  max-width: 3.2em;
+  max-width: var(--mark-w, 3.2em);
   overflow: hidden;
   vertical-align: bottom;
   white-space: pre;
 }
-body.is-scrolled .mark-rest { max-width: 0; opacity: 0; }
+body.is-scrolled .mark-rest { max-width: 0; }
+body.is-scrolled .mark-rest:not(.mark-split) { opacity: 0; }   /* before the script splits the letters */
 /* The resume opens with the name as its heading, so the bar shows only PM */
 body.mark-short .mark-rest { max-width: 0; opacity: 0; }
-body.mark-ready .mark-rest { transition: max-width var(--dur-smooth, 280ms) var(--ease-out), opacity var(--dur-quick) var(--ease-out); }
-@media (prefers-reduced-motion: reduce) { body.mark-ready .mark-rest { transition: none; } }
+/* Each word winds into its capital, both words at once: "eter" into P, "oses" into M.
+   Folding: letters fade from the word's end inward, and the closing edge follows just behind the
+   fade, so it only ever passes letters already gone. Unfolding: the edge leads out from the
+   capital and each letter fades in once the edge has passed it. 70ms a letter; the delays are
+   solved so no half-faded letter is ever clipped (fold ~600ms, unfold ~530ms). */
+body.is-scrolled .mark-ch { opacity: 0; }
+body.mark-ready.is-scrolled .mark-rest { transition: max-width 420ms cubic-bezier(0.4, 0, 0.2, 1) 180ms; }
+body.mark-ready.is-scrolled .mark-ch { transition: opacity 90ms linear calc(var(--i) * 70ms); }
+body.mark-ready .mark-rest { transition: max-width 420ms cubic-bezier(0.4, 0, 0.2, 1); }
+body.mark-ready .mark-ch { transition: opacity 140ms ease-out calc(110ms + var(--j) * 70ms); }
+@media (prefers-reduced-motion: reduce) { body.mark-ready .mark-rest, body.mark-ready.is-scrolled .mark-rest, body.mark-ready .mark-ch, body.mark-ready.is-scrolled .mark-ch { transition: none; } }
 
 .theme-switch {
   display: inline-flex;
@@ -1615,7 +1680,7 @@ body.dark .theme-switch::before { transform: translateX(34px); }
 }
 .dock.is-moving { transition: none; user-select: none; }
 /* Drawer wordmark in the reading face, like the masthead's */
-.wordmark { font-family: var(--font-serif); font-weight: 600; font-stretch: normal; letter-spacing: -0.01em; }
+.wordmark { font-family: var(--font-serif); font-weight: 600; letter-spacing: -0.01em; }
 .app-nav .wordmark { font-size: var(--fs-3xl); }
 
 /* ── Menu (v3.2): PM left, hamburger right; the menu drops like a blind ── */
@@ -1656,7 +1721,8 @@ body.nav-open .masthead { z-index: calc(var(--z-menu) + 1); }
   transition: transform var(--dur-smooth) var(--ease-out), visibility 0s linear var(--dur-smooth);
 }
 body.dark .blind { box-shadow: 0 16px 40px rgba(0, 0, 0, 0.5); }
-body.nav-open .blind { transform: none; visibility: visible; transition: transform var(--dur-smooth) var(--ease-out), visibility 0s; }
+/* The menu travels most of the screen: it opens over 380ms and closes at the usual 280ms */
+body.nav-open .blind { transform: none; visibility: visible; transition: transform 380ms var(--ease-out), visibility 0s; }
 .blind.is-dragging, .app-nav.is-dragging { transition: none !important; }
 .blind-inner { max-width: var(--col); margin: 0 auto; padding: var(--s-4) 0 var(--s-5); }
 .blind-links { list-style: none; margin: 0; padding: 0; }
@@ -1711,7 +1777,7 @@ body.room.nav-open .nav-scrim {
     transition: transform var(--dur-smooth) var(--ease-out), visibility 0s linear var(--dur-smooth);
     overscroll-behavior: contain;
   }
-  body.nav-open .app-nav { transform: none; visibility: visible; transition: transform var(--dur-smooth) var(--ease-out), visibility 0s; }
+  body.nav-open .app-nav { transform: none; visibility: visible; transition: transform 380ms var(--ease-out), visibility 0s; }   /* opens slower than it closes, like .blind */
   .app-nav > .wordmark, .app-nav > .nav-head { display: none; }   /* the top bar already shows PM beside the close button */
   .app-nav > nav { display: grid; grid-template-columns: repeat(auto-fill, minmax(200px, 1fr)); column-gap: var(--s-4); }
   .top-bar { position: sticky; top: 0; z-index: calc(var(--z-menu) + 1); background: var(--bg); justify-content: space-between; margin: 0 calc(-1 * var(--s-4)) var(--s-3); padding: 0 var(--s-2) 0 var(--s-4); height: 56px; }
@@ -1929,7 +1995,7 @@ body[data-quiz="build"] .tool-layout:has(> .tool-controls[data-quiz-hide~="build
 .nav-dock:focus-visible { outline: 2px solid var(--accent-ink); outline-offset: 2px; }
 @media (max-width: 1023px) { .nav-dock { display: none; } }
 @media (min-width: 1024px) {
-  .app-nav, .app-main { transition: width var(--dur-smooth) var(--ease-out), margin-left var(--dur-smooth) var(--ease-out); }
+  .app-nav, .app-main { transition: width 320ms var(--ease-out), margin-left 320ms var(--ease-out); }   /* the page reflows as it moves, so no longer than this */
   body.nav-docked { --nav-w: 72px; }
   body.nav-docked .app-nav { overflow: hidden; padding-left: var(--s-2); padding-right: var(--s-2); }
   body.nav-docked .app-nav > nav, body.nav-docked .app-nav > .nav-foot { display: none; }
@@ -1996,23 +2062,7 @@ body[data-quiz="build"] .tool-layout:has(> .tool-controls[data-quiz-hide~="build
   body.app a { color: inherit; }
   body.app * { -webkit-print-color-adjust: exact; print-color-adjust: exact; }   /* K-map group colours, bit fills */
 }
-h1[tabindex="-1"]:focus { outline: none; }
-
-/* Moving between pages: the menu and top bars hold still while the page content cross-fades, and the
-   amber marker beside the current tool slides to the new one. Browsers without view transitions just load. */
-@view-transition { navigation: auto; }
-.app-nav { view-transition-name: app-nav; }
-.top-bar { view-transition-name: top-bar; }
-.masthead { view-transition-name: masthead; }
-.nav-mark { view-transition-name: nav-mark; }
-::view-transition-old(root), ::view-transition-new(root) { animation-duration: 180ms; }
-::view-transition-group(nav-mark) { animation-duration: 320ms; animation-timing-function: var(--ease-out); }
-@media (prefers-reduced-motion: reduce) {
-  @view-transition { navigation: none; }
-  ::view-transition-group(*), ::view-transition-old(*), ::view-transition-new(*) { animation: none !important; }
-}
-.nav-item:has(.nav-mark) { justify-content: flex-start; }
-.nav-mark { display: inline-block; flex: none; width: 6px; height: 6px; margin-left: calc(5px - var(--s-2)); border-radius: 1.5px; background: var(--accent); transform: translateY(-1px); }   /* 5px from the name, as PM is from its dot */
+h1[tabindex="-1"]:focus, #sheet-title:focus { outline: none; }
 
 /* Rolling digits */
 .roll { display: inline-block; animation: roll-up 220ms var(--ease-out) both; }
@@ -2089,3 +2139,47 @@ h1[tabindex="-1"]:focus { outline: none; }
 .masthead-bar > .mark { min-width: 0; }   /* a long name may wrap rather than push the header icons off a narrow screen, as the h1 name does */
 .btn-reset:disabled { opacity: .4; cursor: default; pointer-events: none; }
 .is-copied { color: var(--accent-ink) !important; }
+
+/* ── Icon hover micro-motion (physical, one-shot, hover-capable devices only) ── */
+.nav-search svg, .search-btn svg, .top-search svg,
+.nav-dock svg path,
+.theme-switch button svg,
+.menu-btn svg, .icon-btn svg,
+.to-top svg, .player-btn svg {
+  transition: transform 180ms var(--ease-out);
+}
+.nav-search svg, .search-btn svg, .top-search svg { transform-origin: 45% 45%; }
+.theme-switch button svg, .menu-btn svg, .icon-btn svg, .player-btn svg { transform-origin: center; }
+@media (hover: hover) {
+  .nav-search:hover svg, .search-btn:hover svg, .top-search:hover svg { transform: scale(1.1) rotate(-8deg); }
+  body:not(.nav-docked) .nav-dock:hover svg path { transform: translateX(-14px); }
+  body.nav-docked .nav-dock:hover svg path { transform: translateX(18px); }
+  .theme-switch button[data-theme-set="light"]:hover svg { transform: rotate(24deg); }
+  .theme-switch button[data-theme-set="dark"]:hover svg { transform: rotate(-14deg); }
+  .menu-btn[aria-expanded="false"]:hover .mb-top { transform: translateY(-12px); }
+  .menu-btn[aria-expanded="false"]:hover .mb-bot { transform: translateY(12px); }
+  .menu-btn[aria-expanded="true"]:hover svg { transform: rotate(90deg); }
+  .icon-btn:not(.search-btn):hover svg { transform: scale(1.08); }
+  .to-top:hover svg { transform: translateY(-2px); }
+  .player-btn:hover:not(:disabled) svg { transform: scale(1.08); }
+}
+
+/* Menu: the bars spread a little on hover and fold into an X while the menu is open */
+.menu-btn .mb-bar { transform-box: view-box; transform-origin: 128px 128px; transition: transform 260ms var(--ease-out), opacity 160ms var(--ease-out); }
+.menu-btn[aria-expanded="true"] .mb-top { transform: rotate(45deg) translateY(64px); }
+.menu-btn[aria-expanded="true"] .mb-mid { opacity: 0; transform: scaleX(0.2); }
+.menu-btn[aria-expanded="true"] .mb-bot { transform: rotate(-45deg) translateY(-64px); }
+
+/* Copied: a check draws itself in where the copy or share icon was */
+.ck-draw { stroke-dasharray: 1; stroke-dashoffset: 1; animation: ck-draw 320ms var(--ease-out) 40ms forwards; }
+@keyframes ck-draw { to { stroke-dashoffset: 0; } }
+
+@media (prefers-reduced-motion: reduce) {
+  .menu-btn .mb-bar { transition: none; }
+  .ck-draw { animation: none; stroke-dashoffset: 0; }
+  .nav-search svg, .search-btn svg, .top-search svg,
+  .nav-dock svg path,
+  .theme-switch button svg,
+  .menu-btn svg, .icon-btn svg,
+  .to-top svg, .player-btn svg { transition: none; transform: none !important; }
+}

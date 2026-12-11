@@ -1,0 +1,34 @@
+rules_version = '2';
+
+// Feedback counters for lib/feedback.js. Deploy by pasting into Firebase console >
+// Firestore > Rules (project p14m-helpful-counter). Not published on the site (_config.yml).
+//
+// feedback/{topic} holds two counters, helpful and notHelpful. A write may only:
+//   cast a vote:   one counter +1
+//   switch a vote: one counter +1 and the other -1
+// Nothing can be read, deleted, set to an arbitrary number, or pushed below zero.
+// The Firebase console ignores these rules, so the counts stay visible there.
+service cloud.firestore {
+  match /databases/{database}/documents {
+    match /feedback/{topic} {
+      function counters(d) {
+        return d.keys().hasOnly(['helpful', 'notHelpful'])
+          && d.get('helpful', 0) is int && d.get('helpful', 0) >= 0
+          && d.get('notHelpful', 0) is int && d.get('notHelpful', 0) >= 0;
+      }
+      function dh() { return request.resource.data.get('helpful', 0) - resource.data.get('helpful', 0); }
+      function dn() { return request.resource.data.get('notHelpful', 0) - resource.data.get('notHelpful', 0); }
+
+      allow read, delete: if false;
+      allow create: if topic.matches('^[a-z0-9-]{1,80}$')
+        && counters(request.resource.data)
+        && request.resource.data.get('helpful', 0) + request.resource.data.get('notHelpful', 0) == 1;
+      allow update: if counters(request.resource.data)
+        && ((dh() == 1 && dn() == 0) || (dh() == 0 && dn() == 1)
+            || (dh() == 1 && dn() == -1) || (dh() == -1 && dn() == 1));
+    }
+    match /{document=**} {
+      allow read, write: if false;
+    }
+  }
+}

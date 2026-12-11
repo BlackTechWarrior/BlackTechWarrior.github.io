@@ -7,7 +7,7 @@
   <meta name="description" content="Free online K-map generator and solver: a Karnaugh map calculator for 2 to 6 variables. Enter a Boolean expression, minterms or maxterms and get the minimized SOP and POS, groups, truth table, Verilog, VHDL and circuit.">
   <meta name="author" content="Peter Moses">
   <link rel="canonical" href="https://p14m.com/kmap/">
-  <meta name="theme-color" media="(prefers-color-scheme: light)" content="#F5F0E6">
+  <meta name="theme-color" media="(prefers-color-scheme: light)" content="#F5F1E9">
   <meta name="theme-color" media="(prefers-color-scheme: dark)" content="#15130F">
   <meta property="og:type" content="website">
   <meta property="og:site_name" content="p14m">
@@ -26,8 +26,8 @@
   <link rel="icon" href="/favicon.svg" type="image/svg+xml">
   <link rel="icon" type="image/png" sizes="48x48" href="/favicon-48.png">
   <link rel="apple-touch-icon" href="/favicon-48.png">
-  <link rel="preload" href="/fonts/mona-sans-latin.woff2" as="font" type="font/woff2" crossorigin>
-  <link rel="preload" href="/fonts/monaspace-neon-latin.woff2" as="font" type="font/woff2" crossorigin>
+  <link rel="preload" href="/fonts/dm-sans-latin.woff2" as="font" type="font/woff2" crossorigin>
+  <link rel="preload" href="/fonts/jetbrains-mono-latin.woff2" as="font" type="font/woff2" crossorigin>
   <link rel="stylesheet" href="/shared.css">
   <script src="/lib/site.js" defer></script>
   <script type="application/ld+json">{"@context":"https://schema.org","@graph":[{"@type":"WebApplication","name":"K-Map generator","url":"https://p14m.com/kmap/","description":"Free online K-map generator and solver: a Karnaugh map calculator for 2 to 6 variables. Enter a Boolean expression, minterms or maxterms and get the minimized SOP and POS, groups, truth table, Verilog, VHDL and circuit.","applicationCategory":"EducationalApplication","operatingSystem":"Any","browserRequirements":"Requires JavaScript","isAccessibleForFree":true,"offers":{"@type":"Offer","price":"0","priceCurrency":"USD"},"author":{"@type":"Person","name":"Peter Moses","url":"https://p14m.com/"},"inLanguage":"en","image":"https://p14m.com/og/kmap.png"},{"@type":"BreadcrumbList","itemListElement":[{"@type":"ListItem","position":1,"name":"p14m","item":"https://p14m.com/"},{"@type":"ListItem","position":2,"name":"K-Map generator","item":"https://p14m.com/kmap/"}]}]}</script>
@@ -139,34 +139,57 @@
     .steps-box {
       padding: 14px 16px;
       font-size: var(--fs-sm);
-      line-height: 1.7;
+      line-height: 1.65;
     }
     body.dark .steps-box { color: var(--ink-2); }
-    .steps-box .step { margin-bottom: 12px; }
+    .steps-box .step { margin-bottom: 14px; }
     .steps-box .step:last-child { margin-bottom: 0; }
-    .steps-box .step-num { font-weight: 600; color: var(--ink-2); margin-right: 4px; font-variant-numeric: tabular-nums; }
-        .steps-box .step-title { font-weight: 600; }
-    .steps-box .step-body { margin-top: 4px; padding-left: 20px; color: var(--muted); }
-    body.dark .steps-box .step-body { color: var(--muted); }
-    .steps-box .step-body code { background: rgba(0,0,0,0.06); padding: 1px 5px; border-radius: 3px; font-family: var(--f-mono); }
-    body.dark .steps-box .step-body code { background: rgba(255,255,255,0.08); }
-    .steps-box .step-body ul { margin: 4px 0 0 0; padding-left: 18px; }
-    .steps-box .step-body li { margin-bottom: 2px; }
+    .steps-box .step-head { display: grid; grid-template-columns: max-content minmax(0, 1fr); gap: 0 6px; align-items: baseline; }
+    .steps-box .step-num { font-weight: 600; color: var(--muted); font-variant-numeric: tabular-nums; flex-shrink: 0; }
+    .steps-box .step-title { font-weight: 600; color: var(--ink); display: inline-flex; align-items: center; gap: 6px; flex-wrap: wrap; }
+    .steps-box .step-term { font-family: var(--f-mono); font-weight: 600; color: var(--ink); background: var(--well); padding: 1px 7px; border-radius: 5px; }
+    .steps-box .step-body { margin-top: 6px; padding-left: 20px; color: var(--ink-2); }
+    .steps-box .step-body code { background: var(--well); padding: 1px 5px; border-radius: 4px; font-family: var(--f-mono); color: var(--ink); }
+    /* Visual K-map step breakdown: key-value summary + per-variable cancellation grid */
+    .km-kv { display: grid; grid-template-columns: max-content minmax(0, 1fr); gap: 3px 12px; font-size: var(--fs-xs); }
+    .km-kv-k { color: var(--muted); font-weight: 500; white-space: nowrap; }
+    .km-kv-v { font-family: var(--f-mono); color: var(--ink-2); overflow-wrap: anywhere; }
+    .km-step-cells { font-size: var(--fs-xs); color: var(--muted); margin-bottom: 6px; }
+    .km-step-cells code { font-size: var(--fs-xs); }
+    .km-var-scroll { overflow-x: auto; -webkit-overflow-scrolling: touch; touch-action: pan-x pan-y; max-width: 100%; padding-bottom: 2px; }
+    .km-var-tbl { border-collapse: collapse; font-family: var(--f-mono); font-variant-numeric: tabular-nums; font-size: var(--fs-xs); width: max-content; }
+    .km-var-tbl th, .km-var-tbl td { padding: 3px 10px; text-align: center; border-bottom: 1px solid var(--border-soft); white-space: nowrap; }
+    .km-var-tbl tr:last-child td { border-bottom: 0; }
+    .km-var-tbl th:first-child, .km-var-tbl td:first-child { text-align: left; padding-left: 0; padding-right: 12px; font-family: var(--font-sans); color: var(--muted); font-weight: 500; }
+    .km-var-tbl thead th { color: var(--ink); font-weight: 600; border-bottom-color: var(--border); }
+    .km-var-tbl td.v-keep { color: var(--ink); font-weight: 600; background: var(--well); }
+    .km-var-tbl td.v-drop { color: var(--muted); opacity: 0.6; }
+    .km-var-tbl tr.v-lit td.v-keep { color: var(--accent-ink); background: transparent; font-weight: 600; }
+    .km-var-tbl tr.v-lit td.v-drop { color: var(--muted); opacity: 0.45; }
+    .km-step-note { margin: 6px 0 0; font-size: var(--fs-xs); color: var(--muted); }
+    .km-combine { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; font-family: var(--f-mono); font-size: var(--fs-sm); }
+    .km-combine-term { display: inline-flex; align-items: center; gap: 5px; padding: 2px 8px 2px 5px; border-radius: 999px; background: var(--well); color: var(--ink); font-weight: 600; }
+    .km-combine-op { color: var(--muted); font-weight: 600; }
+    .km-eq-stack { display: grid; grid-template-columns: max-content minmax(0, 1fr); gap: 4px 8px; font-family: var(--f-mono); font-size: var(--fs-sm); margin-top: 6px; }
+    .km-eq-k { text-align: right; color: var(--muted); white-space: nowrap; }
+    .km-eq-v { color: var(--ink); overflow-wrap: anywhere; }
     .steps-head { display: flex; align-items: center; justify-content: space-between; gap: 12px; flex-wrap: wrap; margin-bottom: 12px; }
     .steps-head .result-label { margin: 0; }
-    .steps-head .mode-selector { margin-bottom: 0; }
-    .alg-row { display: flex; gap: 8px; font-family: var(--f-mono); font-size: var(--fs-sm); line-height: 1.6; }
-    .alg-eq { color: var(--muted); flex-shrink: 0; }
+    .steps-head .mode-selector { margin-bottom: 0; max-width: 100%; }
+    /* Algebra derivation: F = and every step's = share the same left rail */
+    .alg-row { display: grid; grid-template-columns: 3.5ch minmax(0, 1fr); gap: 8px; font-family: var(--f-mono); font-size: var(--fs-sm); line-height: 1.6; }
+    .alg-eq { color: var(--muted); text-align: right; white-space: nowrap; }
     .alg-expr { color: var(--ink); overflow-wrap: anywhere; }
     .alg-step { margin-top: 14px; }
-    .alg-law { font-weight: 600; }
+    .alg-law { font-weight: 600; margin-bottom: 3px; }
     .alg-form { font-family: var(--f-mono); font-size: var(--fs-xs); font-weight: 400; color: var(--muted); margin-left: 8px; }
-    .alg-step .alg-row, .alg-details, .alg-note { margin-left: 20px; }
+    .alg-details, .alg-note { margin-left: calc(3.5ch + 8px); }
     .alg-details { list-style: none; padding: 0; margin-top: 2px; margin-bottom: 0; font-family: var(--f-mono); font-size: var(--fs-xs); color: var(--muted); }
     .alg-details li { overflow-wrap: anywhere; }
     .alg-note { font-size: var(--fs-xs); color: var(--muted); margin-top: 4px; margin-bottom: 0; }
     .alg-end { margin: 16px 0 0; font-size: var(--fs-sm); color: var(--muted); }
     .alg-end code { font-family: var(--f-mono); color: var(--ink); }
+    .qm-chart-wrap { overflow-x: auto; -webkit-overflow-scrolling: touch; touch-action: pan-x pan-y; margin: 8px 0 0 20px; }
 
     /* Wrong cells from Check an expression */
     .km-cell.km-wrong { outline: 3px dashed var(--error); outline-offset: -7px; }
@@ -191,7 +214,7 @@
     @media (max-width: 640px) { .law { grid-template-columns: minmax(0, 1fr); } }
 
     /* Quine-McCluskey tables */
-    .qm-cols { display: flex; gap: 16px; overflow-x: auto; padding-bottom: 4px; }
+    .qm-cols { display: flex; gap: 16px; overflow-x: auto; -webkit-overflow-scrolling: touch; touch-action: pan-x pan-y; padding-bottom: 4px; margin: 8px 0 0 20px; }
     .qm-col { flex-shrink: 0; }
     .qm-col-title { font-size: var(--fs-sm); font-weight: 600; color: var(--ink-2); margin-bottom: 6px; }
     .qm-tbl { border-collapse: collapse; font-family: var(--f-mono); font-size: var(--fs-xs); }
@@ -227,6 +250,13 @@
     .km-term.on, .km-term:hover { background: var(--select); }
     .group-item { border-radius: 999px; padding: 2px 8px 2px 4px; cursor: default; }
     .group-item.on { background: var(--select); }
+    /* Steps linked to the map: a group step lights its cells; a pinned or pointed step mutes the rest */
+    .steps-box .step { transition: opacity var(--dur-quick) var(--ease-out); }
+    .steps-box .step[data-g] { cursor: pointer; border-radius: var(--radius-control-sm, 8px); margin-left: -8px; margin-right: -8px; padding: 4px 8px; }
+    .steps-box .step[data-g]:hover { background: var(--hover); }
+    .steps-box .step.on { background: var(--select); }
+    .steps-box.steps-focus .step:not(.on) { opacity: .45; }
+    @media (prefers-reduced-motion: reduce) { .steps-box .step { transition: none; } }
 
     /* Docked copy of the map (lib/dock.js) */
     .km-tbl-dock .km-cell { width: 32px; height: 32px; font-size: 13px; }
@@ -263,10 +293,12 @@
     }
 
     .circuit-wrap {
-      overflow: auto; border-radius: var(--radius-control);
+      overflow: auto; -webkit-overflow-scrolling: touch;
+      border-radius: var(--radius-control);
       background: var(--well); min-height: 150px; position: relative;
+      touch-action: pan-x pan-y pinch-zoom;
     }
-    .circuit-wrap svg { display: block; min-width: 100%; }
+    .circuit-wrap svg { display: block; margin: 0 auto; max-width: none; }
 
     .tool-controls .input-row { grid-template-columns: 1fr; }
     .tool-controls .btn-row { flex-direction: column; align-items: stretch; }
@@ -281,7 +313,14 @@
     }
     @media (max-width: 600px) {
       .km-cell { width: 38px; height: 38px; font-size: 14px; }
+      /* 8-column maps (5 and 6 variables) shrink their cells to fit a phone; below 30px they scroll */
+      .km-wide .km-cell { width: clamp(30px, calc((100vw - 150px) / 8), 38px); height: clamp(30px, calc((100vw - 150px) / 8), 38px); font-size: 13px; }
+      .km-wide .km-hdr { padding: 4px 4px !important; font-size: 12px; }
       .alg-form { display: block; margin-left: 20px; }
+      .steps-head .mode-btn { padding: 0 11px; font-size: var(--fs-sm); }
+      .steps-box { padding: 12px 10px; }
+      .steps-box .step-body { padding-left: 0; }
+      .qm-cols, .qm-chart-wrap, .qm-note { margin-left: 0 !important; }
     }
   </style>
 </head>
@@ -351,25 +390,33 @@
     <details class="how-to">
       <summary>How it works</summary>
       <div class="how-to-body">
-        <p>The solver builds the Karnaugh map for 2 to 6 variables, finds the prime implicant groups, and reads off the minimized SOP and POS expressions. You can also view the truth table, get the result as Verilog or VHDL, and draw the gate-level circuit.</p>
+        <p class="how-lead">Builds the Karnaugh map for 2 to 6 variables, finds the prime implicant groups and reads off the minimized SOP and POS. The same function also comes as a truth table, Verilog, VHDL and a gate-level circuit.</p>
+        <h3>Three ways to enter a function</h3>
+        <dl class="how-terms">
+          <dt>Expression</dt><dd>List the variables comma-separated (<code>A, B, C, D</code>), then type the expression. Names and operator words ignore case, so <code>a and b</code> matches <code>A, B</code>.</dd>
+          <dt>Minterms/Maxterms</dt><dd>Type the indices directly, e.g. <code>1, 3, 5, 7</code>.</dd>
+          <dt>Manual</dt><dd>Leave the expression blank and click Generate, then click cells to set them.</dd>
+        </dl>
+        <h3>Writing expressions</h3>
         <ul>
-          <li>Supports <strong>2&ndash;6 variables</strong>. Enter them comma-separated (e.g. <code>A, B, C, D</code>). Variable names and operator words ignore case, so <code>a and b</code> matches variables <code>A, B</code>.</li>
-          <li><strong>Operators are flexible.</strong> You can mix symbols and words freely:
-            <code>A * B + C'</code> and <code>A and B or not C</code> are both valid, even <code>A * B or !C</code>.</li>
-          <li>Multiple symbols per gate: NOT is <code>' ~ !</code>, AND is <code>. * &amp;</code>, OR is <code>+ |</code>, XOR is <code>^</code>, XNOR is <code>@</code>, NAND is <code>%</code>, NOR is <code>#</code>.</li>
-          <li><strong>Implicit AND:</strong> names written next to each other are ANDed, so <code>AB + A'C</code> and <code>(A + B)(C + D)</code> work. Use explicit operators if a variable name is longer than one letter and could be read as two.</li>
-          <li><strong>Precedence:</strong> NOT, then AND and NAND, then XOR and XNOR, then OR and NOR. Use parentheses to override.</li>
-          <li>Leave the expression blank and click Generate to enter <strong>manual mode</strong>, then click cells directly to set 1, 0, or X.</li>
-          <li>Switch to <strong>Minterms/Maxterms</strong> mode to enter indices directly (e.g. <code>1, 3, 5, 7</code>).</li>
-          <li>Click any cell in the K-map to toggle between <strong>0, 1, and X</strong> (don't-care). This works in <strong>all modes</strong>. Click <strong>Revert to input</strong> or re-click Generate to restore the original values.</li>
-          <li>Toggle <strong>POS</strong>, <strong>Verilog</strong>, <strong>VHDL</strong>, and <strong>Steps</strong> with the buttons below Generate.</li>
-          <li><strong>Steps</strong> has three views. <strong>K-map</strong> shows how each group is read off the map. <strong>Algebra</strong> rewrites your expression into the minimized SOP one Boolean law at a time, naming each law it uses. <strong>Quine-McCluskey</strong> shows the tabular method: combining columns, the prime implicant chart and the chosen cover.</li>
-          <li><strong>Check an expression</strong> tells you whether any expression you type equals the map, outlines the cells it gets wrong, and says whether it is minimal.</li>
-          <li>The map updates as you type, and the address bar always links to what is on screen. <strong>Copy link</strong> copies it to share.</li>
-          <li>XOR/XNOR patterns are <strong>auto-detected</strong> when the SOP can be simplified using XOR gates.</li>
-          <li>SOP and POS terms are listed in variable order. Point at a term or a legend swatch to light its group on the map. While you read the Steps, a small copy of the map stays in view.</li>
-          <li><strong>Practice</strong> draws a random 3 or 4 variable map. Write its minimal SOP; a correct first try adds to your streak, and the optional timer keeps your best time.</li>
+          <li>Symbols and words mix freely: <code>A * B + C'</code>, <code>A and B or not C</code> and <code>A * B or !C</code> are all valid. Every symbol and word is under <strong>Operators</strong>, below the buttons.</li>
+          <li>Names side by side are ANDed: <code>AB + A'C</code>, <code>(A + B)(C + D)</code>. If a longer name could be read as two, use explicit operators.</li>
+          <li>Precedence: NOT, then AND and NAND, then XOR and XNOR, then OR and NOR. Parentheses override.</li>
         </ul>
+        <h3>Reading the result</h3>
+        <dl class="how-terms">
+          <dt>SOP and POS</dt><dd>Terms are listed in variable order. Point at a term or a legend swatch to light its group on the map. XOR and XNOR patterns are found automatically when they simplify the SOP.</dd>
+          <dt>Buttons</dt><dd><strong>POS</strong>, <strong>Verilog</strong>, <strong>VHDL</strong> and <strong>Steps</strong>, below Generate, show or hide each output.</dd>
+          <dt>Steps</dt><dd><strong>K-map</strong> shows how each group is read off the map. <strong>Algebra</strong> rewrites your expression into the minimized SOP one Boolean law at a time, naming each law. <strong>Quine-McCluskey</strong> shows the tabular method: combining columns, the prime implicant chart and the chosen cover. A small copy of the map stays in view while you read.</dd>
+          <dt>Check an expression</dt><dd>Says whether any expression you type equals the map, outlines the cells it gets wrong, and says whether it is minimal.</dd>
+        </dl>
+        <h3>Editing and sharing</h3>
+        <ul>
+          <li>In every mode, click a cell to cycle it through <strong>0, 1 and X</strong> (don&rsquo;t-care). <strong>Revert to input</strong>, or Generate again, restores the original values.</li>
+          <li>The map updates as you type and the address bar always links to what is on screen. <strong>Copy link</strong> copies it.</li>
+          <li><strong>Practice</strong> draws a random 3 or 4 variable map. Write its minimal SOP: a correct first try adds to your streak, and the optional timer keeps your best time.</li>
+        </ul>
+        <p class="how-more">Go deeper: <a href="/learn/karnaugh-maps/">Karnaugh maps</a> &middot; <a href="/learn/logic-gates/">Logic gates</a> &middot; <a href="/learn/circuit-diagrams/">Circuit diagrams</a></p>
       </div>
     </details>
 
@@ -1795,37 +1842,41 @@ function generateSteps(truthTable, varNames, kmap, oneGroups, sopExpr, xorDetect
     }
   }
 
-  let body = '<ul>';
   const byIndex = (a, b) => parseInt(a.slice(1)) - parseInt(b.slice(1));
   oneCells.sort(byIndex); dcCells.sort(byIndex); zeroCells.sort(byIndex);
-  body += '<li><strong>1-cells:</strong> ' + (oneCells.length > 0 ? oneCells.join(', ') : 'none') + '</li>';
-  if (dcCells.length > 0) body += '<li><strong>Don\'t-care cells:</strong> ' + dcCells.join(', ') + '</li>';
-  body += '<li><strong>0-cells:</strong> ' + (zeroCells.length > 0 ? zeroCells.join(', ') : 'none') + '</li>';
-  body += '</ul>';
-  steps.push({ title: 'Identify cells from input', body });
+  let body = '<div class="km-kv">';
+  body += '<span class="km-kv-k">1-cells</span><span class="km-kv-v">' + (oneCells.length > 0 ? oneCells.join(', ') : 'none') + '</span>';
+  if (dcCells.length > 0) body += '<span class="km-kv-k">Don\'t-cares</span><span class="km-kv-v">' + dcCells.join(', ') + '</span>';
+  body += '<span class="km-kv-k">0-cells</span><span class="km-kv-v">' + (zeroCells.length > 0 ? zeroCells.join(', ') : 'none') + '</span>';
+  body += '</div>';
+  steps.push({ title: 'Map cells', body });
 
   if (oneGroups.length === 0) {
-    steps.push({ title: 'No 1-cells found', body: 'The function is identically 0. F = 0.' });
+    steps.push({ title: 'No 1-cells', body: '<div class="km-eq-stack"><span class="km-eq-k">F =</span><span class="km-eq-v">0</span></div>' });
     return steps;
   }
 
-  // Step 2+: Each group
+  // Step 2+: Visual per-variable breakdown for each group
   const groupTerms = [];
   oneGroups.forEach((group, gi) => {
     const gCells = group.cells.map(([r, c]) => cellLabel(r, c)).sort((a, b) => parseInt(a.slice(1)) - parseInt(b.slice(1)));
     const size = group.cells.length;
+    const fill = GROUP_COLORS[gi % GROUP_COLORS.length];
+    const border = GROUP_BORDERS[gi % GROUP_BORDERS.length];
 
     // Determine adjacency / wraparound info
-    const wraps = [], splits = [];
+    const badges = [];
+    const splits = [];
     const rowSpan = axisSpan(group.cells.map(([r]) => r), rows);
     const colSpan = axisSpan(group.cells.map(([, c]) => c), cols);
-    if (rowSpan === 'wrap') wraps.push('rows (top to bottom)');
-    if (colSpan === 'wrap') wraps.push('columns (left to right)');
-    if (rowSpan === 'split') splits.push('rows');
-    if (colSpan === 'split') splits.push('columns');
+    if (rowSpan === 'wrap') badges.push('wraps rows');
+    if (colSpan === 'wrap') badges.push('wraps cols');
+    if (rowSpan === 'split') { badges.push('split rows'); splits.push('rows'); }
+    if (colSpan === 'split') { badges.push('split cols'); splits.push('columns'); }
 
-    // Find which variables are eliminated vs kept
-    const kept = [], eliminated = [];
+    // Per-variable analysis: constant 0/1 (kept) vs changing 0/1 (dropped)
+    const varStates = [];
+    const kept = [];
     for (let vi = 0; vi < allVars.length; vi++) {
       const vals = new Set();
       group.cells.forEach(([r, c]) => {
@@ -1834,45 +1885,49 @@ function generateSteps(truthTable, varNames, kmap, oneGroups, sopExpr, xorDetect
       });
       if (vals.size === 1) {
         const val = [...vals][0];
-        kept.push({ var: allVars[vi], val, literal: val === "1" ? allVars[vi] : allVars[vi] + "'" });
+        const literal = val === '1' ? allVars[vi] : allVars[vi] + "'";
+        kept.push({ var: allVars[vi], val, literal });
+        varStates.push({ name: allVars[vi], keep: true, val, literal });
       } else {
-        eliminated.push(allVars[vi]);
+        varStates.push({ name: allVars[vi], keep: false, val: '0/1', literal: '\u2013' });
       }
     }
 
-    const term = kept.length === 0 ? "1" : kept.map(k => k.literal).join("\u00b7");
-    groupTerms.push(term);
+    const term = kept.length === 0 ? '1' : kept.map(k => k.literal).join('\u00b7');
+    groupTerms.push({ term, fill, border });
 
-    let b = '<ul>';
-    b += '<li><strong>Cells covered:</strong> ' + gCells.join(', ') + ' (group of ' + size + ')</li>';
-    if (wraps.length > 0) b += '<li><strong>Wraparound:</strong> wraps across ' + wraps.join(' and ') + '</li>';
-    if (splits.length > 0) b += '<li><strong>Split group:</strong> the ' + splits.join(' and ') + ' are not side by side. On a 5 or 6 variable map, rows or columns whose labels differ in one variable are adjacent, so they still group</li>';
-    if (eliminated.length > 0) b += '<li><strong>Eliminated:</strong> ' + eliminated.join(', ') + ' (changes 0 to 1 within group)</li>';
-    b += '<li><strong>Kept literals:</strong> ' + (kept.length > 0 ? kept.map(k => k.literal + ' (' + k.var + '=' + k.val + ')').join(', ') : 'none (tautology)') + '</li>';
-    b += '<li><strong>Product term:</strong> <code>' + term + '</code></li>';
-    b += '</ul>';
-    steps.push({ title: 'Group ' + (gi + 1) + ': ' + size + '-cell group gives <code>' + term + '</code>', body: b });
+    const swatch = `<span class="group-swatch" style="background:${fill};border:2px solid ${border};" aria-hidden="true"></span>`;
+    const badgeHtml = badges.map(b => `<span class="tag">${b}</span>`).join('');
+    const title = `${swatch}Group ${gi + 1} <span class="tag">${size} cell${size > 1 ? 's' : ''}</span>${badgeHtml} <span class="km-combine-op">\u2192</span> <span class="step-term">${term}</span>`;
+
+    let b = `<div class="km-step-cells">Cells: <code>${gCells.join(', ')}</code></div>`;
+    b += '<div class="km-var-scroll"><table class="km-var-tbl" aria-label="Variable values across group">';
+    b += '<thead><tr><th>Variable</th>' + varStates.map(v => `<th>${escapeHtml(v.name)}</th>`).join('') + '</tr></thead>';
+    b += '<tbody><tr><td>In group</td>' + varStates.map(v => `<td class="${v.keep ? 'v-keep' : 'v-drop'}">${v.val}</td>`).join('') + '</tr>';
+    b += '<tr class="v-lit"><td>Keeps</td>' + varStates.map(v => `<td class="${v.keep ? 'v-keep' : 'v-drop'}">${escapeHtml(v.literal)}</td>`).join('') + '</tr></tbody></table></div>';
+    if (kept.length === 0) {
+      b += '<p class="km-step-note">Every variable changes across the group, so all cells are covered (tautology: <code>1</code>).</p>';
+    } else if (splits.length > 0) {
+      b += '<p class="km-step-note">Mirrored ' + splits.join(' and ') + ' differ in one variable on a 5/6-variable map, so they are adjacent.</p>';
+    }
+    steps.push({ title, body: b, g: gi });
   });
 
-  // Combine step
-  const rawSop = groupTerms.join(' + ');
-  let combBody = '<ul>';
-  combBody += '<li><strong>OR all product terms:</strong> <code>' + rawSop + '</code></li>';
+  // Combine step: color-matched terms joined with +
+  const rawSop = groupTerms.map(t => t.term).join(' + ');
+  let combBody = '<div class="km-combine">' + groupTerms.map(t =>
+    `<span class="km-combine-term"><span class="group-swatch" style="background:${t.fill};border:2px solid ${t.border};width:10px;height:10px;" aria-hidden="true"></span>${t.term}</span>`
+  ).join('<span class="km-combine-op">+</span>') + '</div>';
+  combBody += '<div class="km-eq-stack">';
+  combBody += `<span class="km-eq-k">F =</span><span class="km-eq-v">${escapeHtml(rawSop)}</span>`;
   if (sopExpr && sopExpr !== rawSop) {
-    combBody += '<li><strong>After algebraic simplification:</strong> <code>' + sopExpr + '</code></li>';
+    combBody += `<span class="km-eq-k">=</span><span class="km-eq-v">${escapeHtml(sopExpr)} <span style="font-family:var(--font-sans);font-size:var(--fs-xs);color:var(--muted)">(simplified)</span></span>`;
   }
-  combBody += '</ul>';
-  steps.push({ title: 'Combine into SOP expression', body: combBody });
-
-  // XOR step
   if (xorDetected) {
-    let xBody = '<ul>';
-    xBody += '<li>Scanned product terms for XOR/XNOR patterns (pairs differing in exactly 2 variable polarities)</li>';
-    xBody += '<li><strong>Result:</strong> <code>' + xorDetected.expr + '</code></li>';
-    xBody += '<li>Verified against truth table \u2714</li>';
-    xBody += '</ul>';
-    steps.push({ title: 'XOR simplification applied', body: xBody });
+    combBody += `<span class="km-eq-k">=</span><span class="km-eq-v">${escapeHtml(xorDetected.expr)} <span style="font-family:var(--font-sans);font-size:var(--fs-xs);color:var(--muted)">(XOR/XNOR factored)</span></span>`;
   }
+  combBody += '</div>';
+  steps.push({ title: 'Combine terms into SOP', body: combBody });
 
   return steps;
 }
@@ -1990,7 +2045,7 @@ function renderQMSteps(result, sopExpr) {
   let h = `<div class="alg-law"><span class="step-num">1.</span> List the minterms and don't-cares by number of 1 bits</div>`;
   h += `<p class="qm-note" style="margin:2px 0 10px 20px;">Variables in order ${varNames.join(', ')}. Don't-cares are in parentheses. Two entries combine when they differ in exactly one bit; the bit becomes a dash.</p>`;
   h += '<div class="alg-law"><span class="step-num">2.</span> Combine until nothing changes</div>';
-  h += '<div class="qm-cols" style="margin:8px 0 0 20px;">';
+  h += '<div class="qm-cols">';
   columns.forEach((col, k) => {
     h += `<div class="qm-col"><div class="qm-col-title">${k === 0 ? 'Minterms' : 'Groups of ' + (1 << k)}</div><table class="qm-tbl"><tbody>`;
     let lastOnes = -1;
@@ -2007,7 +2062,7 @@ function renderQMSteps(result, sopExpr) {
   h += `<p class="qm-note" style="margin-left:20px;">✓ means the entry combined into a larger group. Entries that never combine are prime implicants. One made only of don't-cares is not needed.</p>`;
 
   h += '<div class="alg-step"><div class="alg-law"><span class="step-num">3.</span> Prime implicant chart</div>';
-  h += '<div style="overflow-x:auto;margin:8px 0 0 20px;"><table class="qm-chart"><thead><tr><th>Prime implicant</th>';
+  h += '<div class="qm-chart-wrap"><table class="qm-chart"><thead><tr><th>Prime implicant</th>';
   ones.forEach(m => { h += `<th>m${m}</th>`; });
   h += '</tr></thead><tbody>';
   primes.forEach(p => {
@@ -2296,7 +2351,7 @@ function render() {
   const groupKey = showGroups ? JSON.stringify(cellGroupMap) : '';
   const drawGroups = groupKey && groupKey !== lastGroupKey;
   lastGroupKey = groupKey;
-  html += `<div style="overflow-x: auto; padding: 2px 0;"><table class="km-tbl${drawGroups ? ' km-draw' : ''}" data-rove="kmap" data-rove-grid><thead><tr>`;
+  html += `<div style="overflow-x: auto; padding: 2px 0;"><table class="km-tbl${drawGroups ? ' km-draw' : ''}${kmap.colCodes.length >= 8 ? ' km-wide' : ''}" data-rove="kmap" data-rove-grid><thead><tr>`;
   html += `<th class="km-hdr" style="border-bottom: 2px solid; border-right: 2px solid;">${kmap.rowVars.join('')} \\ ${kmap.colVars.join('')}</th>`;
   kmap.colCodes.forEach(cc => {
     html += `<th class="km-hdr" style="border-bottom: 2px solid;">${cc}</th>`;
@@ -2549,11 +2604,16 @@ function render() {
     } else {
       const steps = generateSteps(truthTable, varNames, kmap, oneGroups, sopExpr, xorDetected);
       steps.forEach((s, i) => {
-        sHtml += `<div class="step"><span class="step-num">Step ${i + 1}.</span> <span class="step-title">${s.title}</span><div class="step-body">${s.body}</div></div>`;
+        // Group steps point at their cells; only the SOP groups match the steps, so POS leaves them unlinked
+        const link = s.g != null && !state.showPOS;
+        sHtml += `<div class="step"${link ? ` data-g="${s.g}" tabindex="0" aria-pressed="false"` : ''}><div class="step-head"><span class="step-num">Step ${i + 1}.</span><span class="step-title">${s.title}</span></div><div class="step-body">${s.body}</div></div>`;
       });
     }
     sHtml += '</div>';
     stepsPanel.innerHTML = sHtml;
+    // A pinned step survives a redraw only while its group still exists
+    if (pinnedGroup !== null && (state.showPOS || !shownGroups[pinnedGroup])) pinnedGroup = null;
+    if (typeof restoreHighlight === 'function') restoreHighlight();
     if (window.p14mMarkNew) p14mMarkNew(stepsPanel);
     document.getElementById('stepsHelpBtn').addEventListener('click', () => openStepsHelp(state.stepsView));
     stepsPanel.querySelectorAll('[data-steps-view]').forEach(btn => {
@@ -2577,6 +2637,13 @@ function render() {
         const ast = parse(tokens);
         const circuit = Circuit.build(ast, 'natural');
         const svg = Circuit.render(circuit);
+        const w = +svg.getAttribute('width');
+        if (w) {
+          svg.style.width = '100%';
+          svg.style.height = 'auto';
+          svg.style.maxWidth = Math.round(w * 1.25) + 'px';
+          svg.style.minWidth = Math.round(w * 0.75) + 'px';
+        }
         circuitWrap.innerHTML = '';
         circuitWrap.appendChild(svg);
         Circuit.interact(svg, circuit, circuitWrap);
@@ -2602,32 +2669,72 @@ let lastGroupKey = '';
 
 /* ────────── Group highlight: point at a term or a legend swatch to light its cells ────────── */
 let shownGroups = [];
-function highlightGroup(gi) {
+// gis: indices of shownGroups to light, or null. A pinned step (clicked) holds until clicked again.
+var pinnedGroup = null;
+function stepsLinked() {
+  return state.showSteps && state.stepsView === 'kmap' && !state.showPOS && stepsPanel.style.display !== 'none';
+}
+function highlightGroups(gis) {
   const tbl = kmapPanel.querySelector('#kmGrid .km-tbl');
   if (!tbl) return;
-  tbl.classList.toggle('km-focus', gi !== null);
+  gis = (gis || []).filter(g => shownGroups[g]);
+  const on = gis.length > 0;
+  tbl.classList.toggle('km-focus', on);
   tbl.querySelectorAll('.km-in').forEach(c => c.classList.remove('km-in'));
-  kmapPanel.querySelectorAll('[data-g].on').forEach(el => el.classList.remove('on'));
-  if (gi === null || !shownGroups[gi]) return;
-  shownGroups[gi].cells.forEach(([r, c]) => {
-    const cell = tbl.querySelector(`.km-cell[data-r="${r}"][data-c="${c}"]`);
-    if (cell) cell.classList.add('km-in');
+  document.querySelectorAll('[data-g].on').forEach(el => el.classList.remove('on'));
+  const box = stepsPanel.querySelector('.steps-box');
+  if (box) box.classList.toggle('steps-focus', on && !!box.querySelector('.step[data-g]'));
+  gis.forEach(gi => {
+    shownGroups[gi].cells.forEach(([r, c]) => {
+      const cell = tbl.querySelector(`.km-cell[data-r="${r}"][data-c="${c}"]`);
+      if (cell) cell.classList.add('km-in');
+    });
+    document.querySelectorAll(`#kmapPanel [data-g="${gi}"], #stepsPanel [data-g="${gi}"]`).forEach(el => el.classList.add('on'));
   });
-  kmapPanel.querySelectorAll(`[data-g="${gi}"]`).forEach(el => el.classList.add('on'));
+  stepsPanel.querySelectorAll('.step[data-g]').forEach(el => el.setAttribute('aria-pressed', String(pinnedGroup !== null && +el.dataset.g === pinnedGroup)));
+  if (dock) dock.refresh();
 }
-kmapPanel.addEventListener('mouseover', (e) => {
+function highlightGroup(gi) { highlightGroups(gi === null ? null : [gi]); }
+function restoreHighlight() { highlightGroups(pinnedGroup === null ? null : [pinnedGroup]); }
+function groupsOfCell(cell) {
+  const r = +cell.dataset.r, c = +cell.dataset.c, out = [];
+  shownGroups.forEach((g, gi) => { if (g.cells.some(([gr, gc]) => gr === r && gc === c)) out.push(gi); });
+  return out;
+}
+
+// Terms, legend swatches and steps light their group; a cell lights the steps that cover it
+function onPoint(e) {
   const t = e.target.closest('[data-g]');
-  if (t) highlightGroup(+t.dataset.g);
+  if (t) { highlightGroup(+t.dataset.g); return; }
+  const cell = e.target.closest('.km-cell[data-r]');
+  if (cell && kmapPanel.contains(cell) && stepsLinked()) {
+    const gis = groupsOfCell(cell);
+    if (gis.length) highlightGroups(gis); else restoreHighlight();
+  }
+}
+function onLeave(e) {
+  const t = e.target.closest('[data-g], .km-cell[data-r]');
+  if (t && !t.contains(e.relatedTarget)) restoreHighlight();
+}
+[kmapPanel, stepsPanel].forEach(p => {
+  p.addEventListener('mouseover', onPoint);
+  p.addEventListener('mouseout', onLeave);
+  p.addEventListener('focusin', onPoint);
+  p.addEventListener('focusout', () => restoreHighlight());
 });
-kmapPanel.addEventListener('mouseout', (e) => {
-  const t = e.target.closest('[data-g]');
-  if (t && !t.contains(e.relatedTarget)) highlightGroup(null);
+function togglePin(step) {
+  const gi = +step.dataset.g;
+  pinnedGroup = pinnedGroup === gi ? null : gi;
+  highlightGroups(pinnedGroup === null ? [gi] : [pinnedGroup]);
+}
+stepsPanel.addEventListener('click', e => {
+  const step = e.target.closest('.step[data-g]');
+  if (step && !e.target.closest('a, button')) togglePin(step);
 });
-kmapPanel.addEventListener('focusin', (e) => {
-  const t = e.target.closest('[data-g]');
-  if (t) highlightGroup(+t.dataset.g);
+stepsPanel.addEventListener('keydown', e => {
+  const step = e.target.closest('.step[data-g]');
+  if (step && e.target === step && (e.key === 'Enter' || e.key === ' ')) { e.preventDefault(); togglePin(step); }
 });
-kmapPanel.addEventListener('focusout', () => highlightGroup(null));
 
 /* ────────── Docked map: a small copy of the grid while reading the Steps ────────── */
 let dock = null;
@@ -2641,9 +2748,8 @@ if (window.p14mDock) {
       const tbl = kmapPanel.querySelector('#kmGrid .km-tbl');
       if (!tbl || stepsPanel.style.display === 'none') return;
       const copy = tbl.cloneNode(true);
-      copy.classList.remove('km-focus');
       copy.querySelectorAll('.km-cell').forEach(c => {
-        c.classList.remove('click', 'km-in', 'km-torus');
+        c.classList.remove('click', 'km-torus');
         ['data-rove-item', 'tabindex', 'role', 'aria-label'].forEach(a => c.removeAttribute(a));   // a picture of the map, not a second keyboard target
       });
       copy.removeAttribute('data-rove');
