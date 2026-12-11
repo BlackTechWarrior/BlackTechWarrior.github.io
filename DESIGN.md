@@ -198,10 +198,57 @@ Prose explains *why*; anything with a shape gets that shape instead:
   on. Sliders: 8px track filled in ink up to the value, a 6px bar handle.
 - Inputs (`.inp`): surface fill, hairline, radius 12, 48px tall; focus turns
   the border accent-ink with no glow.
-- New features carry a "New" pill through a date: `data-new-until` on the
-  element, filled in by `lib/site.js`.
+- New features may carry a "New" pill through a date (`data-new-until`,
+  filled in by `lib/site.js`), used sparingly and removed once a feature is
+  settled. Never turn a "New" badge into a dot inside a segmented control:
+  the amber indicator dot belongs exclusively to the wordmark (`PM ▪`).
 - Hover = a state layer (`--hover`); press = scale 0.97.
 - Focus visible on keyboard: 2px accent-ink ring, 2px offset.
+
+## Tool interaction and flow
+
+A classmate should be able to open any tool and use it end to end without
+wondering what to type or what just happened:
+
+- **Keep the user in their flow.** Put editing and creation right where the
+  reader is already looking: click a state or transition on a diagram to
+  configure or reroute it in a contextual popover; add states or variables
+  inline with the same `+` icon button (`.var-icon-btn`) used in Bits; dock
+  the output (`lib/dock.js`) while reading long steps; hide unrelated cards
+  during practice (`data-quiz-hide`). Never force a trip to another panel
+  just to rename one item or change one wire.
+- **Placeholders, not mystery pre-fills.** Tools open ready for the reader's
+  own input with descriptive `placeholder` examples and one-click example
+  chips rather than pre-filled arbitrary numbers in blank fields. Pre-fill
+  only when the reader picked an example, clicked a preset, or arrived via
+  URL parameters. Never add phantom state on creation (adding a blank state
+  adds a state, not an unasked-for self-loop).
+- **Show how, never just the answer.** Every converter, minimizer or
+  calculator pairs its result with aligned, scannable working (`.step-grid`
+  or numbered derivation steps) so the reader can reproduce the answer by
+  hand.
+- **Visual continuity in step-based simulators.** Every claim in a step's
+  explanation must be visible on screen in the same frame. Show incoming
+  orders crossing the book, keep consumed price levels visible on their fill
+  frame before removing them, show evicted tags and LRU/FIFO order directly
+  in cache rows, keep step highlights pinned until the next step (never
+  erase them on a short timer while the reader is still reading), and drop
+  zero-change filler frames.
+- **Opt-in quizzes, never gates.** Prediction games ("Call the race",
+  "Predict each fill", "Call hit or miss") are opt-in rather than blocking
+  normal runs by default; when turned on, playback pauses cleanly at each
+  decision point instead of running past it.
+- **Complete Reset.** Pressing Reset returns a tool to its clean opening
+  state: stopping playback, clearing active scenarios/presets/quizzes,
+  resetting alternate input modes (such as truth-table mode), and clearing
+  saved session or query state. `watchReset` watches every user-changeable
+  control, not just text fields.
+- **Compose complementary overlays.** Modes that share the same model
+  (such as CircuitGen's unit-delay Simulate and Longest path) should toggle
+  independently and compose rather than forcing mutually exclusive tabs.
+- **One source of truth.** Logic, parsers, editors or UI widgets shared by
+  two or more pages live in `/lib/` and `shared.css` rather than being
+  copied into inline `<script>` or `<style>` blocks.
 
 ## Motion
 

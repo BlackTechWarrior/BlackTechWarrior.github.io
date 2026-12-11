@@ -127,7 +127,7 @@
       flex-wrap: wrap;
     }
     .fp-mode-row .mode-selector { margin-bottom: 0; }
-    .fp-results-title { margin: 0 0 12px; }
+    .fp-results-title { min-height: 42px; display: flex; align-items: center; margin: 0 0 var(--s-4); }
     .tool-controls .fp-control-row { flex-direction: column; align-items: stretch; gap: 6px; }
     .tool-controls .fp-control-row .lbl { min-width: 0; }
     .tool-controls .fp-value-input { min-width: 0; width: 100%; }
@@ -165,11 +165,49 @@
       gap: var(--s-5);
     }
     .fp-card {
-      border: 1px solid var(--border);
-      border-radius: var(--radius-panel);
+      border: 0;
+      border-radius: var(--radius-card);
       background: var(--surface);
       overflow: hidden;
     }
+
+    /* ── Step-by-step IEEE 754 derivation ──────────────── */
+    .fp-steps {
+      margin-top: var(--s-4);
+      padding-top: var(--s-3);
+      border-top: 1px solid var(--border-soft);
+    }
+    .fp-steps > summary {
+      display: inline-flex; align-items: center; gap: 6px;
+      min-height: 32px; cursor: pointer; list-style: none;
+      font-family: var(--font-sans); font-size: var(--fs-md); font-weight: 600;
+      color: var(--ink);
+    }
+    .fp-steps > summary::-webkit-details-marker { display: none; }
+    .fp-steps > summary::after {
+      content: ""; width: 7px; height: 7px; margin-left: 2px;
+      border-right: 1.5px solid currentColor; border-bottom: 1.5px solid currentColor;
+      transform: translateY(-2px) rotate(45deg); transition: transform var(--dur-quick) var(--ease-out);
+    }
+    .fp-steps[open] > summary::after { transform: translateY(1px) rotate(-135deg); }
+    .fp-steps-list {
+      margin: var(--s-3) 0 0; padding: 0; list-style: none;
+      display: flex; flex-direction: column; gap: var(--s-2);
+    }
+    .fp-step-item {
+      display: grid; grid-template-columns: 1.5rem minmax(0, 1fr); gap: var(--s-2);
+      padding: var(--s-2) var(--s-3); border-radius: var(--radius-control); background: var(--well);
+      font-size: var(--fs-sm); line-height: 1.5; color: var(--ink-2);
+    }
+    .fp-step-num {
+      font-family: var(--font-mono); font-weight: 600; color: var(--muted); font-variant-numeric: tabular-nums;
+    }
+    .fp-step-title { font-weight: 600; color: var(--ink); display: block; margin-bottom: 2px; }
+    .fp-step-math {
+      font-family: var(--font-mono); font-variant-numeric: tabular-nums; font-size: var(--fs-xs);
+      color: var(--ink); overflow-wrap: anywhere; display: block; margin-top: 2px;
+    }
+    .fp-step-sub { color: var(--muted); font-size: var(--fs-xs); display: block; margin-top: 2px; }
 
     .fp-card-head {
       display: flex;
@@ -263,7 +301,6 @@
       font-size: 11px;
       border-radius: 2px;
     }
-    .fp-card[data-w="64"] .fp-bit::after { top: -12px; font-size: 8px; }
     .fp-card[data-w="32"] .fp-bit {
       width: 19px;
       height: 26px;
@@ -456,7 +493,7 @@
       <div class="nav-group-label" id="nav-logic">Logic</div>
       <a class="nav-item" href="/kmap/">K-Map generator</a>
       <a class="nav-item" href="/circuitgen/">CircuitGen</a>
-      <a class="nav-item" href="/fsm/" data-new-until="2026-10-21">State machines</a>
+      <a class="nav-item" href="/fsm/">State machines</a>
     </div>
     <div class="nav-group" role="group" aria-labelledby="nav-arithmetic">
       <div class="nav-group-label" id="nav-arithmetic">Arithmetic</div>
@@ -616,7 +653,7 @@
           <button class="fp-preset" onclick="loadHexPreset(64, '0x400921FB54442D18')">double π</button>
           <button class="fp-preset" onclick="loadHexPreset(64, '0x7FF8000000000000')">double NaN</button>
         </div></div>
-        <button class="btn-go" id="fp-decode" onclick="doDecode()">Decode</button>
+        <div class="act-row"><button class="btn-go" id="fp-decode" onclick="doDecode()">Decode</button><button class="btn-t btn-reset" type="button" onclick="resetFloat()" title="Back to how the tool opens (Ctrl+Z undoes it)">Reset</button></div>
       </div>
       <div id="fp-decode-err"></div>
     </div>
@@ -631,11 +668,11 @@
   </div>
   <p class="fp-magic" id="fp-magic" hidden></p>
   <section class="section fp-practice" aria-labelledby="fp-rounds-h" id="fp-rounds-card" data-quiz-hide="build">
-    <h2 class="result-label" id="fp-rounds-h" data-new-until="2027-01-31">Exponent quiz</h2>
+    <h2 class="result-label" id="fp-rounds-h">Exponent quiz</h2>
     <div id="fp-rounds"></div>
   </section>
   <section class="section fp-practice" aria-labelledby="fp-build-h" id="fp-build-card" data-quiz-hide="rounds">
-    <h2 class="result-label" id="fp-build-h" data-new-until="2027-01-31">Build a float</h2>
+    <h2 class="result-label" id="fp-build-h">Build a float</h2>
     <div id="fp-build"></div>
   </section>
   </div><!-- /tool-results -->
@@ -1066,28 +1103,34 @@ function doEncode() {
   }
 
   const notes = [];
-  if (state.inputFormat === 'decimal') {
-    const t = raw.trim().toLowerCase();
-    const digits = (/^[+-]?([\d._]*)/.exec(t) || ['', ''])[1];
-    if (!isFinite(value) && !Number.isNaN(value) && !/inf/.test(t)) {
-      notes.push('This value is beyond the largest 64-bit double, so it becomes ' + (value < 0 ? '−' : '+') + '∞.');
-    } else if (value === 0 && /[1-9]/.test(digits)) {
-      notes.push('This value is below the smallest 64-bit subnormal, so it rounds to 0.');
-    }
+  const t = raw.trim().toLowerCase();
+  const digits = (/^[+-]?(?:0b)?([\d._]*)/.exec(t) || ['', ''])[1];
+  if (!isFinite(value) && !Number.isNaN(value) && !/inf/.test(t)) {
+    notes.push('This value is beyond the largest 64-bit double, so it becomes ' + (value < 0 ? '−' : '+') + '∞.');
+  } else if (value === 0 && /[1-9]/.test(digits)) {
+    notes.push('This value is below the smallest 64-bit subnormal, so it rounds to 0.');
+  }
+
+  const candidate = { raw, fmt: state.inputFormat, value };
+  function fitsWidth(w) {
+    if (Number.isNaN(value) || !Number.isFinite(value) || value === 0) return isRepresentable(value, w);
+    const enc = encodeInput(candidate, w);
+    const cat = classifyBits(enc, FMT[w]);
+    return cat === 'normal' || cat === 'subnormal';
   }
 
   // Pick widths to show
   let widths;
   if (state.targetWidth === 'auto') {
-    widths = [16, 32, 64].filter(w => isRepresentable(value, w));
+    widths = [16, 32, 64].filter(fitsWidth);
     if (widths.length === 0) widths = [64];
   } else {
     const requested = parseInt(state.targetWidth, 10);
-    if (isRepresentable(value, requested)) {
+    if (fitsWidth(requested)) {
       widths = [requested];
     } else {
       // Escalate to the next width that fits, and show a note about why the requested one didn't.
-      const next = [16, 32, 64].find(w => w > requested && isRepresentable(value, w));
+      const next = [16, 32, 64].find(w => w > requested && fitsWidth(w));
       if (!next) {
         showError('fp-encode-err', 'Value cannot be represented in any IEEE-754 width.');
         return;
@@ -1098,7 +1141,7 @@ function doEncode() {
   }
   if (notes.length) showError('fp-encode-err', notes.join(' '));
 
-  state.input = { raw, fmt: state.inputFormat, value };
+  state.input = candidate;
   state.cards = {};
   widths.forEach(w => { state.cards[w] = encodeInput(state.input, w); });
   renderResults();
@@ -1267,7 +1310,9 @@ function otherWidthCell(w) {
     const typedInf = /inf/.test(raw.toLowerCase());
     return typedInf ? { ok: true, err: word('exact') } : { ok: false, err: word('not representable') };
   }
-  if (X === 'big' || !isRepresentable(value, w)) return { ok: false, err: word('not representable') };
+  if (X === 'big') return { ok: false, err: word('not representable') };
+  const cat = classifyBits(bits, FMT[w]);
+  if (value !== 0 && (cat === 'inf' || cat === 'zero')) return { ok: false, err: word('not representable') };
   // Typed text the exact reader doesn't cover (0x1F, say) is measured from its double
   const x = X || exactBits(encodeBits(value, 64), FMT[64]);
   if (stored === 0 && x.n !== 0n) return { ok: false, err: word('not representable') };
@@ -1364,6 +1409,13 @@ function makeCard(w, bits) {
   formula.dataset.cardFormula = String(w);
   body.appendChild(formula);
 
+  // Step-by-step derivation (open by default for single-card view so students immediately see how)
+  const steps = document.createElement('details');
+  steps.className = 'fp-steps';
+  steps.dataset.cardSteps = String(w);
+  if (state.targetWidth !== 'auto' || state.mode === 'decode') steps.open = true;
+  body.appendChild(steps);
+
   // Bias note
   const note = document.createElement('div');
   note.className = 'fp-note';
@@ -1436,6 +1488,8 @@ function wireCard(card) {
       P14M.history.push(() => { state.cards[w] = cur; updateCardContent(card, cur); });
       const next = flipBitN(cur, i);
       state.cards[w] = next;
+      // Clear stale "Other widths" banner when bits are manually edited
+      if (state.input) { state.input = null; const cmp = document.querySelector('.fp-cmp'); if (cmp) cmp.remove(); }
       if (build.on && !build.done && w === 16) build.flips++;
       updateCardContent(card, next);
       tile.classList.remove('fp-pulse');
@@ -1451,6 +1505,7 @@ function wireCard(card) {
       try {
         const bits = parseHexInput(hexIn.value, w);
         state.cards[w] = bits;
+        if (state.input) { state.input = null; const cmp = document.querySelector('.fp-cmp'); if (cmp) cmp.remove(); }
         updateCardContent(card, bits, /*skipHexField*/ true);
       } catch (_e) {
         // invalid hex while typing — leave state until user finishes
@@ -1510,7 +1565,157 @@ function updateCardContent(card, bits, skipHexField) {
   // Formula
   const fld = card.querySelector('[data-card-formula="' + w + '"]');
   if (fld) fld.innerHTML = buildFormula(bits, fmt);
+
+  // Step-by-step derivation
+  const stepsEl = card.querySelector('[data-card-steps="' + w + '"]');
+  if (stepsEl) stepsEl.innerHTML = buildSteps(bits, fmt, state.mode === 'encode' ? state.input : null);
   afterCardBits(w, bits);
+}
+
+function escFp(s) {
+  return String(s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
+}
+
+function buildSteps(bits, fmt, input) {
+  const { sign, exp, mant } = splitBits(bits, fmt);
+  const cat = classifyBits(bits, fmt);
+  const s = sign === 1n ? 1 : 0;
+  const expNum = Number(exp);
+  const expBin = binString(exp, fmt.expBits);
+  const mantBin = binString(mant, fmt.mantBits);
+  const hex = hexString(bits, fmt.w);
+  const items = [];
+  const add = (title, math, sub) => {
+    items.push('<li class="fp-step-item"><span class="fp-step-num">' + (items.length + 1) + '.</span><div>' +
+      '<span class="fp-step-title">' + title + '</span>' +
+      (math ? '<span class="fp-step-math">' + math + '</span>' : '') +
+      (sub ? '<span class="fp-step-sub">' + sub + '</span>' : '') +
+      '</div></li>');
+  };
+
+  // Encode walkthrough when we have the exact typed input
+  if (input) {
+    const rawDisp = escFp(input.raw.trim());
+    if (cat === 'nan') {
+      add('Special value: NaN', 'exponent = ' + expBin + ' (all 1s), mantissa ≠ 0', 'Any non-zero mantissa with an all-1s exponent encodes NaN.');
+      add('Pack fields into ' + fmt.w + ' bits', '<span class="s-sign">' + s + '</span> <span class="s-exp">' + expBin + '</span> <span class="s-mant">' + mantBin + '</span> = ' + hex, '');
+      return '<summary>How ' + rawDisp + ' becomes IEEE 754</summary><ol class="fp-steps-list">' + items.join('') + '</ol>';
+    }
+    add('Sign bit', '<span class="s-sign">s = ' + s + '</span>', s ? 'Input is negative (or −0), so sign bit is 1. Encode |x| next.' : 'Input is non-negative, so sign bit is 0.');
+    if (cat === 'zero') {
+      const under = input.value !== 0 || (/[1-9]/.test(input.raw));
+      add('Zero pattern', '<span class="s-exp">exp = ' + expBin + '</span>, <span class="s-mant">mantissa = ' + mantBin + '</span>', under ? 'Magnitude is smaller than the smallest subnormal, so it underflows to ' + (s ? '−0' : '+0') + '.' : 'Zero is encoded with all exponent and mantissa bits set to 0.');
+      add('Pack fields', '<span class="s-sign">' + s + '</span> <span class="s-exp">' + expBin + '</span> <span class="s-mant">' + mantBin + '</span> = ' + hex, '');
+      return '<summary>How ' + rawDisp + ' becomes IEEE 754</summary><ol class="fp-steps-list">' + items.join('') + '</ol>';
+    }
+    if (cat === 'inf') {
+      const typedInf = /inf/i.test(input.raw);
+      add('Infinity pattern', '<span class="s-exp">exp = ' + expBin + '</span> (all 1s), <span class="s-mant">mantissa = ' + mantBin + '</span> (all 0s)', typedInf ? 'Infinity uses an all-1s exponent and an all-0s mantissa.' : 'Magnitude exceeds the ' + fmt.w + '-bit maximum (2^' + fmt.emax + '), so it overflows to ' + (s ? '−∞' : '+∞') + '.');
+      add('Pack fields', '<span class="s-sign">' + s + '</span> <span class="s-exp">' + expBin + '</span> <span class="s-mant">' + mantBin + '</span> = ' + hex, '');
+      return '<summary>How ' + rawDisp + ' becomes IEEE 754</summary><ol class="fp-steps-list">' + items.join('') + '</ol>';
+    }
+
+    // Finite non-zero encode derivation using exact rational arithmetic
+    const X = exactTyped(input.raw, input.fmt);
+    const x = (X && X !== 'big') ? X : exactBits(encodeBits(input.value, 64), FMT[64]);
+    const n = x.n < 0n ? -x.n : x.n, d = x.d;
+    const bl = v => v.toString(2).length;
+    let E = bl(n) - bl(d);
+    if (E >= 0 ? n < (d << BigInt(E)) : (n << BigInt(-E)) < d) E -= 1;
+
+    // Step 2: Binary representation of |x| (for moderate magnitudes show int.frac directly)
+    const intPart = n / d;
+    const remPart = n % d;
+    if (E >= -16 && E <= 32) {
+      const intBin = intPart.toString(2);
+      let fracBits = '', r = remPart, exactFrac = r === 0n;
+      const showBits = Math.min(fmt.mantBits + 6, 30);
+      for (let k = 0; k < showBits && r !== 0n; k++) {
+        r *= 2n;
+        if (r >= d) { fracBits += '1'; r -= d; } else { fracBits += '0'; }
+      }
+      if (r === 0n) exactFrac = true;
+      const fracNote = remPart === 0n
+        ? 'Integer part only — divide repeatedly by 2 and read remainders bottom-up.'
+        : exactFrac
+          ? 'Multiply the fractional part repeatedly by 2: terminates cleanly in ' + fracBits.length + ' bit' + (fracBits.length === 1 ? '' : 's') + '.'
+          : 'Multiply the fractional part repeatedly by 2: does not terminate in base 2, so it must be rounded.';
+      add('Write |x| in binary', '|x| = ' + intBin + (fracBits ? '.' + fracBits + (exactFrac ? '' : '…') : '') + '₂', fracNote);
+    } else {
+      add('Find leading power of 2', '2^' + E + ' ≤ |x| < 2^' + (E + 1), 'Extract the true binary exponent E = floor(log₂ |x|) = ' + E + '.');
+    }
+
+    // Step 3: Normalize (or subnormal)
+    const isSub = cat === 'subnormal';
+    const trueE = isSub ? fmt.emin : (expNum - fmt.bias);
+    if (isSub) {
+      add('Subnormal form (exponent below minimum)', '|x| ≈ <span class="s-mant">0.' + mantBin + '</span>₂ × 2^' + fmt.emin, 'True exponent ' + E + ' is below emin = ' + fmt.emin + ', so shift to 2^' + fmt.emin + ' with an implicit leading 0 and stored exponent 0.');
+    } else {
+      const shiftDir = E > 0 ? ('Shift binary point left by ' + E) : E < 0 ? ('Shift binary point right by ' + (-E)) : 'Already in 1.xxxx₂ form (shift = 0)';
+      add('Normalize to 1.xxxx₂ × 2^E', '<span class="s-mant">1.' + mantBin + '</span>₂ × 2^<span class="s-exp">' + trueE + '</span>', shiftDir + (trueE !== E ? ' (rounding carried into the next power of 2, raising E from ' + E + ' to ' + trueE + ').' : '.'));
+    }
+
+    // Step 4: Biased exponent
+    if (isSub) {
+      add('Store exponent field', '<span class="s-exp">e = 0 = ' + expBin + '₂</span>', 'Exponent field 0 marks a subnormal number (true exponent fixed at 1 − ' + fmt.bias + ' = ' + fmt.emin + ').');
+    } else {
+      add('Bias the exponent', 'e = E + bias = ' + trueE + ' + ' + fmt.bias + ' = ' + expNum + ' = <span class="s-exp">' + expBin + '₂</span>', 'Add bias ' + fmt.bias + ' so exponents store as unsigned ' + fmt.expBits + '-bit integers.');
+    }
+
+    // Step 5: Mantissa & rounding (round-to-nearest, ties-to-even)
+    const q = Math.max(E, fmt.emin) - fmt.mantBits;
+    const num = q >= 0 ? n : (n << BigInt(-q));
+    const den = q >= 0 ? (d << BigInt(q)) : d;
+    const kept = num / den;
+    const rem2 = (num % den) * 2n;
+    let roundMsg;
+    if (rem2 === 0n) roundMsg = 'Exact fit in ' + fmt.mantBits + ' mantissa bits — no rounding needed.';
+    else if (rem2 < den) roundMsg = 'Dropped tail is < ½ ULP — round down (truncate).';
+    else if (rem2 > den) roundMsg = 'Dropped tail is > ½ ULP — round up (+1 to last mantissa bit).';
+    else roundMsg = (kept & 1n) === 1n ? 'Exact halfway tie and last kept bit is 1 (odd) — round up to even.' : 'Exact halfway tie and last kept bit is 0 (even) — keep as-is.';
+    add('Mantissa & rounding (ties to even)', '<span class="s-mant">' + mantBin + '</span>', (isSub ? 'Keep the ' : 'Drop the implicit leading 1, keeping the ') + fmt.mantBits + ' fraction bits. ' + roundMsg);
+
+    // Step 6: Pack
+    add('Assemble bits & convert to hex', '<span class="s-sign">' + s + '</span> <span class="s-exp">' + expBin + '</span> <span class="s-mant">' + mantBin + '</span> → ' + hex, 'Group the ' + fmt.w + ' bits into 4-bit nibbles to read the hex representation.');
+    return '<summary>How ' + rawDisp + ' becomes IEEE 754</summary><ol class="fp-steps-list">' + items.join('') + '</ol>';
+  }
+
+  // Decode walkthrough (Decode mode or after manual bit-flip / hex edit)
+  add('Split ' + hex + ' into fields', '<span class="s-sign">' + s + '</span> | <span class="s-exp">' + expBin + '</span> | <span class="s-mant">' + mantBin + '</span>', '1 sign bit, ' + fmt.expBits + ' exponent bits, ' + fmt.mantBits + ' mantissa bits.');
+  if (cat === 'nan') {
+    add('Classify exponent & mantissa', 'exp = ' + expNum + ' (all 1s), mantissa ≠ 0 → NaN', 'All-1s exponent with any non-zero mantissa bit represents Not-a-Number.');
+    return '<summary>How ' + hex + ' decodes</summary><ol class="fp-steps-list">' + items.join('') + '</ol>';
+  }
+  if (cat === 'inf') {
+    add('Classify exponent & mantissa', 'exp = ' + expNum + ' (all 1s), mantissa = 0 → ' + (s ? '−∞' : '+∞'), 'Sign bit ' + s + ' gives ' + (s ? 'negative' : 'positive') + ' infinity.');
+    return '<summary>How ' + hex + ' decodes</summary><ol class="fp-steps-list">' + items.join('') + '</ol>';
+  }
+  if (cat === 'zero') {
+    add('Classify exponent & mantissa', 'exp = 0, mantissa = 0 → ' + (s ? '−0' : '+0'), 'Sign bit ' + s + ' distinguishes +0 from −0.');
+    return '<summary>How ' + hex + ' decodes</summary><ol class="fp-steps-list">' + items.join('') + '</ol>';
+  }
+
+  const isSub = cat === 'subnormal';
+  const trueE = isSub ? fmt.emin : (expNum - fmt.bias);
+  add('Sign & true exponent', 'sign = ' + (s ? '−1' : '+1') + ',  ' + (isSub ? 'exp = 0 (subnormal) → E = 1 − ' + fmt.bias + ' = ' + trueE : 'E = ' + expNum + ' − ' + fmt.bias + ' = ' + trueE), isSub ? 'Zero exponent field selects subnormal range with implicit leading 0.' : 'Subtract bias ' + fmt.bias + ' from the stored exponent ' + expNum + '.');
+
+  // Expand set mantissa bit weights (show up to 6 powers cleanly)
+  const setPow = [];
+  for (let k = 1; k <= fmt.mantBits; k++) {
+    if ((mant >> BigInt(fmt.mantBits - k)) & 1n) setPow.push('2^−' + k);
+  }
+  const mantStr = formatMantissa(mant, fmt, isSub);
+  const lead = isSub ? '0' : '1';
+  const expandStr = setPow.length === 0
+    ? lead
+    : setPow.length <= 6
+      ? lead + ' + ' + setPow.join(' + ') + ' = ' + mantStr
+      : lead + ' + ' + setPow.slice(0, 5).join(' + ') + ' + … (' + setPow.length + ' bits set) = ' + mantStr;
+  add('Expand significand', expandStr, 'Each 1 at mantissa position k contributes 2^−k.');
+
+  const decoded = decodeValue(bits, fmt);
+  add('Multiply for final value', (s ? '−' : '+') + mantStr + ' × 2^' + trueE + ' = ' + formatValue(decoded, fmt.w), '');
+  return '<summary>How ' + hex + ' decodes</summary><ol class="fp-steps-list">' + items.join('') + '</ol>';
 }
 
 function buildColoredBinary(bits, fmt) {
@@ -1570,10 +1775,12 @@ function buildFormula(bits, fmt) {
 }
 
 function formatMantissa(mant, fmt, subnormal) {
-  // Print (1 or 0) + mant/2^mantBits at appropriate precision
+  // Print (1 or 0) + mant/2^mantBits cleanly without trailing zeros
   const frac = Number(mant) / Math.pow(2, fmt.mantBits);
-  const digits = fmt.w === 16 ? 5 : fmt.w === 32 ? 9 : 17;
-  return ((subnormal ? 0 : 1) + frac).toPrecision(digits);
+  const val = (subnormal ? 0 : 1) + frac;
+  const digits = fmt.w === 16 ? 11 : fmt.w === 32 ? 9 : 17;
+  const s = val.toPrecision(digits);
+  return s.indexOf('e') >= 0 ? s : s.replace(/(\.\d*?[1-9])0+$/, '$1').replace(/\.0+$/, '');
 }
 
 // ── Toast ─────────────────────────────────────────────────────
@@ -1707,7 +1914,12 @@ function resetFloat() {
     document.getElementById('fp-hex').value = b.hex; document.getElementById('fp-value').value = b.value;
     state.input = b.input; state.cards = b.cards; renderResults(); syncMagic();
   });
+  // Close active quizzes on Reset
+  if (build.on) { build.on = false; build.done = false; beforeBuild = null; renderBuild(); }
+  if (rounds.started) { rounds.started = false; rounds.done = false; rounds.q = null; renderRounds(); }
+  setQuiz(null);
   state.input = null;
+  state.cards = {};
   setMode('encode');
   setInputFormat('decimal');
   setTargetWidth('32');

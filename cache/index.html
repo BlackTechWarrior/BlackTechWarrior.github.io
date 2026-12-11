@@ -134,25 +134,32 @@
     /* ── Cache table ── */
     .ca-cache-panel { padding: 0; overflow: hidden; }
     .ca-cache-scroll { overflow-x: auto; }
-    .ca-cache-header, .ca-cache-row { min-width: 360px; }
+    .ca-cache-header, .ca-cache-row { min-width: 390px; }
     .ca-cache-header {
-      display: grid; grid-template-columns: 44px 44px 32px 1fr 1fr;
+      display: grid; grid-template-columns: 40px 40px 28px 1fr 1fr 78px;
       padding: 8px 16px; font-family: var(--font-sans); font-size: var(--fs-xs); font-weight: 500;
       color: var(--muted); border-bottom: 1px solid var(--border); background: var(--well);
     }
     .ca-cache-row {
-      display: grid; grid-template-columns: 44px 44px 32px 1fr 1fr;
+      display: grid; grid-template-columns: 40px 40px 28px 1fr 1fr 78px;
       padding: 5px 16px; font-size: var(--fs-sm); font-family: var(--font-mono); font-variant-numeric: tabular-nums;
       border-bottom: 1px solid var(--border-soft); transition: background 0.3s;
       min-height: 30px; align-items: center;
     }
     .ca-cache-row:last-child { border-bottom: 0; }
     .ca-cache-row.ca-set-alt      { background: color-mix(in oklab, var(--well) 55%, transparent); }
-    .ca-cache-row.ca-flash-hit    { background: color-mix(in oklab, var(--success) 26%, transparent) !important; }
-    .ca-cache-row.ca-flash-miss   { background: color-mix(in oklab, var(--error)   22%, transparent) !important; }
+    .ca-cache-row.ca-flash-hit    { background: color-mix(in oklab, var(--success) 24%, transparent) !important; }
+    .ca-cache-row.ca-flash-miss   { background: color-mix(in oklab, var(--error)   20%, transparent) !important; }
     .ca-cache-row .ca-valid { color: var(--muted); }
     .ca-cache-row .ca-tag   { color: var(--d1); font-weight: 500; }
     .ca-cache-row .ca-block { color: var(--muted); font-size: var(--fs-xs); }
+    .ca-cache-row .ca-order { font-family: var(--font-sans); font-size: var(--fs-xs); color: var(--muted); text-align: right; }
+    .ca-cache-row .ca-order.is-victim { color: var(--warn); font-weight: 600; }
+    .ca-evict-pill {
+      display: inline-block; margin-left: 6px; padding: 0 6px; border-radius: 999px;
+      background: var(--error-wash); color: var(--error); font-family: var(--font-mono); font-size: var(--fs-2xs); font-weight: 600;
+    }
+    .ca-chip-active { box-shadow: 0 0 0 2px var(--ink); font-weight: 700; }
 
     /* ── Sidebar: one panel, hairline groups ── */
     .ca-side { padding: 0; }
@@ -315,7 +322,7 @@
       <div class="nav-group-label" id="nav-logic">Logic</div>
       <a class="nav-item" href="/kmap/">K-Map generator</a>
       <a class="nav-item" href="/circuitgen/">CircuitGen</a>
-      <a class="nav-item" href="/fsm/" data-new-until="2026-10-21">State machines</a>
+      <a class="nav-item" href="/fsm/">State machines</a>
     </div>
     <div class="nav-group" role="group" aria-labelledby="nav-arithmetic">
       <div class="nav-group-label" id="nav-arithmetic">Arithmetic</div>
@@ -452,7 +459,7 @@
         </div>
         <div class="ca-access-btns">
           <button class="btn-go ca-access-btn" onclick="doAccess()">Access address</button>
-          <button class="btn-t ca-reset-btn" onclick="resetCache()">Reset cache</button>
+          <button class="btn-t ca-reset-btn" id="resetBtn" onclick="resetCache()">Reset cache</button>
         </div>
       </div>
 
@@ -465,7 +472,7 @@
         <span class="lbl">Access queue</span>
         <div class="ca-queue-chips" id="ca-queue"></div>
         <div class="ca-player" id="ca-player" hidden></div>
-        <label class="ca-call-toggle" data-new-until="2027-01-31"><input type="checkbox" id="ca-call-toggle" checked> Call hit or miss before each access</label>
+        <label class="ca-call-toggle"><input type="checkbox" id="ca-call-toggle"> Call hit or miss before each access</label>
         <div class="ca-call" id="ca-call" hidden aria-live="polite"></div>
       </div>
     </div>
@@ -490,7 +497,7 @@
             <span class="ca-preset-top"><span class="ca-preset-name">Power-of-2 stride</span><span class="ca-preset-need" data-need></span></span>
             <span class="ca-preset-line">A stride that leaves half the sets empty.</span>
           </button>
-          <button class="ca-preset-btn" data-preset="lru-vs-fifo" onclick="pickPreset('lru-vs-fifo')">
+          <button class="ca-preset-btn" data-param="preset" data-param-value="lru-vs-fifo" data-preset="lru-vs-fifo" onclick="pickPreset('lru-vs-fifo')">
             <span class="ca-preset-top"><span class="ca-preset-name">LRU vs FIFO</span><span class="ca-preset-need" data-need></span></span>
             <span class="ca-preset-line">Overfill a set to see the two policies differ.</span>
           </button>
@@ -516,11 +523,10 @@
         <div class="ca-stat-item"><span class="ca-stat-label">Hits</span><span class="ca-stat-value ca-color-hit" id="ca-stat-hits">0</span></div>
         <div class="ca-stat-item"><span class="ca-stat-label">Misses</span><span class="ca-stat-value ca-color-miss" id="ca-stat-misses">0</span></div>
         <div class="ca-stat-item ca-stat-rate"><span class="ca-stat-label">Hit rate</span><span class="ca-stat-value" id="ca-stat-rate">&mdash;</span></div>
-        <div class="ca-hit-rate" id="ca-hit-bar" hidden></div>
       </div>
       <div class="ca-cache-scroll">
         <div class="ca-cache-header">
-          <span>Set</span><span>Way</span><span>V</span><span>Tag</span><span>Block</span>
+          <span>Set</span><span>Way</span><span>V</span><span>Tag</span><span>Block</span><span style="text-align:right">Order</span>
         </div>
         <div id="ca-cache-body"></div>
       </div>
@@ -644,6 +650,7 @@ function initCache() {
 
 function resetCache() {
   if (completionTimeout) { clearTimeout(completionTimeout); completionTimeout = null; }
+  if (flashTimeout) { clearTimeout(flashTimeout); flashTimeout = null; }
   initCache();
   accessHistory = [];
   stats = { hits: 0, misses: 0 };
@@ -656,6 +663,10 @@ function resetCache() {
   afterword = [];
   lastPresetKey = '';
   lastPresetName = '';
+  var addrEl = document.getElementById('ca-addr');
+  if (addrEl) addrEl.value = '';
+  document.querySelectorAll('.ca-preset-fix').forEach(function (el) { el.remove(); });
+  document.querySelectorAll('.ca-preset-btn[aria-expanded]').forEach(function (b) { b.removeAttribute('aria-expanded'); });
   document.getElementById('ca-narration').textContent = '';
   document.getElementById('ca-narration').className = 'ca-narration';
   document.getElementById('ca-breakdown').innerHTML =
@@ -665,7 +676,8 @@ function resetCache() {
   renderHistory();
   renderStats();
   renderQueue();
-  saveCacheSession();
+  try { sessionStorage.removeItem(CACHE_SESSION_KEY); } catch (e) {}
+  if (location.search) try { history.replaceState(null, '', location.pathname); } catch (e) {}
   showToast('Cache reset');
 }
 
@@ -802,29 +814,50 @@ function renderNarration(result) {
   }
 }
 
-function renderCache(flashSet, flashWay, isHit) {
+function renderCache(flashSet, flashWay, isHit, evictedTag) {
   var body = document.getElementById('ca-cache-body');
   var html = '';
   for (var s = 0; s < numSets; s++) {
+    // Compute replacement order within the set when associativity > 1 so LRU/FIFO priority is visible
+    var validWays = [];
+    if (associativity > 1 && replacePolicy !== 'random') {
+      for (var vw = 0; vw < associativity; vw++) {
+        if (cache[s][vw].valid) validWays.push({ w: vw, ts: replacePolicy === 'lru' ? cache[s][vw].lastUsed : cache[s][vw].placedAt });
+      }
+      validWays.sort(function (a, b) { return a.ts - b.ts; }); // oldest / next victim first
+    }
+    var fullSet = validWays.length === associativity;
     for (var w = 0; w < associativity; w++) {
       var entry = cache[s][w];
       var isFirst = (w === 0);
+      var isTarget = (s === flashSet && w === flashWay);
       var cls = 'ca-cache-row';
       if (s % 2 === 1) cls += ' ca-set-alt';
-      if (s === flashSet && w === flashWay) {
+      if (isTarget) {
         cls += isHit ? ' ca-flash-hit' : ' ca-flash-miss';
       }
       var setLabel = isFirst ? s : '';
       var validStr = entry.valid ? '1' : '0';
       var tagStr = entry.valid ? toBin(entry.tag, tagBits) : '\u2014';
+      if (isTarget && !isHit && evictedTag !== null && evictedTag !== undefined) {
+        tagStr += '<span class="ca-evict-pill">evicted ' + toBin(evictedTag, tagBits) + '</span>';
+      }
       var blockStr = '\u2014';
       if (entry.valid) {
         var blockNum = (entry.tag << indexBits) | s;
         var startAddr = blockNum * blockSize;
-        if (blockSize === 1) {
-          blockStr = '' + startAddr;
+        blockStr = blockSize === 1 ? ('' + startAddr) : (startAddr + '\u2013' + (startAddr + blockSize - 1));
+      }
+      var orderStr = '\u2014', orderCls = 'ca-order';
+      if (entry.valid && associativity > 1) {
+        if (replacePolicy === 'random') {
+          orderStr = 'random';
         } else {
-          blockStr = startAddr + '\u2013' + (startAddr + blockSize - 1);
+          var rank = -1;
+          for (var ri = 0; ri < validWays.length; ri++) if (validWays[ri].w === w) { rank = ri; break; }
+          if (rank === 0 && fullSet) { orderStr = replacePolicy === 'lru' ? 'LRU (next)' : 'Oldest (next)'; orderCls += ' is-victim'; }
+          else if (rank === validWays.length - 1) orderStr = replacePolicy === 'lru' ? 'MRU' : 'Newest';
+          else if (rank >= 0) orderStr = '#' + (rank + 1) + ' oldest';
         }
       }
       html += '<div class="' + cls + '">' +
@@ -833,6 +866,7 @@ function renderCache(flashSet, flashWay, isHit) {
         '<span class="ca-valid">' + validStr + '</span>' +
         '<span class="ca-tag">' + tagStr + '</span>' +
         '<span class="ca-block">' + blockStr + '</span>' +
+        '<span class="' + orderCls + '">' + orderStr + '</span>' +
         '</div>';
     }
   }
@@ -863,16 +897,11 @@ function renderStats() {
   document.getElementById('ca-stat-total').textContent = total;
   document.getElementById('ca-stat-hits').textContent = stats.hits;
   document.getElementById('ca-stat-misses').textContent = stats.misses;
-  var bar = document.getElementById('ca-hit-bar');
   if (total > 0) {
     var rate = (stats.hits / total * 100).toFixed(1);
     document.getElementById('ca-stat-rate').textContent = rate + '%';
-    bar.textContent = rate + '% hit rate';
-    bar.className = 'ca-hit-rate ' + (parseFloat(rate) >= 50 ? 'ca-color-hit' : 'ca-color-miss');
   } else {
     document.getElementById('ca-stat-rate').textContent = '\u2014';
-    bar.textContent = '';
-    bar.className = 'ca-hit-rate';
   }
 }
 
@@ -887,7 +916,9 @@ function renderQueue() {
     var cls = 'ca-chip';
     if (i < queuePos) {
       cls += queueResults[i].hit ? ' ca-chip-hit' : ' ca-chip-miss';
-    } else if (i === queuePos && briefingIndex >= briefing.length) {
+      // Mark the currently displayed access so the queue matches the breakdown & highlighted cache row
+      if (i === queuePos - 1) cls += ' ca-chip-active';
+    } else if (i === queuePos && queuePos === 0 && briefingIndex >= briefing.length) {
       cls += ' ca-chip-current';
     }
     html += '<span class="' + cls + '">' + accessQueue[i] + '</span>';
@@ -918,12 +949,11 @@ function doAccess() {
   renderBreakdown(d);
   var result = accessAddress(addr);
   renderNarration(result);
-  renderCache(result.index, result.way, result.hit);
+  // Keep the hit/miss row highlight pinned until the next access so it never vanishes while reading
+  renderCache(result.index, result.way, result.hit, result.evictedTag);
   renderHistory();
   renderStats();
   if (dock) dock.refresh();
-  if (flashTimeout) clearTimeout(flashTimeout);
-  flashTimeout = setTimeout(function() { renderCache(); }, 600);
   input.value = '';
   input.focus();
   saveCacheSession();
@@ -977,8 +1007,8 @@ function showPatternPos(p) {
   } else {
     renderBreakdown(decompose(last.addr));
     renderNarration(last);
-    renderCache(last.index, last.way, last.hit);
-    flashTimeout = setTimeout(function () { renderCache(); }, 600);
+    // Keep the active step highlight and eviction badge pinned while the reader inspects the table
+    renderCache(last.index, last.way, last.hit, last.evictedTag);
   }
   renderHistory();
   renderStats();
@@ -988,6 +1018,10 @@ function showPatternPos(p) {
   if (k === N && !pattern.done) {
     pattern.done = true;
     if (lastPresetName) addComparisonRow(lastPresetName, stats.hits, stats.misses);
+  }
+  // When "Call hit or miss" is opted in, pause before an uncalled access so Play never skips it
+  if (callsOn() && player && player.playing && callableAccess() >= 0) {
+    player.pause();
   }
   renderCallPanel();
   if (dock) dock.refresh();
@@ -1038,7 +1072,7 @@ function startPattern() {
     player = p14mPlayer({
       mount: wrap, name: 'Access pattern', count: patternCount(), index: 0,
       render: showPatternPos, label: patternLabel, counter: patternCounter, baseMs: 900,
-      wait: function (p) { return p < briefing.length ? 4 : 1; }
+      wait: function (p) { return p < briefing.length ? 2 : 1; }
     });
   } else {
     player.reset(patternCount(), 0);
@@ -1137,7 +1171,8 @@ function renderCallPanel() {
 function makeCall(said) {
   var k = callableAccess();
   if (k < 0) return;
-  // Reveal the access, then score the call against it
+  // Pause any running playback, reveal the access, then score the call against it
+  if (player) player.pause();
   player.set(briefing.length + k);
   var actual = queueResults[k].hit ? 'hit' : 'miss';
   var right = actual === said;
@@ -1578,7 +1613,7 @@ function saveCacheSession() {
       replacePolicy: replacePolicy,
       preset: lastPresetKey || '',
       step: pattern && player ? player.index : 0,
-      manual: !pattern ? accessHistory.slice().reverse().map(function (h) { return h.addr; }) : [],
+      manual: !pattern ? accessHistory.map(function (h) { return h.addr; }) : [],
       comparisonRows: comparisonRows,
       addrInput: addrEl ? addrEl.value : '',
     };
@@ -1619,7 +1654,7 @@ function restoreCacheSession() {
     if (saved.preset) {
       loadPreset(saved.preset);
       if (player && typeof saved.step === 'number' && saved.step > 0 && saved.step < player.count) {
-        player.go(saved.step);
+        player.set(saved.step);
       }
     } else if (Array.isArray(saved.manual) && saved.manual.length) {
       var lastRes = null;
@@ -1629,8 +1664,10 @@ function restoreCacheSession() {
       if (lastRes) {
         renderBreakdown(decompose(lastRes.addr));
         renderNarration(lastRes);
+        renderCache(lastRes.index, lastRes.way, lastRes.hit, lastRes.evictedTag);
+      } else {
+        renderCache();
       }
-      renderCache();
       renderHistory();
       renderStats();
       renderQueue();
@@ -1668,9 +1705,9 @@ if (!restoreCacheSession()) {
 })();
 (function () {
   var t = document.getElementById('ca-call-toggle');
-  try { t.checked = localStorage.getItem('p14m.cache.callOff') !== '1'; } catch (e) {}
+  try { t.checked = localStorage.getItem('p14m.cache.callOn') === '1'; } catch (e) {}
   t.addEventListener('change', function () {
-    try { localStorage.setItem('p14m.cache.callOff', t.checked ? '0' : '1'); } catch (e) {}
+    try { localStorage.setItem('p14m.cache.callOn', t.checked ? '1' : '0'); } catch (e) {}
     if (pattern && pattern.revealed === 0 && lastPresetKey) loadPreset(lastPresetKey);
     else renderCallPanel();
   });

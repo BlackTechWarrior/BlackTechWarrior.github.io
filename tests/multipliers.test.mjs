@@ -4,6 +4,7 @@
 import { loadPage, rng, suite, FULL } from './harness.mjs';
 
 const X = loadPage('multipliers/index.html', {
+  libs: ['lib/arith.js'],
   pick: 'function simulateSAA',
   exports: [
     'state', 'simulateSAA', 'simulateBooth', 'simulateArray', 'simulateWallace',

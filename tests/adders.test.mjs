@@ -4,6 +4,7 @@
 import { loadPage, rng, suite, FULL } from './harness.mjs';
 
 const api = loadPage('adders/index.html', {
+  libs: ['lib/arith.js'],
   pick: 'function runAdder',
   exports: ['runAdder', 'ADDERS', 'K'],
 });

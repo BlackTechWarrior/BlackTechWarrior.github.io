@@ -73,7 +73,7 @@
     }
 
     .cg-head { display: flex; align-items: center; justify-content: space-between; gap: var(--s-2) var(--s-4); flex-wrap: wrap; margin-bottom: var(--s-3); }
-    .cg-head .mode-selector { margin: 0; }
+    .cg-toggles { display: flex; align-items: center; gap: var(--s-2); flex-wrap: wrap; }
     .cg-title { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
 
     .tt-edit-hint { margin: var(--s-2) 0 var(--s-2); font-size: var(--fs-xs); color: var(--muted); }
@@ -92,13 +92,16 @@
     .synth-actions .btn-t.on::before { width: 12px; height: 12px; }
     .synth-expr { font-family: var(--font-mono); font-weight: 600; color: var(--ink); overflow-wrap: anywhere; }
 
-    /* Simulate: wires carrying 1 wear a data hue; Longest path: everything else steps back */
+    /* Simulate: wires carrying 1 wear a data hue; Longest path: everything else steps back. Both compose. */
     .cg-sim .cg-wire.cg-hi { stroke: var(--d1); stroke-width: 2.5; }
     .cg-sim .cg-input-label { pointer-events: auto; cursor: pointer; }
     .cg-sim .cg-input-label.cg-hi { fill: var(--d1); }
     .cg-critview .cg-gate:not(.cg-crit), .cg-critview .cg-wire:not(.cg-crit), .cg-critview .cg-junction, .cg-critview .cg-label:not(.cg-crit) { opacity: .25; }
     .cg-critview .cg-wire.cg-crit { stroke: var(--ink); stroke-width: 2.5; }
     .cg-critview .cg-gate.cg-crit .cg-gate-body { stroke-width: 3; }
+    .cg-sim.cg-critview .cg-wire.cg-hi.cg-crit { stroke: var(--d1); stroke-width: 2.75; }
+    .overlay-crit-block { margin-top: var(--s-3); padding-top: var(--s-3); border-top: 1px solid var(--border-soft); }
+    .overlay-crit-block:first-child { margin-top: 0; padding-top: 0; border-top: 0; }
 
     .overlay-info { margin-top: var(--s-4); font-size: var(--fs-md); color: var(--ink-2); line-height: 1.55; }
     .overlay-info p { margin: var(--s-2) 0 0; }
@@ -161,7 +164,7 @@
       <div class="nav-group-label" id="nav-logic">Logic</div>
       <a class="nav-item" href="/kmap/">K-Map generator</a>
       <a class="nav-item" href="/circuitgen/" aria-current="page">CircuitGen</a>
-      <a class="nav-item" href="/fsm/" data-new-until="2026-10-21">State machines</a>
+      <a class="nav-item" href="/fsm/">State machines</a>
     </div>
     <div class="nav-group" role="group" aria-labelledby="nav-arithmetic">
       <div class="nav-group-label" id="nav-arithmetic">Arithmetic</div>
@@ -234,7 +237,7 @@
           <span class="lbl" id="inputModeLabel">Input mode</span>
           <div class="mode-selector" id="inputMode" role="group" aria-labelledby="inputModeLabel">
             <button class="mode-btn on" type="button" data-in="expr" aria-pressed="true">Expression</button>
-            <button class="mode-btn" type="button" data-in="truth" aria-pressed="false" data-new-until="2027-01-31">Truth table</button>
+            <button class="mode-btn" type="button" data-in="truth" aria-pressed="false">Truth table</button>
           </div>
         </div>
         <div class="field" id="exprField">
@@ -281,14 +284,13 @@
             <div class="result-label" style="margin:0;">Circuit</div>
             <button class="btn-copy" type="button" id="copyLinkBtn" hidden>Copy link</button>
           </div>
-          <div class="mode-selector" id="overlayMode" role="group" aria-label="Diagram view">
-            <button class="mode-btn on" type="button" data-ov="none" aria-pressed="true">Plain</button>
-            <button class="mode-btn" type="button" data-ov="sim" aria-pressed="false" data-new-until="2027-01-31">Simulate</button>
-            <button class="mode-btn" type="button" data-ov="crit" aria-pressed="false">Longest path</button>
+          <div class="cg-toggles" id="overlayToggles" role="group" aria-label="Diagram overlays">
+            <button class="btn-t" type="button" id="btnSim" aria-pressed="false">Simulate</button>
+            <button class="btn-t" type="button" id="btnCrit" aria-pressed="false">Longest path</button>
           </div>
         </div>
         <div class="diagram-wrap" id="diagramWrap">
-          <div class="diagram-empty"><svg class="cg-mark" viewBox="0 0 28 28" aria-hidden="true"><path pathLength="1" d="M3 10.5H9" style="--d:0ms"/><path pathLength="1" d="M3 17.5H9" style="--d:70ms"/><path pathLength="1" d="M9 6.5H14.5A7.5 7.5 0 0 1 14.5 21.5H9Z" style="--d:130ms;--dur:480ms"/><path pathLength="1" d="M22 14H24.2" style="--d:480ms;--dur:200ms"/><circle class="cg-mark-led" cx="25" cy="14" r="2.2"/></svg><span>Type an expression to draw its circuit</span></div>
+          <div class="diagram-empty"><svg class="cg-mark" viewBox="0 0 28 28" aria-hidden="true"><path pathLength="1" d="M3 10.5H9" style="--d:0ms"/><path pathLength="1" d="M3 17.5H9" style="--d:70ms"/><path pathLength="1" d="M9 6.5H14.5A7.5 7.5 0 0 1 14.5 21.5H9Z" style="--d:130ms;--dur:480ms"/><path pathLength="1" d="M22 14H24.2" style="--d:480ms;--dur:200ms"/><circle class="cg-mark-led" cx="25" cy="14" r="2.2"/></svg><span>Type an expression or switch to Truth table to draw a circuit</span></div>
         </div>
         <div id="synthBar" class="synth-bar" hidden>
           <span><span id="synthLabel">Minimized SOP</span>: <span class="synth-expr" id="synthExpr"></span></span>
@@ -471,7 +473,7 @@ function drawCircuit(ast, vars, warning) {
   Circuit.interact(svg, currentCircuit, wrap);
   svg.addEventListener('click', function (e) {
     var t = e.target.closest('.cg-input-label');
-    if (t && overlay === 'sim' && simInputs().some(function (n) { return n.name === t.textContent; })) flipInput(t.textContent);
+    if (t && simOn && simInputs().some(function (n) { return n.name === t.textContent; })) flipInput(t.textContent);
   });
   if (window.P14M && P14M.trackToolRun) P14M.trackToolRun('circuitgen', { input_mode: inputMode, size: vars.length, feature: currentMode });
 }
@@ -487,6 +489,9 @@ function buildTruthEditor() {
 }
 
 function setRowValue(idx, val) {
+  if (ttValues[idx] === val) return;
+  var prev = snapState();
+  if (window.P14M && P14M.history) P14M.history.push(function () { restoreState(prev); });
   ttValues[idx] = val;
   if (window.P14M && P14M.trackOnce) P14M.trackOnce('cg_edit_cells', 'feature_use', { tool: 'circuitgen', feature: 'edit_cells' });
   TruthTableInput.syncRow(document.getElementById('ttEditWrap'), idx, val);
@@ -598,7 +603,9 @@ function shareQuery() {
     if (expr) add('expr', expr);
   }
   if (currentMode === 'two') add('mode', 'two');
-  if (overlay !== 'none') add('ov', overlay);
+  if (simOn && critOn) add('ov', 'both');
+  else if (simOn) add('ov', 'sim');
+  else if (critOn) add('ov', 'crit');
   return parts.join('&');
 }
 
@@ -636,11 +643,11 @@ function updateKmapLink() {
   }
 }
 
-/* ── Simulate and Longest path ──
+/* ── Simulate and Longest path (independent, composable overlays) ──
    Simulate flips inputs and replays the change one gate delay at a time: every gate
    takes the value its inputs had one step earlier (unit delay). A gate fed by paths of
    different lengths can briefly show a wrong value; at the output that is a hazard. */
-var overlay = 'none', simEnv = {}, simShown = null, simTimers = [];
+var simOn = false, critOn = false, simEnv = {}, simShown = null, simTimers = [], simNote = null;
 var reduceMotion = window.matchMedia('(prefers-reduced-motion: reduce)');
 var STEP_MS = 260;
 
@@ -658,27 +665,46 @@ function paintValues(svg, vals) {
   });
 }
 
-function renderSimInfo(note) {
+function buildCritHtml() {
+  var cp = Circuit.criticalPath(currentCircuit);
+  var byId = {};
+  currentCircuit.nodes.forEach(function (n) { byId[n.id] = n; });
+  if (cp.delays === 0) return '<div class="overlay-crit-block"><p>No gates: the output is the input itself.</p></div>';
+  var names = cp.ids.map(function (id) { var n = byId[id]; return n.type === 'INPUT' ? n.name : n.type; });
+  return '<div class="overlay-crit-block"><div class="crit-path">' + names.join(' \u2192 ') + ' \u2192 Out</div>' +
+    '<p>' + cp.delays + ' gate delay' + (cp.delays === 1 ? '' : 's') + ', counting every gate as one delay, inverters included.' +
+    (cp.paths > 1 ? ' ' + cp.paths + ' paths share this length; this is one of them.' : '') +
+    ' This path sets how soon the output is valid after an input changes.</p></div>';
+}
+
+function renderOverlayInfo(note) {
+  simNote = note !== undefined ? note : simNote;
   var info = document.getElementById('overlayInfo');
-  var out = simShown ? simShown[currentCircuit.outputId] : 0;
-  var h = '<div class="sim-row">';
-  simInputs().forEach(function (n) {
-    var on = simEnv[n.name] ? 1 : 0;
-    h += '<button type="button" class="sim-in" data-in="' + n.name + '" aria-pressed="' + (on ? 'true' : 'false') + '">' + n.name + ' <b>' + on + '</b></button>';
-  });
-  h += '<span class="sim-out' + (out ? ' hi' : '') + '">Out <b>' + out + '</b></span></div>';
-  h += '<p class="' + (note && note.hazard ? 'sim-hazard' : 'sim-note') + '">' + (note ? note.text : 'Click an input to flip it. The change moves through the circuit one gate delay per step.') + '</p>';
+  if (!currentCircuit || (!simOn && !critOn)) { info.hidden = true; info.innerHTML = ''; markTruthRow(); return; }
+  var h = '';
+  if (simOn) {
+    var out = simShown ? simShown[currentCircuit.outputId] : 0;
+    h += '<div class="sim-row">';
+    simInputs().forEach(function (n) {
+      var on = simEnv[n.name] ? 1 : 0;
+      h += '<button type="button" class="sim-in" data-in="' + n.name + '" aria-pressed="' + (on ? 'true' : 'false') + '">' + n.name + ' <b>' + on + '</b></button>';
+    });
+    h += '<span class="sim-out' + (out ? ' hi' : '') + '">Out <b>' + out + '</b></span></div>';
+    h += '<p class="' + (simNote && simNote.hazard ? 'sim-hazard' : 'sim-note') + '">' + (simNote ? simNote.text : 'Click an input to flip it. The change moves through the circuit one gate delay per step.') + '</p>';
+  }
+  if (critOn) h += buildCritHtml();
   info.innerHTML = h;
-  info.querySelectorAll('[data-in]').forEach(function (b) {
-    b.addEventListener('click', function () { flipInput(b.dataset.in); });
-  });
+  info.hidden = false;
+  if (simOn) {
+    info.querySelectorAll('[data-in]').forEach(function (b) {
+      b.addEventListener('click', function () { flipInput(b.dataset.in); });
+    });
+  }
   markTruthRow();
 }
 
 function stopSim() { simTimers.forEach(clearTimeout); simTimers = []; }
 
-// Replays a change of inputs: frame 0 is the old settled state with the new inputs, frame t
-// gives every gate the value of its inputs at frame t - 1, until the circuit settles.
 function applyEnv(newEnv) {
   var svg = document.querySelector('#diagramWrap svg:not(.cg-mark)');
   if (!svg || !currentCircuit) return;
@@ -686,7 +712,9 @@ function applyEnv(newEnv) {
   var byId = {};
   currentCircuit.nodes.forEach(function (n) { byId[n.id] = n; });
   var prev = simShown || Circuit.evaluateNodes(currentCircuit, simEnv);
-  simEnv = newEnv;
+  var cleanEnv = Object.create(null);
+  simInputs().forEach(function (n) { cleanEnv[n.name] = newEnv[n.name] ? 1 : 0; });
+  simEnv = cleanEnv;
   var target = Circuit.evaluateNodes(currentCircuit, simEnv);
   var frames = [];
   var cur = Object.assign({}, prev);
@@ -704,7 +732,6 @@ function applyEnv(newEnv) {
     frames.push(next);
     cur = next;
   }
-  // What the output did on the way
   var outId = currentCircuit.outputId, seq = frames.map(function (f) { return f[outId]; });
   seq.unshift(prev[outId]);
   var changes = 0;
@@ -719,7 +746,7 @@ function applyEnv(newEnv) {
   function show(i, withNote) {
     simShown = frames[i];
     paintValues(svg, simShown);
-    renderSimInfo(withNote ? note : { text: 'Gate delay ' + i + ' of ' + maxDepth + '.' });
+    renderOverlayInfo(withNote ? note : { text: 'Gate delay ' + i + ' of ' + maxDepth + '.' });
   }
   if (reduceMotion.matches || maxDepth === 0) { show(frames.length - 1, true); return; }
   show(0, false);
@@ -736,16 +763,25 @@ function flipInput(name) {
 
 function markTruthRow() {
   var panel = document.getElementById('ttPanel');
-  panel.classList.toggle('tt-sim', overlay === 'sim');
+  panel.classList.toggle('tt-sim', simOn);
   panel.querySelectorAll('tr.tt-cur').forEach(function (r) { r.classList.remove('tt-cur'); });
   var editWrap = document.getElementById('ttEditWrap');
   editWrap.querySelectorAll('tr.tt-cur').forEach(function (r) { r.classList.remove('tt-cur'); });
-  if (overlay !== 'sim') return;
+  if (!simOn || !currentCircuit) return;
   if (inputMode === 'truth' && ttVars.length) {
-    var eIdx = 0, en = ttVars.length;
-    ttVars.forEach(function (v, i) { if (simEnv[v]) eIdx |= 1 << (en - 1 - i); });
-    var erow = editWrap.querySelector('tbody tr[data-row="' + eIdx + '"]');
-    if (erow) erow.classList.add('tt-cur');
+    var activeNames = new Set(simInputs().map(function (n) { return n.name; }));
+    var en = ttVars.length, total = 1 << en;
+    for (var rIdx = 0; rIdx < total; rIdx++) {
+      var match = true;
+      for (var bi = 0; bi < en; bi++) {
+        var vn = ttVars[bi];
+        if (activeNames.has(vn) && (((rIdx >> (en - 1 - bi)) & 1) !== (simEnv[vn] ? 1 : 0))) { match = false; break; }
+      }
+      if (match) {
+        var erow = editWrap.querySelector('tbody tr[data-row="' + rIdx + '"]');
+        if (erow) erow.classList.add('tt-cur');
+      }
+    }
   }
   if (panel.style.display === 'none') return;
   var idx = 0, n = currentVars.length;
@@ -754,7 +790,7 @@ function markTruthRow() {
   if (row) row.classList.add('tt-cur');
 }
 
-function renderCrit(svg) {
+function markCritSvg(svg) {
   var cp = Circuit.criticalPath(currentCircuit);
   var byId = {};
   currentCircuit.nodes.forEach(function (n) { byId[n.id] = n; });
@@ -768,47 +804,34 @@ function renderCrit(svg) {
   var src = byId[cp.ids[0]];
   svg.querySelectorAll('.cg-input-label').forEach(function (t) { if (src && t.textContent === src.name) t.classList.add('cg-crit'); });
   svg.querySelectorAll('.cg-output-label').forEach(function (t) { t.classList.add('cg-crit'); });
-  var names = cp.ids.map(function (id) { var n = byId[id]; return n.type === 'INPUT' ? n.name : n.type; });
-  var info = document.getElementById('overlayInfo');
-  if (cp.delays === 0) {
-    info.innerHTML = '<p>No gates: the output is the input itself.</p>';
-    return;
-  }
-  info.innerHTML = '<div class="crit-path">' + names.join(' \u2192 ') + ' \u2192 Out</div>' +
-    '<p>' + cp.delays + ' gate delay' + (cp.delays === 1 ? '' : 's') + ', counting every gate as one delay, inverters included.' +
-    (cp.paths > 1 ? ' ' + cp.paths + ' paths share this length; this is one of them.' : '') +
-    ' This path sets how soon the output is valid after an input changes.</p>';
 }
 
 function applyOverlay() {
   stopSim();
   simShown = null;
+  simNote = null;
   var svg = document.querySelector('#diagramWrap svg:not(.cg-mark)');
-  var info = document.getElementById('overlayInfo');
-  document.querySelectorAll('#overlayMode .mode-btn').forEach(function (b) {
-    var on = b.dataset.ov === overlay;
-    b.classList.toggle('on', on);
-    b.setAttribute('aria-pressed', on ? 'true' : 'false');
-  });
+  var bSim = document.getElementById('btnSim'), bCrit = document.getElementById('btnCrit');
+  if (bSim) { bSim.classList.toggle('on', simOn); bSim.setAttribute('aria-pressed', simOn ? 'true' : 'false'); }
+  if (bCrit) { bCrit.classList.toggle('on', critOn); bCrit.setAttribute('aria-pressed', critOn ? 'true' : 'false'); }
   if (svg) {
     svg.classList.remove('cg-sim', 'cg-critview');
     svg.querySelectorAll('.cg-hi, .cg-crit').forEach(function (el) { el.classList.remove('cg-hi', 'cg-crit'); });
   }
-  if (!svg || !currentCircuit || overlay === 'none') { info.hidden = true; info.innerHTML = ''; markTruthRow(); return; }
-  info.hidden = false;
-  if (overlay === 'sim') {
+  if (!svg || !currentCircuit || (!simOn && !critOn)) { renderOverlayInfo(null); return; }
+  if (simOn) {
     svg.classList.add('cg-sim');
-    // Keep the values of inputs that are still in the circuit
     var env = Object.create(null);
     simInputs().forEach(function (n) { env[n.name] = simEnv[n.name] ? 1 : 0; });
     simEnv = env;
     simShown = Circuit.evaluateNodes(currentCircuit, simEnv);
     paintValues(svg, simShown);
-    renderSimInfo(null);
-  } else {
-    svg.classList.add('cg-critview');
-    renderCrit(svg);
   }
+  if (critOn) {
+    svg.classList.add('cg-critview');
+    markCritSvg(svg);
+  }
+  renderOverlayInfo(null);
 }
 
 /* Easter egg: the two outputs of a full adder, however they are written */
@@ -854,26 +877,36 @@ function toggleTT() {
   markTruthRow();
 }
 
-/* ── Export ── */
+/* ── Export (reads live CSS tokens and preserves active overlays) ── */
 function getExportStyles() {
-  var dark = document.body.classList.contains('dark');
+  var cs = getComputedStyle(document.body);
+  var tok = function (name, fb) { return (cs.getPropertyValue(name) || '').trim() || fb; };
+  var d1 = tok('--d1', '#2B5CBD'), d2 = tok('--d2', '#744ABA'), d3 = tok('--d3', '#1F6E68');
+  var d4 = tok('--d4', '#A9395F'), d5 = tok('--d5', '#356F26'), d6 = tok('--d6', '#8E5228');
+  var well = tok('--well', '#F0EBE1'), borderStrong = tok('--border-strong', '#8A8070'), ink = tok('--ink', '#1E1B17');
   return '<style>'
     + '.cg-gate-body{fill:none;stroke-width:2;stroke-linejoin:round}'
-    + '.cg-gate-and .cg-gate-body,.cg-gate-and .cg-bubble{stroke:' + (dark ? '#6ba3e8' : '#2d6abf') + '}'
-    + '.cg-gate-nand .cg-gate-body,.cg-gate-nand .cg-bubble{stroke:' + (dark ? '#a87ee0' : '#7b4fbf') + '}'
-    + '.cg-gate-or .cg-gate-body,.cg-gate-or .cg-bubble{stroke:' + (dark ? '#5fc47e' : '#2d8f4e') + '}'
-    + '.cg-gate-nor .cg-gate-body,.cg-gate-nor .cg-bubble{stroke:' + (dark ? '#e07090' : '#bf4f6e') + '}'
-    + '.cg-gate-not .cg-gate-body,.cg-gate-not .cg-bubble{stroke:' + (dark ? '#e08050' : '#b85c2f') + '}'
-    + '.cg-gate-xor .cg-gate-body,.cg-gate-xor .cg-bubble{stroke:' + (dark ? '#50d0d0' : '#2fa5a5') + '}'
-    + '.cg-gate-xnor .cg-gate-body,.cg-gate-xnor .cg-bubble{stroke:' + (dark ? '#9070e0' : '#6b4fbf') + '}'
-    + '.cg-bubble{fill:' + (dark ? '#20242A' : '#EAECEF') + ';stroke-width:2}'
-    + '.cg-wire{fill:none;stroke:' + (dark ? '#8B929C' : '#5F6672') + ';stroke-width:2;stroke-linecap:round}'
-    + '.cg-junction{fill:' + (dark ? '#8B929C' : '#5F6672') + '}'
-    + '.cg-label{font-family:system-ui,sans-serif;fill:' + (dark ? '#E9EBEE' : '#16181C') + '}'
-    + '.cg-input-label{font-size:14px;font-weight:600;font-family:monospace}'
-    + '.cg-output-label{font-size:14px;font-weight:600}'
+    + '.cg-gate-and .cg-gate-body,.cg-gate-and .cg-bubble{stroke:' + d1 + '}'
+    + '.cg-gate-nand .cg-gate-body,.cg-gate-nand .cg-bubble{stroke:' + d2 + '}'
+    + '.cg-gate-or .cg-gate-body,.cg-gate-or .cg-bubble{stroke:' + d5 + '}'
+    + '.cg-gate-nor .cg-gate-body,.cg-gate-nor .cg-bubble{stroke:' + d4 + '}'
+    + '.cg-gate-not .cg-gate-body,.cg-gate-not .cg-bubble{stroke:' + d6 + '}'
+    + '.cg-gate-xor .cg-gate-body,.cg-gate-xor .cg-bubble{stroke:' + d3 + '}'
+    + '.cg-gate-xnor .cg-gate-body,.cg-gate-xnor .cg-bubble{stroke:' + d2 + '}'
+    + '.cg-bubble{fill:' + well + ';stroke-width:2}'
+    + '.cg-wire{fill:none;stroke:' + borderStrong + ';stroke-width:2;stroke-linecap:round}'
+    + '.cg-junction{fill:' + borderStrong + '}'
+    + '.cg-label{font-family:system-ui,sans-serif;fill:' + ink + '}'
+    + '.cg-input-label{font-size:14px;font-weight:600;font-family:monospace;fill:' + ink + '}'
+    + '.cg-output-label{font-size:14px;font-weight:600;fill:' + ink + '}'
     + '.cg-gate-text{font-size:10px;font-weight:600}'
-    + 'svg{background:' + (dark ? '#20242A' : '#EAECEF') + '}'
+    + '.cg-sim .cg-wire.cg-hi{stroke:' + d1 + ';stroke-width:2.5}'
+    + '.cg-sim .cg-input-label.cg-hi{fill:' + d1 + '}'
+    + '.cg-critview .cg-gate:not(.cg-crit),.cg-critview .cg-wire:not(.cg-crit),.cg-critview .cg-junction,.cg-critview .cg-label:not(.cg-crit){opacity:.25}'
+    + '.cg-critview .cg-wire.cg-crit{stroke:' + ink + ';stroke-width:2.5}'
+    + '.cg-critview .cg-gate.cg-crit .cg-gate-body{stroke-width:3}'
+    + '.cg-sim.cg-critview .cg-wire.cg-hi.cg-crit{stroke:' + d1 + ';stroke-width:2.75}'
+    + 'svg{background:' + well + '}'
     + '</style>';
 }
 
@@ -935,7 +968,8 @@ function snapState() {
     ttValues: ttValues.slice(),
     ttDraw: ttDraw,
     currentMode: currentMode,
-    overlay: overlay,
+    simOn: simOn,
+    critOn: critOn,
   };
 }
 
@@ -946,7 +980,8 @@ function restoreState(s) {
   ttValues = s.ttValues.slice();
   TruthTableInput.forget(ttMemory);
   setGateMode(s.currentMode);
-  overlay = s.overlay;
+  simOn = !!s.simOn;
+  critOn = !!s.critOn;
   setInputMode(s.inputMode);
   ttDraw = s.ttDraw || 'xor';
   buildTruthEditor();
@@ -956,11 +991,10 @@ function restoreState(s) {
 document.addEventListener('DOMContentLoaded', function() {
   var input = document.getElementById('exprInput'), ttVarsEl = document.getElementById('ttVarsInput'), debounce, ttDebounce;
   P14M.watchReset(function () {
-    return !input.value.trim() && !ttVarsEl.value.trim() && ttValues.every(function (v) { return v === 0; })
-      && currentMode === 'natural' && overlay === 'none' && ttDraw === 'xor';
+    return inputMode === 'expr' && !input.value.trim() && !ttVarsEl.value.trim() && ttValues.every(function (v) { return v === 0; })
+      && currentMode === 'natural' && !simOn && !critOn && ttDraw === 'xor';
   });
-  // Reset: clears both inputs (empty expression, blank variables, all-0 table) and stays in the current
-  // input mode; Ctrl/Cmd+Z brings the last state back
+  // Reset: clears both inputs, truth table, overlays, and returns to Expression mode; Ctrl/Cmd+Z brings it back
   document.getElementById('resetBtn').addEventListener('click', function () {
     var prev = snapState();
     P14M.history.push(function () { restoreState(prev); });
@@ -971,7 +1005,10 @@ document.addEventListener('DOMContentLoaded', function() {
     TruthTableInput.forget(ttMemory);
     ttDraw = 'xor';
     setGateMode('natural');
-    overlay = 'none';
+    simOn = false;
+    critOn = false;
+    simEnv = {};
+    setInputMode('expr');
     buildTruthEditor();
     if (location.search) window.history.replaceState(null, '', location.pathname);
     generate();
@@ -996,7 +1033,7 @@ document.addEventListener('DOMContentLoaded', function() {
     set: setRowValue,
     // In Simulate, clicking a row sets the inputs to that row instead of editing it
     row: function (idx) {
-      if (overlay !== 'sim' || !currentCircuit) { cycleRow(idx); return; }
+      if (!simOn || !currentCircuit) { cycleRow(idx); return; }
       var n = ttVars.length, env = Object.create(null);
       ttVars.forEach(function (v, i) { env[v] = (idx >> (n - 1 - i)) & 1; });
       applyEnv(env);
@@ -1039,24 +1076,31 @@ document.addEventListener('DOMContentLoaded', function() {
   document.getElementById('btnTT').addEventListener('click', toggleTT);
   document.getElementById('ttPanel').addEventListener('click', function (e) {
     var row = e.target.closest('tbody tr');
-    if (!row || overlay !== 'sim' || !currentCircuit) return;
+    if (!row || !simOn || !currentCircuit) return;
     var idx = Array.prototype.indexOf.call(row.parentNode.children, row), n = currentVars.length, env = Object.create(null);
     currentVars.forEach(function (v, i) { env[v] = (idx >> (n - 1 - i)) & 1; });
     applyEnv(env);
   });
-  document.querySelectorAll('#overlayMode .mode-btn').forEach(function (btn) {
-    btn.addEventListener('click', function () {
-      overlay = btn.dataset.ov;
-      if (overlay !== 'none' && window.P14M && P14M.track) P14M.track('feature_use', { tool: 'circuitgen', feature: overlay === 'sim' ? 'simulate' : 'longest_path' });
-      applyOverlay();
-      syncUrl();
-    });
+  document.getElementById('btnSim').addEventListener('click', function () {
+    simOn = !simOn;
+    if (simOn && window.P14M && P14M.track) P14M.track('feature_use', { tool: 'circuitgen', feature: 'simulate' });
+    applyOverlay();
+    syncUrl();
+  });
+  document.getElementById('btnCrit').addEventListener('click', function () {
+    critOn = !critOn;
+    if (critOn && window.P14M && P14M.track) P14M.track('feature_use', { tool: 'circuitgen', feature: 'longest_path' });
+    applyOverlay();
+    syncUrl();
   });
 
   var params = new URLSearchParams(location.search.replace(/\+/g, '%2B'));
   if (params.get('mode') === 'two') setGateMode('two');
   if (params.get('draw') === 'sop') ttDraw = 'sop';
-  if (params.get('ov') === 'sim' || params.get('ov') === 'crit') overlay = params.get('ov');
+  var ovParam = params.get('ov');
+  if (ovParam === 'sim') simOn = true;
+  else if (ovParam === 'crit') critOn = true;
+  else if (ovParam === 'both') { simOn = true; critOn = true; }
   var passedExpr = params.get('expr');
   if (passedExpr) {
     input.value = passedExpr;

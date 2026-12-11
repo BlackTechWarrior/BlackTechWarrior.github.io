@@ -116,12 +116,12 @@
       text-align: center;
       color: var(--muted);
     }
-    body.dark .tt td { border-bottom-color: var(--ink); color: var(--muted); }
+    body.dark .tt td { border-bottom-color: var(--border-soft); color: var(--muted); }
     .tt tr:hover td { background: var(--well); }
-        .tt .o1 { color: var(--ink); font-weight: 600; }
+    .tt .o1 { color: var(--ink); font-weight: 600; }
     .tt .o0 { color: var(--muted); }
-    .tt .ox { color: var(--mant); font-weight: 600; }
-        body.dark .tt .o0 { color: var(--muted); }
+    .tt .ox { color: var(--warn); font-weight: 600; }
+    body.dark .tt .o0 { color: var(--muted); }
     body.dark .tt .ox { color: var(--warn); }
 
     .tag.xor { background: var(--d6-wash); color: var(--d6); }
@@ -385,7 +385,7 @@
       <div class="nav-group-label" id="nav-logic">Logic</div>
       <a class="nav-item" href="/kmap/" aria-current="page">K-Map generator</a>
       <a class="nav-item" href="/circuitgen/">CircuitGen</a>
-      <a class="nav-item" href="/fsm/" data-new-until="2026-10-21">State machines</a>
+      <a class="nav-item" href="/fsm/">State machines</a>
     </div>
     <div class="nav-group" role="group" aria-labelledby="nav-arithmetic">
       <div class="nav-group-label" id="nav-arithmetic">Arithmetic</div>
@@ -468,7 +468,7 @@
           <span class="lbl" id="modeLabel">Input mode</span>
           <div class="mode-selector mode-grid" role="group" aria-labelledby="modeLabel">
             <button class="mode-btn on" type="button" id="modeExpr" aria-pressed="true">Expression</button>
-            <button class="mode-btn" type="button" id="modeTruth" aria-pressed="false" data-new-until="2027-01-31">Truth table</button>
+            <button class="mode-btn" type="button" id="modeTruth" aria-pressed="false">Truth table</button>
             <button class="mode-btn" type="button" id="modeMinterms" aria-pressed="false">Minterms</button>
             <button class="mode-btn" type="button" id="modeMaxterms" aria-pressed="false">Maxterms</button>
           </div>
@@ -507,9 +507,9 @@
           <button class="btn-t" id="truthBtn">Truth table</button>
           <button class="btn-t" id="verilogBtn">Verilog</button>
           <button class="btn-t" id="vhdlBtn">VHDL</button>
-          <button class="btn-t" id="stepsBtn" data-new-until="2026-10-21">Steps</button>
+          <button class="btn-t" id="stepsBtn">Steps</button>
           <button class="btn-t" id="circuitBtn">Circuit</button>
-          <button class="btn-t" id="practiceBtn" aria-pressed="false" data-new-until="2027-01-31">Practice</button>
+          <button class="btn-t" id="practiceBtn" aria-pressed="false">Practice</button>
         </div>
       </div>
 
@@ -832,7 +832,7 @@ function syncTruthEditorRow(idx, val) {
   TruthTableInput.syncRow(ttInputWrap, idx, val);
 }
 
-function setInputMode(mode) {
+function setInputMode(mode, skipCarry) {
   const prevMode = state.inputMode;
   state.inputMode = mode;
   hideError();
@@ -851,12 +851,13 @@ function setInputMode(mode) {
   mintermsInputRow.style.display = mode === 'minterms' ? 'block' : 'none';
   maxtermsInputRow.style.display = mode === 'maxterms' ? 'block' : 'none';
   dcRow.style.display = mode === 'truth' ? 'none' : '';
+  truthBtn.hidden = mode === 'truth';
 
   // Show/hide operator reference (only relevant for expression mode)
   refSection.hidden = mode !== 'expression';
 
   // Carry the current map into Truth table mode when switching from another mode
-  if (mode === 'truth' && prevMode !== 'truth') {
+  if (mode === 'truth' && prevMode !== 'truth' && !skipCarry) {
     const eff = getEffectiveResult();
     if (eff && eff.varNames && eff.truthTable) {
       state.ttVars = eff.varNames.slice();
@@ -1150,9 +1151,10 @@ function generate() {
     const n = varNames.length;
     const maxVal = (1 << n) - 1;
 
-    // Parse don't-cares
-    const dcResult = parseTermList(dcInput.value, maxVal, "Don't-care");
-    const dcSet = new Set(dcResult.terms);
+    // Parse don't-cares only when the don't-care input is active (hidden in Truth table mode)
+    const dcSet = state.inputMode === 'truth'
+      ? new Set()
+      : new Set(parseTermList(dcInput.value, maxVal, "Don't-care").terms);
 
     // Handle based on input mode
     if (state.inputMode === 'expression') {
@@ -2203,7 +2205,7 @@ function render() {
     });
   });
 
-  if (state.showTruth) {
+  if (state.showTruth && state.inputMode !== 'truth') {
     let ttHtml = '<div class="result-label" style="margin-top: 0;">Truth table</div>';
     ttHtml += '<div style="overflow-x: auto; max-height: 350px; overflow-y: auto;"><table class="tt"><thead><tr>';
     varNames.forEach(v => { ttHtml += `<th>${v}</th>`; });
@@ -2228,8 +2230,8 @@ function render() {
       <div class="result-label">Steps <button class="btn-copy" type="button" id="stepsHelpBtn">How this works</button></div>
       <div class="mode-selector" role="group" aria-label="Steps view">
         <button class="mode-btn${view === 'kmap' ? ' on' : ''}" data-steps-view="kmap" aria-pressed="${view === 'kmap'}">K-map</button>
-        <button class="mode-btn${view === 'algebra' ? ' on' : ''}" data-steps-view="algebra" aria-pressed="${view === 'algebra'}" data-new-until="2026-10-21">Algebra</button>
-        <button class="mode-btn${view === 'qm' ? ' on' : ''}" data-steps-view="qm" aria-pressed="${view === 'qm'}" aria-label="Quine-McCluskey" data-new-until="2026-10-21"><span class="lbl-long">Quine-McCluskey</span><span class="lbl-short">QM</span></button>
+        <button class="mode-btn${view === 'algebra' ? ' on' : ''}" data-steps-view="algebra" aria-pressed="${view === 'algebra'}">Algebra</button>
+        <button class="mode-btn${view === 'qm' ? ' on' : ''}" data-steps-view="qm" aria-pressed="${view === 'qm'}" aria-label="Quine-McCluskey"><span class="lbl-long">Quine-McCluskey</span><span class="lbl-short">QM</span></button>
       </div>
     </div>`;
     sHtml += '<div class="steps-box">';
@@ -2510,6 +2512,7 @@ function setPractice(on) {
     beforePractice = {
       vars: varInput.value, mode: state.inputMode, expr: exprInput.value,
       m: mintermsInput.value, max: maxtermsInput.value, dc: dcInput.value,
+      ttVars: state.ttVars.slice(), ttValues: state.ttValues.slice(),
       manual: state.manualMode, overrides: JSON.stringify(state.manualOverrides || {}),
     };
   }
@@ -2526,7 +2529,10 @@ function setPractice(on) {
       const b = beforePractice; beforePractice = null;
       varInput.value = b.vars; exprInput.value = b.expr;
       mintermsInput.value = b.m; maxtermsInput.value = b.max; dcInput.value = b.dc;
-      setInputMode(b.mode);
+      state.ttVars = b.ttVars.slice();
+      state.ttValues = b.ttValues.slice();
+      setInputMode(b.mode, true);
+      if (b.mode === 'truth') renderTruthEditor();
       generate();
       state.manualMode = b.manual;
       state.manualOverrides = JSON.parse(b.overrides);
@@ -2732,7 +2738,8 @@ document.getElementById('checkBtn').addEventListener('click', () => {
   checkAnswer();
 });
 document.addEventListener('DOMContentLoaded', () => P14M.watchReset(() => varInput.value.replace(/\s/g, '') === 'A,B,C' && !exprInput.value.trim() && !mintermsInput.value.trim() &&
-  !maxtermsInput.value.trim() && !dcInput.value.trim() && !Object.keys(state.manualOverrides || {}).length && state.inputMode === 'expression'));
+  !maxtermsInput.value.trim() && !dcInput.value.trim() && !Object.keys(state.manualOverrides || {}).length && state.inputMode === 'expression' &&
+  state.ttVars.join(',') === 'A,B,C' && state.ttValues.every(v => v === 0)));
 // Reset: back to the empty three-variable map the page opens with; Ctrl/Cmd+Z brings the last map back
 document.getElementById('resetBtn').addEventListener('click', () => {
   P14M.history.push(snapMap());
@@ -2744,6 +2751,7 @@ document.getElementById('resetBtn').addEventListener('click', () => {
   state.ttValues = new Array(8).fill(0);
   TruthTableInput.forget(ttMemory);
   setInputMode('expression');
+  if (location.search) try { history.replaceState(null, '', location.pathname); } catch (e) {}
   generate();
 });
 document.getElementById('checkInput').addEventListener('keydown', (e) => { if (e.key === 'Enter') checkAnswer(); });

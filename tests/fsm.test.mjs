@@ -244,5 +244,14 @@ S.check('parseSequence valid', F.parseSequence('01 10', 2).seq.length === 2);
 S.check('parseSequence overlong', !!F.parseSequence('0'.repeat(65), 1).error);
 S.check('checkCodes duplicate', !!F.checkCodes(['01', '01', '10'], ['A', 'B', 'C'], 2).error);
 S.eq('ffCount binary 8', F.ffCount(8, 'binary'), 3);
+// Adding a state must not auto-add self-loop transitions
+{
+  const bm = F.preset('blank');
+  const st = { machine: bm, reset: 0, custom: { k: 1, strs: ['0', '1'] }, pos: null };
+  const idx = F.addState(st, null, null);
+  S.eq('addState index', idx, 2);
+  S.eq('addState no self-loops', bm.next[idx], [-1, -1]);
+  S.eq('addState blank edges', F.edges(bm).length, 0);
+}
 
 S.done();

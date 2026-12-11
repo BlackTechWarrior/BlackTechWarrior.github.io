@@ -94,7 +94,7 @@
     .fsm-head { display: flex; align-items: center; justify-content: space-between; gap: var(--s-3); flex-wrap: wrap; }
     .fsm-head .result-label { margin-bottom: var(--s-3); }
 
-    .fsm-tools { display: flex; flex-wrap: wrap; gap: var(--s-2); margin-bottom: var(--s-3); }
+    .fsm-tools { display: flex; flex-wrap: wrap; align-items: center; gap: var(--s-2); margin-bottom: var(--s-3); }
     .fsm-canvas { position: relative; }
     .fsm-diagram svg { display: block; margin: 0 auto; max-width: 100%; height: auto; user-select: none; -webkit-user-select: none; touch-action: manipulation; }
     .fsm-diagram text { pointer-events: none; }
@@ -130,11 +130,21 @@
     .fsm-pop-seg .mode-btn { flex: 1 1 0; min-width: 2.75em; font-family: var(--font-mono); }
     .fsm-pop-note { margin: 0 0 var(--s-3); }
     .fsm-pop-note[hidden] { display: none; }
-    .fsm-pop-actions { display: flex; flex-wrap: wrap; gap: var(--s-2); }
+    .fsm-pop-actions { display: flex; flex-wrap: wrap; gap: var(--s-2); margin-top: var(--s-3); }
+    .fsm-pop-field { margin-bottom: var(--s-3); }
+    .fsm-pop-field .inp { min-height: 38px; padding: 6px 10px; font-size: var(--fs-sm); }
+    .fsm-sp-reset { display: inline-flex; align-items: center; gap: var(--s-2); font-size: var(--fs-sm); color: var(--ink-2); cursor: pointer; margin-bottom: var(--s-3); }
+    .fsm-sp-rows { display: flex; flex-direction: column; gap: var(--s-2); margin-bottom: var(--s-3); }
+    .fsm-sp-row { display: flex; align-items: center; gap: var(--s-2); }
+    .fsm-sp-in { font-family: var(--font-mono); font-size: var(--fs-sm); font-weight: 600; color: var(--ink); min-width: 2.25em; }
+    .fsm-sp-row select.inp { flex: 1 1 auto; min-height: 34px; padding: 4px 8px; font-size: var(--fs-sm); }
+    .fsm-sp-row .fsm-bit { min-width: 30px; min-height: 30px; font-size: var(--fs-xs); }
     .fsm-node-name { fill: var(--ink); font-family: var(--font-mono); font-size: 13px; font-weight: 600; text-anchor: middle; }
     .fsm-node-out { fill: var(--ink-2); font-family: var(--font-mono); font-size: 12px; text-anchor: middle; }
     .fsm-node-rule { stroke: var(--border-strong); stroke-width: 1; }
-    .fsm-edge { fill: none; stroke: var(--ink-2); stroke-width: 1.3; }
+    .fsm-edge { fill: none; stroke: var(--ink-2); stroke-width: 1.3; pointer-events: none; transition: stroke var(--dur-quick) var(--ease-out), stroke-width var(--dur-quick) var(--ease-out); }
+    .fsm-edge-hit { fill: none; stroke: transparent; stroke-width: 16; pointer-events: stroke; cursor: pointer; }
+    .fsm-edge-hit:hover + .fsm-edge { stroke: var(--ink); stroke-width: 2.2; }
     .fsm-arrowhead { fill: var(--ink-2); }
     .fsm-label-bg { fill: var(--surface); }
     .fsm-label { fill: var(--ink); font-family: var(--font-mono); font-size: 12px; text-anchor: middle; dominant-baseline: central; }
@@ -200,7 +210,7 @@
     .fsm-start-btn:first-child { border-top: 0; padding-top: 0; }
     .fsm-start-btn strong { display: block; font-size: var(--fs-md); font-weight: 600; color: var(--ink); margin-bottom: 1px; }
     .fsm-start-btn:hover { color: var(--ink-2); }
-    .fsm-start-btn:hover strong { text-decoration: underline; text-decoration-color: var(--accent); text-underline-offset: 3px; }
+    .fsm-start-btn:hover strong { text-decoration: underline; text-decoration-color: var(--accent-ink); text-underline-offset: 3px; }
     #fsm-empty .result-label { margin-bottom: var(--s-4); }
     .fsm-stages[hidden], .fsm-page .section[hidden] { display: none; }
     /* One column: the list alone is the first screen; the editor card returns with a machine */
@@ -244,7 +254,7 @@
       <div class="nav-group-label" id="nav-logic">Logic</div>
       <a class="nav-item" href="/kmap/">K-Map generator</a>
       <a class="nav-item" href="/circuitgen/">CircuitGen</a>
-      <a class="nav-item" href="/fsm/" aria-current="page" data-new-until="2026-10-21">State machines</a>
+      <a class="nav-item" href="/fsm/" aria-current="page">State machines</a>
     </div>
     <div class="nav-group" role="group" aria-labelledby="nav-arithmetic">
       <div class="nav-group-label" id="nav-arithmetic">Arithmetic</div>
@@ -426,6 +436,7 @@
         <div class="fsm-head">
           <h2 class="result-label" id="fsm-diagram-h">State diagram</h2>
           <div class="fsm-tools">
+            <button class="var-icon-btn var-add-btn" type="button" id="fsm-add-dia" aria-label="Add state" title="Add state"><svg viewBox="0 0 256 256" aria-hidden="true"><path d="M40 128h176M128 40v176" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="16"/></svg></button>
             <button class="btn-copy" type="button" id="fsm-del" hidden>Remove state</button>
             <button class="btn-copy" type="button" id="fsm-relayout" hidden>Reset layout</button>
             <button class="btn-copy" type="button" id="fsm-link">Copy link</button>
@@ -435,10 +446,10 @@
           <div class="fsm-diagram" id="fsm-diagram"></div>
           <div class="fsm-pop" id="fsm-pop" role="dialog" aria-labelledby="fsm-pop-h" tabindex="-1" hidden></div>
         </div>
-        <p class="t-meta fsm-hint" id="fsm-hint">Drag a state to move it. Drag from its edge to another state to add a transition. Double-click empty space to add a state.</p>
+        <p class="t-meta fsm-hint" id="fsm-hint">Click a state to edit its name, outputs or transitions, drag to move it, or drag from its edge to draw a path. Click any path or label to edit or reroute it.</p>
         <p class="t-meta" id="fsm-diagram-key"></p>
         <div class="fsm-reach">
-          <button class="btn-t" type="button" id="fsm-reach-start" aria-expanded="false" aria-controls="fsm-reach-panel" data-new-until="2027-01-31">Practice</button>
+          <button class="btn-t" type="button" id="fsm-reach-start" aria-expanded="false" aria-controls="fsm-reach-panel">Practice</button>
           <div id="fsm-reach-panel" hidden>
             <p class="fsm-reach-goal" id="fsm-reach-goal" aria-live="polite"></p>
             <div class="fsm-reach-inputs" id="fsm-reach-inputs" role="group" aria-label="Apply an input"></div>
@@ -496,7 +507,7 @@
           </div>
           <p class="fsm-verdict" id="fsm-verdict" role="status"></p>
           <div class="fsm-player" id="fsm-player">
-            <button class="btn-t" type="button" id="fsm-play" data-new-until="2027-01-31">Step through</button>
+            <button class="btn-t" type="button" id="fsm-play">Step through</button>
             <button class="btn-t" type="button" id="fsm-back" aria-label="Previous step">Back</button>
             <button class="btn-t" type="button" id="fsm-next" aria-label="Next step">Next</button>
             <span class="t-meta" id="fsm-at" aria-live="polite"></span>
@@ -1077,9 +1088,9 @@
     return st.pos;
   }
 
-  // Add a state that stays where it is until a transition is set. With `at`, it goes there
-  // (and the other states are pinned); otherwise on the circle, or at a free spot once
-  // states have been moved. Returns the new index, or -1 at 8 states.
+  // Add a blank state with no outgoing paths until the user draws or sets them. With `at`,
+  // it goes there (and the other states are pinned); otherwise on the circle, or at a free
+  // spot once states have been moved. Returns the new index, or -1 at 8 states.
   function addState(st, at, box) {
     var m = st.machine, n = m.states.length;
     if (n >= 8) return -1;
@@ -1087,7 +1098,7 @@
     if (at) freezeLayout(st);
     m.states.push(newStateName(m.states));
     var row = [];
-    for (var c = 0; c < nc; c++) row.push(n);
+    for (var c = 0; c < nc; c++) row.push(-1);
     m.next.push(row);
     var zeros = m.outputs.map(function () { return 0; });
     m.out.push(m.type === 'moore' ? zeros : row.map(function () { return zeros.slice(); }));
@@ -1477,15 +1488,49 @@
     update();
   }
 
-  function addStateAt(at, box) {
+  function snapFsm() {
+    if (!M) return null;
+    return {
+      machine: JSON.parse(JSON.stringify(M)),
+      enc: enc, ff: ff, reset: resetState,
+      custom: { k: custom.k, strs: custom.strs.slice() },
+      pos: layout ? layout.map(function (p) { return { x: p.x, y: p.y }; }) : null,
+      seq: $('fsm-seq').value,
+    };
+  }
+  function pushHistory() {
+    if (!window.P14M || !P14M.history) return;
+    var snap = snapFsm();
+    P14M.history.push(function () {
+      if (!snap) { showEmpty(); return; }
+      M = snap.machine; enc = snap.enc; ff = snap.ff; resetState = snap.reset;
+      custom = snap.custom; layout = snap.pos;
+      $('fsm-seq').value = snap.seq;
+      selected = -1;
+      closePop();
+      setEmpty(false);
+      syncControls();
+      renderTable();
+      update();
+    });
+  }
+
+  function addStateAt(at, box, openCfg) {
     if (M.states.length >= 8) { toast('A machine can have up to 8 states.'); return -1; }
+    pushHistory();
     var st = editState(), i = F.addState(st, at, box);
     commit(st);
+    if (openCfg && i >= 0) {
+      selected = i;
+      renderDiagram(lastDesign);
+      openStatePop(i);
+    }
     return i;
   }
 
   function removeStateAt(idx) {
     if (M.states.length <= 2) { toast('A machine needs at least 2 states.'); return; }
+    pushHistory();
     var st = editState(), r = F.removeState(st, idx);
     if (!r) return;
     selected = -1;
@@ -1729,9 +1774,13 @@
   $('fsm-add').addEventListener('click', function () {
     if (M && M.states.length < 8) addStateAt(null);
   });
+  $('fsm-add-dia').addEventListener('click', function () {
+    if (M && M.states.length < 8) addStateAt(null, null, true);
+  });
 
   $('fsm-remove').addEventListener('click', function () {
     if (!M || M.states.length <= 2) return;
+    pushHistory();
     var st = editState(), r = F.removeState(st, M.states.length - 1);
     if (selected === M.states.length) selected = -1;
     closePop();
@@ -1739,9 +1788,11 @@
     if (r.hit) toast('Transitions into ' + r.name + ' are now x. Pick their next states.');
   });
 
-  if (window.P14M && P14M.watchReset) P14M.watchReset(null); else document.addEventListener('DOMContentLoaded', function () { P14M.watchReset(null); });   // any edit makes Reset available; Reset or a fresh load mutes it
+  var wireReset = function () { if (window.P14M && P14M.watchReset) P14M.watchReset(function () { return !M; }); };
+  if (window.P14M && P14M.watchReset) wireReset(); else document.addEventListener('DOMContentLoaded', wireReset);
   document.querySelector('.fsm-examples').addEventListener('click', function (e) {
     if (e.target.closest('#resetBtn')) {   // back to how the page opens: no machine, the list of examples
+      pushHistory();
       if (location.search) window.history.replaceState(null, '', location.pathname);
       $('fsm-link-err').hidden = true;
       showEmpty();
@@ -1982,7 +2033,9 @@
       if (e.from === e.to) {
         // Self-loop pointing away from the centre
         var a = layout ? loopAngle(pos, e.from, es) : A.a;
-        parts.push('<path class="fsm-edge" data-from="' + e.from + '" data-to="' + e.to + '" marker-end="url(#fsm-arrow)" d="' + loopPath(A, a) + '"/>');
+        var ld = loopPath(A, a);
+        parts.push('<path class="fsm-edge-hit" data-from="' + e.from + '" data-to="' + e.to + '" d="' + ld + '"/>' +
+          '<path class="fsm-edge" data-from="' + e.from + '" data-to="' + e.to + '" marker-end="url(#fsm-arrow)" d="' + ld + '"/>');
         // The loop's far point is about 1.82 r from the centre of the state
         var ca = Math.cos(a), sn = Math.sin(a);
         var dist = 1.82 * r + 5 + Math.abs(ca) * labelW(e.label) / 2 + Math.abs(sn) * lh / 2;
@@ -2008,15 +2061,17 @@
         // Control point that puts the curve through mid at t = 0.5
         var C = { x: 2 * mid.x - (P.x + Q.x) / 2, y: 2 * mid.y - (P.y + Q.y) / 2 };
         dir(e.from, C); dir(e.to, C);
-        parts.push('<path class="fsm-edge" data-from="' + e.from + '" data-to="' + e.to + '" marker-end="url(#fsm-arrow)" d="M' + P.x.toFixed(1) + ' ' + P.y.toFixed(1) +
-          ' Q' + C.x.toFixed(1) + ' ' + C.y.toFixed(1) + ' ' + Q.x.toFixed(1) + ' ' + Q.y.toFixed(1) + '"/>');
+        var cd = 'M' + P.x.toFixed(1) + ' ' + P.y.toFixed(1) + ' Q' + C.x.toFixed(1) + ' ' + C.y.toFixed(1) + ' ' + Q.x.toFixed(1) + ' ' + Q.y.toFixed(1);
+        parts.push('<path class="fsm-edge-hit" data-from="' + e.from + '" data-to="' + e.to + '" d="' + cd + '"/>' +
+          '<path class="fsm-edge" data-from="' + e.from + '" data-to="' + e.to + '" marker-end="url(#fsm-arrow)" d="' + cd + '"/>');
         later.push([e, function (t) {
           var u = 1 - t;
           return { x: u * u * P.x + 2 * u * t * C.x + t * t * Q.x, y: u * u * P.y + 2 * u * t * C.y + t * t * Q.y };
         }]);
       } else {
-        parts.push('<path class="fsm-edge" data-from="' + e.from + '" data-to="' + e.to + '" marker-end="url(#fsm-arrow)" d="M' + P.x.toFixed(1) + ' ' + P.y.toFixed(1) +
-          ' L' + Q.x.toFixed(1) + ' ' + Q.y.toFixed(1) + '"/>');
+        var sd = 'M' + P.x.toFixed(1) + ' ' + P.y.toFixed(1) + ' L' + Q.x.toFixed(1) + ' ' + Q.y.toFixed(1);
+        parts.push('<path class="fsm-edge-hit" data-from="' + e.from + '" data-to="' + e.to + '" d="' + sd + '"/>' +
+          '<path class="fsm-edge" data-from="' + e.from + '" data-to="' + e.to + '" marker-end="url(#fsm-arrow)" d="' + sd + '"/>');
         later.push([e, function (t) { return { x: P.x + (Q.x - P.x) * t, y: P.y + (Q.y - P.y) * t }; }]);
       }
     });
@@ -2086,6 +2141,8 @@
     var del = $('fsm-del');
     del.hidden = selected < 0;
     if (selected >= 0) del.textContent = 'Remove ' + M.states[selected];
+    var addDia = $('fsm-add-dia');
+    if (addDia) addDia.disabled = M.states.length >= 8;
     $('fsm-relayout').hidden = !layout;
 
     var inNames = M.inputs.join('');
@@ -2129,7 +2186,14 @@
     return !!el && (/^(INPUT|SELECT|TEXTAREA)$/.test(el.tagName) || el.isContentEditable);
   }
 
-  function select(s) {
+  function select(s, openCfg) {
+    if (openCfg) {
+      selected = s;
+      if (editable(document.activeElement)) document.activeElement.blur();
+      renderDiagram(lastDesign);
+      openStatePop(s);
+      return;
+    }
     selected = selected === s ? -1 : s;
     if (editable(document.activeElement)) document.activeElement.blur();
     renderDiagram(lastDesign);
@@ -2140,9 +2204,10 @@
     if (!designOk || !lastView) { toast('Fix the state table, then edit the diagram.'); return; }
     var p = toDiagram(e);
     if (!p) return;
-    var t = e.target, ring = t.closest('.fsm-ring'), node = t.closest('.fsm-state'), lab = t.closest('.fsm-elabel');
+    var t = e.target, ring = t.closest('.fsm-ring'), node = t.closest('.fsm-state');
+    var edgeHit = t.closest('.fsm-elabel, .fsm-edge-hit');
     var g = { id: e.pointerId, cx: e.clientX, cy: e.clientY, moved: false, left: false };
-    if (lab) { g.kind = 'label'; g.from = +lab.getAttribute('data-from'); g.to = +lab.getAttribute('data-to'); }
+    if (edgeHit) { g.kind = 'label'; g.from = +edgeHit.getAttribute('data-from'); g.to = +edgeHit.getAttribute('data-to'); }
     else if (ring) { g.kind = 'link'; g.s = +ring.getAttribute('data-s'); }
     else if (node) {
       g.kind = 'move'; g.s = +node.getAttribute('data-s');
@@ -2156,7 +2221,7 @@
 
   // Stop the page from scrolling under a finger that is dragging a state
   dia.addEventListener('touchstart', function (e) {
-    if (e.target.closest && e.target.closest('.fsm-state, .fsm-elabel')) e.preventDefault();
+    if (e.target.closest && e.target.closest('.fsm-state, .fsm-elabel, .fsm-edge-hit')) e.preventDefault();
   }, { passive: false });
 
   dia.addEventListener('pointermove', function (e) {
@@ -2190,11 +2255,11 @@
     var p = toDiagram(e);
     if (g.kind === 'move') {
       if (g.moved) { $('fsm-link-err').hidden = true; update(); }   // redraw at full size and update the link
-      else if (!cancel) select(g.s);
+      else if (!cancel) select(g.s, true);
     } else if (g.kind === 'link') {
       clearPreview();
       if (cancel) return;
-      if (!g.moved) { select(g.s); return; }
+      if (!g.moved) { select(g.s, true); return; }
       var t = p ? stateAt(p, 10) : -1;
       if (t >= 0 && (t !== g.s || g.left)) openPop(g.s, t, false);
     } else if (g.kind === 'label') {
@@ -2203,7 +2268,7 @@
       var now = e.timeStamp;
       if (lastTap && now - lastTap.t < 450 && Math.hypot(e.clientX - lastTap.x, e.clientY - lastTap.y) < 24) {
         lastTap = null;
-        addStateAt(p, viewBox(lastView));
+        addStateAt(p, viewBox(lastView), true);
       } else {
         lastTap = { t: now, x: e.clientX, y: e.clientY };
         if (selected >= 0) { selected = -1; renderDiagram(lastDesign); }
@@ -2251,15 +2316,65 @@
     for (var i = 0; i < on.length; i++) on[i].classList.remove('fsm-target');
   }
 
-  // ── Transition popover ──
+  // ── Transition popover (with reroute) & State config popover ──
   function comboChip(c) { return comboText(c); }
+
+  function openStatePop(s) {
+    if (!M || !(s >= 0 && s < M.states.length)) return;
+    popState = { mode: 'state', s: s };
+    var ni = M.inputs.length, nc = 1 << ni, mealy = M.type === 'mealy';
+    var h = '<h3 class="fsm-pop-h" id="fsm-pop-h">Edit state</h3>' +
+      '<div class="fsm-pop-field"><label class="lbl" for="fsm-sp-name">Name</label>' +
+      '<input class="inp" id="fsm-sp-name" value="' + esc(M.states[s]) + '" maxlength="12" spellcheck="false" autocomplete="off"></div>' +
+      '<label class="fsm-sp-reset"><input type="checkbox" id="fsm-sp-reset"' + (resetState === s ? ' checked' : '') + '> Initial (reset) state</label>';
+    if (!mealy) {
+      M.outputs.forEach(function (name, o) {
+        var cur = bitText(M.out[s][o]);
+        h += '<span class="lbl" id="fsm-sp-o' + o + '">Output ' + esc(name) + '</span>' +
+          '<div class="mode-selector fsm-pop-seg" role="group" aria-labelledby="fsm-sp-o' + o + '" data-sp-o="' + o + '">' +
+          ['0', '1', 'x'].map(function (v) {
+            var on = v === cur;
+            return '<button class="mode-btn' + (on ? ' on' : '') + '" type="button" data-v="' + v + '" aria-pressed="' + on + '">' + v + '</button>';
+          }).join('') + '</div>';
+      });
+    }
+    h += '<span class="lbl">Next state on ' + esc(M.inputs.join('')) + (mealy ? ' / ' + esc(M.outputs.join('')) : '') + '</span><div class="fsm-sp-rows">';
+    for (var c = 0; c < nc; c++) {
+      var dst = M.next[s][c];
+      h += '<div class="fsm-sp-row"><span class="fsm-sp-in">' + esc(comboChip(c)) + '</span>' +
+        '<select class="inp fsm-sp-dest" data-c="' + c + '" aria-label="Next state on ' + esc(comboChip(c)) + '">' +
+        '<option value="-1"' + (dst < 0 ? ' selected' : '') + '>x (none)</option>' +
+        M.states.map(function (stName, idx) {
+          return '<option value="' + idx + '"' + (dst === idx ? ' selected' : '') + '>' + esc(stName) + '</option>';
+        }).join('') + '</select>';
+      if (mealy) {
+        M.outputs.forEach(function (oname, o) {
+          var v = bitText(M.out[s][c][o]);
+          h += '<button class="fsm-bit" type="button" data-sp-mc="' + c + '" data-sp-mo="' + o + '" title="' + esc(oname + ' on ' + comboChip(c)) + '" aria-label="' + esc(oname + ' on ' + comboChip(c) + ': ' + v) + '">' + v + '</button>';
+        });
+      }
+      h += '</div>';
+    }
+    h += '</div><div class="fsm-pop-actions"><button class="btn-go" type="button" id="fsm-sp-done">Done</button>' +
+      (M.states.length > 2 ? '<button class="btn-t" type="button" id="fsm-sp-remove">Remove state</button>' : '') + '</div>';
+    pop.innerHTML = h;
+    pop.hidden = false;
+    placePop(s);
+    var nameInp = $('fsm-sp-name');
+    if (nameInp) nameInp.focus({ preventScroll: true });
+  }
 
   function openPop(from, to, edit) {
     var combos = F.edgeCombos(M, from, to);
-    popState = { from: from, to: to, edit: edit, edge: combos, sel: combos.slice(), outs: [], touched: [] };
+    popState = { mode: 'edge', from: from, to: to, dest: to, edit: edit, edge: combos, sel: combos.slice(), outs: [], touched: [] };
     prefillOuts();
     var ni = M.inputs.length, nc = 1 << ni, mealy = M.type === 'mealy';
     var h = '<h3 class="fsm-pop-h" id="fsm-pop-h">' + esc(M.states[from]) + ' to ' + esc(M.states[to]) + '</h3>' +
+      '<div class="fsm-pop-field"><label class="lbl" for="fsm-pop-dest">Destination state</label>' +
+      '<select class="inp" id="fsm-pop-dest">' +
+      M.states.map(function (stName, idx) {
+        return '<option value="' + idx + '"' + (idx === to ? ' selected' : '') + '>' + esc(stName) + (idx === from ? ' (self-loop)' : '') + '</option>';
+      }).join('') + '</select></div>' +
       '<span class="lbl" id="fsm-pop-in">On input</span><div class="fsm-pop-chips" role="group" aria-labelledby="fsm-pop-in">';
     for (var c = 0; c < nc; c++) {
       var now = M.next[from][c];
@@ -2272,13 +2387,13 @@
         ['0', '1', 'x'].map(function (v) { return '<button class="mode-btn" type="button" data-v="' + v + '">' + v + '</button>'; }).join('') + '</div>';
     });
     h += '<p class="t-meta fsm-pop-note" id="fsm-pop-note" hidden></p>' +
-      '<div class="fsm-pop-actions"><button class="btn-go" type="button" id="fsm-pop-set">Set transition</button>' +
+      '<div class="fsm-pop-actions"><button class="btn-go" type="button" id="fsm-pop-set">' + (edit ? 'Update transition' : 'Set transition') + '</button>' +
       (edit ? '<button class="btn-t" type="button" id="fsm-pop-remove">Remove</button>' : '') + '</div>';
     pop.innerHTML = h;
     syncPop();
     pop.hidden = false;
     placePop(to);
-    pop.focus({ preventScroll: true });   // Tab moves on to the chips; Esc closes
+    pop.focus({ preventScroll: true });   // Tab moves on to the controls; Esc closes
   }
 
   // Mealy outputs start at the value the chosen inputs share; blank (keep) when they differ
@@ -2352,9 +2467,77 @@
     pop.innerHTML = '';
   }
 
+  pop.addEventListener('input', function (e) {
+    var ps = popState;
+    if (!ps || ps.mode !== 'state') return;
+    if (e.target.id === 'fsm-sp-name') {
+      var val = e.target.value.trim();
+      if (!val) return;
+      M.states[ps.s] = val;
+      // Keep destination dropdown option text in sync without losing focus
+      var opts = pop.querySelectorAll('.fsm-sp-dest option[value="' + ps.s + '"]');
+      for (var i = 0; i < opts.length; i++) opts[i].textContent = val;
+      commit(editState());
+    }
+  });
+
+  pop.addEventListener('change', function (e) {
+    var ps = popState;
+    if (!ps) return;
+    if (ps.mode === 'edge' && e.target.id === 'fsm-pop-dest') {
+      ps.dest = +e.target.value;
+      var hd = $('fsm-pop-h');
+      if (hd) hd.textContent = M.states[ps.from] + ' to ' + M.states[ps.dest];
+      return;
+    }
+    if (ps.mode === 'state') {
+      if (e.target.id === 'fsm-sp-reset') {
+        pushHistory();
+        resetState = e.target.checked ? ps.s : (ps.s === 0 ? 1 : 0);
+        commit(editState());
+      } else if (e.target.classList.contains('fsm-sp-dest')) {
+        pushHistory();
+        var c = +e.target.getAttribute('data-c');
+        M.next[ps.s][c] = +e.target.value;
+        commit(editState());
+      }
+    }
+  });
+
   pop.addEventListener('click', function (e) {
     var ps = popState;
     if (!ps) return;
+    if (ps.mode === 'state') {
+      var spSeg = e.target.closest('[data-sp-o] .mode-btn');
+      var spBit = e.target.closest('[data-sp-mc]');
+      if (spSeg) {
+        pushHistory();
+        var oIdx = +spSeg.parentNode.getAttribute('data-sp-o'), sv = spSeg.getAttribute('data-v');
+        M.out[ps.s][oIdx] = sv === 'x' ? null : +sv;
+        var btns = spSeg.parentNode.querySelectorAll('.mode-btn');
+        for (var k = 0; k < btns.length; k++) {
+          var on = btns[k] === spSeg;
+          btns[k].classList.toggle('on', on);
+          btns[k].setAttribute('aria-pressed', String(on));
+        }
+        commit(editState());
+      } else if (spBit) {
+        pushHistory();
+        var mc = +spBit.getAttribute('data-sp-mc'), mo = +spBit.getAttribute('data-sp-mo');
+        var cur = M.out[ps.s][mc][mo];
+        var next = cur === 0 ? 1 : cur === 1 ? null : 0;
+        M.out[ps.s][mc][mo] = next;
+        spBit.textContent = bitText(next);
+        commit(editState());
+      } else if (e.target.closest('#fsm-sp-done')) {
+        closePop();
+      } else if (e.target.closest('#fsm-sp-remove')) {
+        var idx = ps.s;
+        closePop();
+        removeStateAt(idx);
+      }
+      return;
+    }
     var chip = e.target.closest('.fsm-pop-chips .btn-t'), seg = e.target.closest('.fsm-pop-seg .mode-btn');
     if (chip) {
       var c = +chip.getAttribute('data-c'), at = ps.sel.indexOf(c);
@@ -2369,12 +2552,19 @@
       syncPop();
     } else if (e.target.closest('#fsm-pop-set')) {
       if (!ps.sel.length) return;
-      F.setTransition(M, ps.from, ps.to, ps.sel, M.type === 'mealy' ? ps.outs : null);
+      pushHistory();
+      // If rerouted to a different destination, clear any inputs on the old edge that were unchecked
+      if (ps.dest !== ps.to) {
+        F.setTransition(M, ps.from, ps.dest, ps.sel, M.type === 'mealy' ? ps.outs : null);
+      } else {
+        F.setTransition(M, ps.from, ps.to, ps.sel, M.type === 'mealy' ? ps.outs : null);
+      }
       closePop();
       commit(editState());
     } else if (e.target.closest('#fsm-pop-remove')) {
       var gone = removable();
       if (!gone.length) return;
+      pushHistory();
       F.clearTransition(M, ps.from, gone);
       closePop();
       commit(editState());

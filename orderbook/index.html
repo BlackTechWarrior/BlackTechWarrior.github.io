@@ -261,8 +261,31 @@
     .ob-scenario-btn:first-child { border-top: 0; padding-top: 0; }
     .ob-scenario-btn strong { display: block; font-size: var(--fs-md); font-weight: 600; color: var(--ink); margin-bottom: 1px; }
     .ob-scenario-btn:hover { color: var(--ink-2); }
-    .ob-scenario-btn:hover strong { text-decoration: underline; text-decoration-color: var(--accent); text-underline-offset: 3px; }
+    .ob-scenario-btn:hover strong { text-decoration: underline; text-decoration-color: var(--accent-ink); text-underline-offset: 3px; }
     .ob-scenario-grid + .btn-t { margin-top: var(--s-3); }
+
+    /* Live incoming / active order strip directly above the ladder */
+    .ob-incoming {
+      display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: var(--s-2) var(--s-3);
+      padding: var(--s-2) var(--s-4); border-bottom: 1px solid var(--border);
+      background: var(--well); font-size: var(--fs-sm); color: var(--ink);
+      font-variant-numeric: tabular-nums;
+    }
+    .ob-incoming[hidden] { display: none; }
+    .ob-incoming-main { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; }
+    .ob-incoming-id { font-family: var(--font-mono); font-weight: 600; color: var(--ink); }
+    .ob-incoming-side { font-weight: 600; }
+    .ob-incoming-side.buy { color: var(--success); }
+    .ob-incoming-side.sell { color: var(--error); }
+    .ob-incoming-badge {
+      font-family: var(--font-sans); font-size: var(--fs-xs); font-weight: 600;
+      padding: 1px 8px; border-radius: 999px; background: var(--select); color: var(--ink);
+    }
+    .ob-incoming-badge.filled { background: var(--d5-wash); color: var(--success); }
+    .ob-incoming-badge.partial { background: var(--d6-wash); color: var(--warn); }
+    .ob-incoming-badge.rejected { background: var(--d4-wash); color: var(--error); }
+    .ob-row-depleted { opacity: 0.72; text-decoration: line-through; background: var(--accent-wash) !important; }
+    .ob-row-depleted .ob-fifo-tag { text-decoration: none; display: inline-block; }
 
     /* ── Bottom panels ── */
     .ob-bottom { display: grid; grid-template-columns: minmax(0, 1fr); gap: var(--s-4); margin: 0; }
@@ -283,11 +306,11 @@
     .ob-trade-row, .ob-order-row {
       display: grid; padding: 4px 0; border-bottom: 1px solid var(--border-soft); align-items: center;
     }
-    .ob-trade-row { grid-template-columns: 72px 64px 48px 44px; gap: 8px; }
-    .ob-order-row { grid-template-columns: 24px 22px 34px 55px 40px 40px 55px 20px; gap: 6px; }
+    .ob-trade-row { grid-template-columns: 70px 64px 44px 44px 76px; gap: 8px; }
+    .ob-order-row { grid-template-columns: 24px 22px 34px 55px 40px 40px 68px 20px; gap: 6px; }
     .ob-order-row .ob-col-rem { display: none; }
     @media (min-width: 701px) {
-      .ob-order-row { grid-template-columns: 30px 30px 38px 60px 45px 45px 40px 55px 20px; gap: 4px; }
+      .ob-order-row { grid-template-columns: 30px 30px 38px 60px 45px 45px 40px 68px 20px; gap: 4px; }
       .ob-order-row .ob-col-rem { display: block; }
     }
     .ob-trade-buy { color: var(--success); }
@@ -297,11 +320,11 @@
       font-family: var(--font-sans); font-size: var(--fs-xs); font-weight: 500; color: var(--muted);
       padding-bottom: 6px; border-bottom: 1px solid var(--border); margin-bottom: 4px;
     }
-    .ob-trades-th { display: grid; grid-template-columns: 72px 64px 48px 44px; gap: 8px; }
-    .ob-orders-th { display: grid; grid-template-columns: 24px 22px 34px 55px 40px 40px 55px 20px; gap: 6px; }
+    .ob-trades-th { display: grid; grid-template-columns: 70px 64px 44px 44px 76px; gap: 8px; }
+    .ob-orders-th { grid-template-columns: 24px 22px 34px 55px 40px 40px 68px 20px; gap: 6px; display: grid; }
     .ob-orders-th .ob-col-rem { display: none; }
     @media (min-width: 701px) {
-      .ob-orders-th { grid-template-columns: 30px 30px 38px 60px 45px 45px 40px 55px 20px; gap: 4px; }
+      .ob-orders-th { grid-template-columns: 30px 30px 38px 60px 45px 45px 40px 68px 20px; gap: 4px; }
       .ob-orders-th .ob-col-rem { display: block; }
     }
 
@@ -354,7 +377,7 @@
       <div class="nav-group-label" id="nav-logic">Logic</div>
       <a class="nav-item" href="/kmap/">K-Map generator</a>
       <a class="nav-item" href="/circuitgen/">CircuitGen</a>
-      <a class="nav-item" href="/fsm/" data-new-until="2026-10-21">State machines</a>
+      <a class="nav-item" href="/fsm/">State machines</a>
     </div>
     <div class="nav-group" role="group" aria-labelledby="nav-arithmetic">
       <div class="nav-group-label" id="nav-arithmetic">Arithmetic</div>
@@ -437,6 +460,7 @@
     <div class="ob-main">
     <!-- Book ladder -->
     <div class="ob-book">
+      <div class="ob-incoming" id="ob-incoming" aria-live="polite" hidden></div>
       <div class="ob-book-header">
         <span>Price</span>
         <span>Quantity (orders)</span>
@@ -456,7 +480,7 @@
       </div>
       <div id="obPaneTrades" role="tabpanel" aria-labelledby="obTabTrades">
       <div class="ob-trades-th ob-th">
-        <span>Time</span><span>Price</span><span>Qty</span><span>Side</span>
+        <span>Time</span><span>Price</span><span>Qty</span><span>Side</span><span>Orders</span>
       </div>
       <div class="ob-trades-list" id="ob-trades"></div>
       </div>
@@ -488,17 +512,17 @@
           <button class="ob-type-btn" id="ob-type-market" onclick="setType('market')" aria-label="Market order type">Market</button>
         </div>
         <div class="ob-field" id="ob-price-field">
-          <label for="ob-price">Price</label>
-          <input type="number" id="ob-price" step="0.01" min="0.01" placeholder="100.00">
+          <label for="ob-price">Price <span class="lbl-hint">(or click a book row)</span></label>
+          <input type="number" id="ob-price" step="0.01" min="0.01" placeholder="e.g. 100.01">
         </div>
         <div class="ob-field">
           <label for="ob-qty">Quantity</label>
-          <input type="number" id="ob-qty" step="1" min="1" value="50">
+          <input type="number" id="ob-qty" step="1" min="1" placeholder="e.g. 50">
         </div>
         <button class="ob-submit-btn" id="ob-submit" onclick="submitOrder()">Submit buy order</button>
-        <button class="ob-reset-btn" onclick="resetBook()">Reset book</button>
+        <button class="ob-reset-btn" id="resetBtn" onclick="resetBook()">Reset book</button>
         </div>
-        <div class="ob-pnl" id="ob-pnl" aria-live="polite" data-new-until="2027-01-31"></div>
+        <div class="ob-pnl" id="ob-pnl" aria-live="polite"></div>
       </section>
 
       <div class="ob-card">
@@ -511,7 +535,7 @@
         </div>
         <div class="ob-player" id="ob-player" hidden></div>
         <div class="ob-step-narration" id="ob-narration" aria-live="polite"></div>
-        <label class="ob-predict-toggle" data-new-until="2027-01-31"><input type="checkbox" id="ob-predict-toggle" checked> Predict each fill</label>
+        <label class="ob-predict-toggle"><input type="checkbox" id="ob-predict-toggle"> Predict each fill</label>
         <div class="ob-predict" id="ob-predict" hidden></div>
       </section>
 
@@ -774,7 +798,10 @@ function matchOrder(order) {
     if (order.type === 'limit') {
       addToBook(order);
       order.status = order.filled > 0 ? 'partial' : 'new';
-      steps.push({ type: 'REST', text: `Order #${order.id} rests in the book: ${order.remaining} at ${order.price.toFixed(2)}`, price: order.price, orderId: order.id });
+      const restText = order.filled > 0
+        ? `Filled ${order.filled}; remaining ${order.remaining} of #${order.id} now rests as a ${order.side === 'buy' ? 'bid' : 'ask'} at ${order.price.toFixed(2)} (partial)`
+        : `Order #${order.id} rests in the book as a ${order.side === 'buy' ? 'bid' : 'ask'}: ${order.remaining} at ${order.price.toFixed(2)}`;
+      steps.push({ type: 'REST', text: restText, price: order.price, orderId: order.id });
     }
   } else if (order.remaining === 0) {
     order.status = 'filled';
@@ -951,11 +978,29 @@ function simulateInitialTrades() {
   trades.forEach(t => delete t._adjusted);
 }
 
+function updatePricePlaceholder() {
+  const inp = document.getElementById('ob-price');
+  if (!inp) return;
+  const ref = currentSide === 'buy' ? (bestAsk() ?? bestBid()) : (bestBid() ?? bestAsk());
+  inp.placeholder = ref !== null ? `e.g. ${ref.toFixed(2)}` : 'e.g. 100.00';
+}
+
 function resetBook() {
   dropTimeline();
+  activeGhost = null;
+  instantOutcome = null;
+  predictStats.right = 0;
+  predictStats.called = 0;
+  predictStats.streak = 0;
+  stepMode = false;
+  document.getElementById('ob-step-check').checked = false;
+  document.getElementById('ob-price').value = '';
+  document.getElementById('ob-qty').value = '';
   seedBook(100.00);
   document.getElementById('ob-narration').textContent = '';
+  updatePricePlaceholder();
   render();
+  scrollToSpread();
   showToast('Book reset');
 }
 
@@ -1182,55 +1227,11 @@ function queueStepOrder(side, type, price, qty, opts) {
 let tl = null;      // { frames, segs, reg, maxShown, guesses, scored, egged }
 let player = null;
 let dock = null;
-let currentStepIndex = 0;
-
-function fullSnap() {
-  const states = {};
-  for (const id in allOrders) {
-    const o = allOrders[id];
-    states[id] = { remaining: o.remaining, filled: o.filled, status: o.status };
-  }
-  return {
-    states,
-    bids: book.bids.map(l => ({ price: l.price, ids: l.orders.map(o => o.id) })),
-    asks: book.asks.map(l => ({ price: l.price, ids: l.orders.map(o => o.id) })),
-    trades: trades.slice(),
-    nextOrderId,
-  };
-}
-
-function restoreFull(snap) {
-  allOrders = {};
-  for (const id in snap.states) {
-    const o = tl.reg[id];
-    Object.assign(o, snap.states[id]);
-    allOrders[id] = o;
-  }
-  book.bids = snap.bids.map(l => ({ price: l.price, orders: l.ids.map(id => allOrders[id]) }));
-  book.asks = snap.asks.map(l => ({ price: l.price, orders: l.ids.map(id => allOrders[id]) }));
-  trades = snap.trades.slice();
-  nextOrderId = snap.nextOrderId;
-}
-
-function highlightFor(steps, i) {
-  // The resting order at the front of the queue, on a fill or just before one
-  const pick = st => st && st.type === 'FILL' ? { orderId: st.restingId, price: st.price, position: st.fifoPos, total: st.fifoTotal } : null;
-  return pick(steps[i]) || pick(steps[i + 1]);
-}
-
-// The order form folds while a timeline plays. Opening it by hand keeps it open (orders placed
-// from it play without folding it) until the next scenario.
-let entryHeldOpen = false;
-function foldEntry(fold, byHand) {
-  if (byHand) entryHeldOpen = !fold;
-  document.getElementById('ob-entry-body').hidden = fold;
-  const open = document.getElementById('ob-entry-open');
-  open.hidden = !fold;
-  open.setAttribute('aria-expanded', String(!fold));
-  if (!fold && byHand) document.getElementById('ob-side-buy').focus();
-}
+let activeGhost = null;
+let instantOutcome = null;
 
 function startTimeline(info, specs) {
+  instantOutcome = null;
   const frames = [], segs = [];
   for (const st of info) frames.push({ snap: fullSnap(), text: st.text, seg: -1 });
   for (const spec of specs) {
@@ -1242,16 +1243,37 @@ function startTimeline(info, specs) {
     const fills = steps.filter(st => st.type === 'FILL');
     const filled = fills.reduce((n, f) => n + f.qty, 0);
     const seg = {
-      orderId: order.id, mine: !!spec.mine, side: order.side, start: frames.length,
+      orderId: order.id, mine: !!spec.mine, side: order.side, type: order.type,
+      price: order.price, qty: order.totalQty !== null ? order.totalQty : order.qty,
+      start: frames.length,
       levels: new Set(fills.map(f => f.price)).size,
       filled,
       avgCents: filled ? fills.reduce((n, f) => n + f.qty * Math.round(f.price * 100), 0) / filled : null,
     };
+    const oppSide = order.side === 'buy' ? 'asks' : 'bids';
     steps.forEach((st, i) => {
-      if (i > 0) applyStep(st);
-      frames.push({ snap: fullSnap(), text: st.text, seg: segs.length, hl: highlightFor(steps, i), flash: i > 0 && st.price != null ? st.price : null });
+      let ghost = null;
+      if (i > 0) {
+        applyStep(st);
+        // Keep a depleted price level visible on its FILL frame so the user sees it get consumed
+        if (st.type === 'FILL' && !book[oppSide].some(l => l.price === st.price)) {
+          ghost = { side: oppSide, price: st.price, qty: st.qty, restingId: st.restingId };
+        }
+      }
+      // Drop silent filler steps (REMAINING / NO_CROSS) that do not change the book or order state
+      if (st.type === 'REMAINING' || st.type === 'NO_CROSS') return;
+      frames.push({
+        snap: fullSnap(),
+        text: st.text,
+        stepType: st.type,
+        seg: segs.length,
+        orderId: order.id,
+        hl: highlightFor(steps, i),
+        flash: i > 0 && st.price != null ? st.price : null,
+        ghost,
+      });
     });
-    frames.push({ snap: fullSnap(), text: 'Matching complete.', seg: segs.length, end: true });
+    if (frames.length > seg.start) frames[frames.length - 1].end = true;
     seg.end = frames.length - 1;
     segs.push(seg);
   }
@@ -1265,11 +1287,47 @@ function startTimeline(info, specs) {
     player = p14mPlayer({
       mount: wrap, name: 'Matching', count: frames.length, index: 0,
       render: showFrame, label: frameLabel, baseMs: 1100,
-      wait: p => tl && tl.frames[p].seg === -1 ? 3 : 1,
+      wait: p => tl && tl.frames[p].seg === -1 ? 2 : 1,
     });
   } else {
     player.reset(frames.length, 0);
   }
+  scrollToSpread();
+  const bookEl = document.querySelector('.ob-book');
+  if (bookEl && bookEl.scrollIntoView) bookEl.scrollIntoView({ block: 'nearest' });
+}
+
+function renderIncomingBanner(f) {
+  const el = document.getElementById('ob-incoming');
+  if (!el) return;
+  if (f && f.seg >= 0 && tl) {
+    const seg = tl.segs[f.seg];
+    const o = allOrders[seg.orderId];
+    if (!o) { el.hidden = true; return; }
+    const sideWord = o.side === 'buy' ? 'BUY' : 'SELL';
+    const px = o.type === 'limit' ? `@ ${o.price.toFixed(2)}` : '@ MKT';
+    const tot = o.totalQty !== null ? o.totalQty : o.qty;
+    let badgeText = 'Incoming', badgeCls = '';
+    if (f.stepType === 'FILL') { badgeText = 'Matching'; badgeCls = 'partial'; }
+    else if (f.stepType === 'REST') { badgeText = o.filled > 0 ? 'Partial · resting' : 'Resting'; badgeCls = o.filled > 0 ? 'partial' : ''; }
+    else if (f.stepType === 'DONE' || o.status === 'filled') { badgeText = 'Filled'; badgeCls = 'filled'; }
+    else if (f.stepType === 'REJECT' || o.status === 'cancelled') { badgeText = 'Rejected'; badgeCls = 'rejected'; }
+    else if (f.stepType === 'ICEBERG') { badgeText = 'Iceberg refill'; badgeCls = 'partial'; }
+    const rem = o.status === 'cancelled' ? 0 : o.remaining;
+    el.innerHTML = `<div class="ob-incoming-main"><span class="ob-incoming-id">#${o.id}</span>` +
+      `<span class="ob-incoming-side ${o.side}">${sideWord} ${tot} ${px}</span>` +
+      `<span>Filled ${o.filled} · Left ${rem}</span></div>` +
+      `<span class="ob-incoming-badge ${badgeCls}">${badgeText}</span>`;
+    el.hidden = false;
+    return;
+  }
+  if (instantOutcome) {
+    el.innerHTML = `<div class="ob-incoming-main">${instantOutcome.html}</div>` +
+      `<span class="ob-incoming-badge ${instantOutcome.cls}">${instantOutcome.badge}</span>`;
+    el.hidden = false;
+    return;
+  }
+  el.hidden = true;
 }
 
 function showFrame(p) {
@@ -1277,23 +1335,29 @@ function showFrame(p) {
   const f = tl.frames[p];
   restoreFull(f.snap);
   fifoHighlight = f.hl || null;
+  activeGhost = f.ghost || null;
   document.getElementById('ob-narration').textContent = f.text;
-  // A level that just traded flashes once, only when moving forward onto it
-  if (f.flash != null && p === tl.lastShown + 1) {
-    flashLevels.add(f.flash);
-    setTimeout(() => { flashLevels.delete(f.flash); }, 500);
-  }
+  // Keep level flash pinned on the active fill frame (no short timer wiping it while reading)
+  flashLevels.clear();
+  if (f.flash != null) flashLevels.add(f.flash);
   tl.lastShown = p;
+  renderIncomingBanner(f);
   render();
   if (p > tl.maxShown) tl.maxShown = p;
   if (f.end) {
     const seg = tl.segs[f.seg];
     if (tl.guesses[f.seg] != null && !tl.scored[f.seg]) scorePrediction(f.seg);
-    // The reader's own order took every level on the other side
     const before = tl.frames[seg.start].snap, other = seg.side === 'buy' ? 'asks' : 'bids';
     if (seg.mine && !tl.egged[f.seg] && before[other].length > 0 && f.snap[other].length === 0) {
       tl.egged[f.seg] = true;
       showToast(seg.side === 'buy' ? 'You bought the whole ask side. Nothing is left to buy until someone sells.' : 'You sold into every bid. Nothing is left to sell to until someone bids.');
+    }
+  }
+  // If Predict is turned on, pause before the next unpredicted order runs so Play does not skip it
+  if (predictOn() && player && player.playing) {
+    const segIdx = f.seg === -1 ? 0 : (f.end ? f.seg + 1 : f.seg);
+    if (segIdx < tl.segs.length && tl.maxShown <= tl.segs[segIdx].start && tl.guesses[segIdx] == null) {
+      player.pause();
     }
   }
   renderPredict();
@@ -1311,11 +1375,14 @@ function frameLabel(p) {
 // Leave step mode's timeline: the book keeps whatever the player shows now
 function dropTimeline() {
   tl = null;
+  activeGhost = null;
+  flashLevels.clear();
   foldEntry(false);
   fifoHighlight = null;
   if (player) player.pause();
   document.getElementById('ob-player').hidden = true;
   document.getElementById('ob-narration').classList.remove('visible');
+  renderIncomingBanner(null);
   renderPredict();
 }
 
@@ -1470,6 +1537,7 @@ function setSide(side) {
   document.getElementById('ob-side-sell').className = 'ob-side-btn' + (side === 'sell' ? ' ob-sell-active' : '');
   const btn = document.getElementById('ob-submit');
   btn.textContent = side === 'buy' ? 'Submit buy order' : 'Submit sell order';
+  updatePricePlaceholder();
 }
 
 function setType(type) {
@@ -1518,6 +1586,30 @@ function submitOrder() {
     const other = currentSide === 'buy' ? book.asks : book.bids;
     const had = other.length > 0;
     matchOrder(order);
+    const sideWord = order.side === 'buy' ? 'bid' : 'ask';
+    if (order.status === 'filled') {
+      instantOutcome = {
+        html: `<span class="ob-incoming-id">#${order.id}</span> <span class="ob-incoming-side ${order.side}">${order.side === 'buy' ? 'Bought' : 'Sold'} ${order.filled}</span> (fully filled against resting orders).`,
+        badge: 'Filled', cls: 'filled',
+      };
+    } else if (order.status === 'partial') {
+      instantOutcome = {
+        html: `<span class="ob-incoming-id">#${order.id}</span> Filled <b>${order.filled}</b> immediately; remaining <b>${order.remaining}</b> now rests as a ${sideWord} @ ${order.price.toFixed(2)}.`,
+        badge: 'Partial · resting', cls: 'partial',
+      };
+    } else if (order.status === 'cancelled') {
+      instantOutcome = {
+        html: `<span class="ob-incoming-id">#${order.id}</span> ${order.filled > 0 ? `Filled ${order.filled}; remaining ${order.remaining} cancelled (no liquidity left).` : 'Rejected — no liquidity on the opposite side.'}`,
+        badge: 'Rejected', cls: 'rejected',
+      };
+    } else {
+      instantOutcome = {
+        html: `<span class="ob-incoming-id">#${order.id}</span> Rests as a ${sideWord}: <b>${order.remaining}</b> @ ${order.price.toFixed(2)} (did not cross the spread).`,
+        badge: 'Open', cls: '',
+      };
+    }
+    renderIncomingBanner(null);
+    updatePricePlaceholder();
     render();
     if (had && (currentSide === 'buy' ? book.asks : book.bids).length === 0) {
       showToast(currentSide === 'buy' ? 'You bought the whole ask side. Nothing is left to buy until someone sells.' : 'You sold into every bid. Nothing is left to sell to until someone bids.');
@@ -1544,19 +1636,36 @@ function renderBook() {
 
   // Find max cumulative for depth bars
   let askCum = 0, bidCum = 0;
-  const askLevels = book.asks.slice().reverse(); // show highest ask at top
+  const askLevels = book.asks.slice();
   const bidLevels = book.bids.slice();
+  if (activeGhost && activeGhost.side === 'asks' && !askLevels.some(l => l.price === activeGhost.price)) {
+    askLevels.push({ price: activeGhost.price, orders: [], _ghost: activeGhost });
+    askLevels.sort((a, b) => a.price - b.price);
+  }
+  if (activeGhost && activeGhost.side === 'bids' && !bidLevels.some(l => l.price === activeGhost.price)) {
+    bidLevels.push({ price: activeGhost.price, orders: [], _ghost: activeGhost });
+    bidLevels.sort((a, b) => b.price - a.price);
+  }
+  const askDisplay = askLevels.slice().reverse(); // show highest ask at top
 
-  askLevels.forEach(l => askCum += levelQty(l));
+  askDisplay.forEach(l => askCum += levelQty(l));
   bidLevels.forEach(l => bidCum += levelQty(l));
   const maxCum = Math.max(askCum, bidCum, 1);
 
   // Asks (reversed so lowest ask is at bottom, near spread)
   let cum = askCum;
-  askLevels.forEach((level, i) => {
+  askDisplay.forEach((level, i) => {
+    if (level._ghost) {
+      html += `<div class="ob-row ob-row-ask ob-row-depleted ob-flash">
+        <span class="ob-price">${level.price.toFixed(2)}<span class="ob-fifo-tag">#${level._ghost.restingId} filled</span></span>
+        <span>0 (depleted)</span>
+        <span>${cum}</span>
+      </div>`;
+      return;
+    }
     const qty = levelQty(level);
     const visQty = levelVisibleQty(level);
-    const isBest = i === askLevels.length - 1;
+    const isBest = i === askDisplay.length - 1;
     const flash = flashLevels.has(level.price) ? ' ob-flash' : '';
     const isFifo = fifoHighlight && level.price === fifoHighlight.price;
     const depthPct = (cum / maxCum * 100).toFixed(1);
@@ -1585,6 +1694,14 @@ function renderBook() {
   // Bids
   cum = 0;
   bidLevels.forEach((level, i) => {
+    if (level._ghost) {
+      html += `<div class="ob-row ob-row-bid ob-row-depleted ob-flash">
+        <span class="ob-price">${level.price.toFixed(2)}<span class="ob-fifo-tag">#${level._ghost.restingId} filled</span></span>
+        <span>0 (depleted)</span>
+        <span>${cum}</span>
+      </div>`;
+      return;
+    }
     const qty = levelQty(level);
     cum += qty;
     const visQty = levelVisibleQty(level);
@@ -1602,7 +1719,7 @@ function renderBook() {
     </div>`;
   });
 
-  if (askLevels.length === 0 && bidLevels.length === 0) {
+  if (askDisplay.length === 0 && bidLevels.length === 0) {
     html = '<div class="ob-empty">The book is empty. Reset the book, or place a limit order to add a level.</div>';
   }
 
@@ -1645,6 +1762,7 @@ function renderTrades() {
       <span>${t.price.toFixed(2)}</span>
       <span>${t.qty}</span>
       <span>${t.aggressor === 'buy' ? 'buy' : 'sell'}</span>
+      <span>#${t.buyOrderId}/#${t.sellOrderId}</span>
     </div>`;
   }
   el.innerHTML = html;
@@ -1662,6 +1780,8 @@ function renderOrders() {
   for (let i = 0; i < Math.min(ids.length, 50); i++) {
     const o = allOrders[ids[i]];
     const statusCls = 'ob-status-' + (o.status === 'new' ? 'new' : o.status === 'partial' ? 'partial' : o.status === 'filled' ? 'filled' : 'cancelled');
+    const statusLabel = o.status === 'new' ? 'open' : o.status === 'partial' ? 'partial' : o.status;
+    const leftQty = o.status === 'cancelled' ? 0 : (o.remaining + hiddenQty(o));
     const canCancel = o.status === 'new' || o.status === 'partial';
     html += `<div class="ob-order-row">
       <span>${o.id}</span>
@@ -1670,8 +1790,8 @@ function renderOrders() {
       <span>${o.price !== null ? o.price.toFixed(2) : 'MKT'}</span>
       <span>${o.totalQty !== null ? o.totalQty : o.qty}</span>
       <span class="ob-col-filled">${o.filled}</span>
-      <span class="ob-col-rem">${o.remaining + hiddenQty(o)}</span>
-      <span class="${statusCls}">${o.status}</span>
+      <span class="ob-col-rem">${leftQty}</span>
+      <span class="${statusCls}">${statusLabel}</span>
       <span>${canCancel ? `<button class="ob-cancel-btn" onclick="cancelOrder(${o.id})">&times;</button>` : ''}</span>
     </div>`;
   }
@@ -1744,20 +1864,22 @@ document.addEventListener('DOMContentLoaded', function() {
   })();
   dock = p14mDock({ source: document.querySelector('.ob-book'), within: document.querySelector('.ob-bottom'), label: 'Top of book', render: renderDock });
   const pt = document.getElementById('ob-predict-toggle');
-  try { pt.checked = localStorage.getItem('p14m.orderbook.predictOff') !== '1'; } catch (e) {}
+  try { pt.checked = localStorage.getItem('p14m.orderbook.predictOn') === '1'; } catch (e) {}
   pt.addEventListener('change', () => {
-    try { localStorage.setItem('p14m.orderbook.predictOff', pt.checked ? '0' : '1'); } catch (e) {}
+    try { localStorage.setItem('p14m.orderbook.predictOn', pt.checked ? '1' : '0'); } catch (e) {}
     renderPredict();
+  });
+  // Enter key submits an order from price or quantity fields
+  ['ob-price', 'ob-qty'].forEach(id => {
+    const el = document.getElementById(id);
+    if (el) el.addEventListener('keydown', e => { if (e.key === 'Enter') { e.preventDefault(); submitOrder(); } });
   });
   // Defer heavy init so the browser paints the static shell first
   setTimeout(function() {
     seedBook(100.00);
+    updatePricePlaceholder();
     render();
     scrollToSpread();
-
-    // Default price hint
-    const ba = bestAsk();
-    if (ba !== null) document.getElementById('ob-price').value = ba.toFixed(2);
   }, 0);
 });
 

@@ -102,9 +102,11 @@
     .lane-step { font-size: var(--fs-sm); color: var(--ink-2); margin-top: var(--s-2); min-height: 1.3em; }
     .lane-step b { font-family: var(--font-mono); font-weight: 500; color: var(--muted); margin-right: 6px; font-variant-numeric: tabular-nums; }
 
-    /* Partial product matrix */
-    .pp-matrix { display: flex; flex-direction: column; gap: 2px; margin: var(--s-2) 0; overflow-x: auto; padding-bottom: 2px; }
-    .pp-row { display: flex; gap: 2px; min-width: max-content; }
+    /* Partial product matrix: labels sit directly beside their bit columns */
+    .pp-matrix { display: flex; flex-direction: column; gap: 2px; margin: var(--s-2) 0; overflow-x: auto; padding-bottom: 4px; width: fit-content; max-width: 100%; }
+    .pp-row { display: flex; gap: 2px; min-width: max-content; align-items: center; }
+    .pp-ruler { display: flex; gap: 2px; min-width: max-content; margin-bottom: 2px; }
+    .pp-ruler-bit { width: 18px; text-align: center; font-family: var(--font-mono); font-size: 9px; color: var(--muted); flex-shrink: 0; font-variant-numeric: tabular-nums; }
     .pp-spacer { width: 18px; height: 18px; flex-shrink: 0; }
     .pp-dot {
       width: 18px; height: 18px; border-radius: 3px; font-size: 9px;
@@ -115,7 +117,14 @@
     .pp-dot.active { background: var(--d1-wash); color: var(--d1); border-color: var(--d1); }
     .pp-dot.done { background: var(--d5-wash); color: var(--d5); border-color: var(--d5); font-weight: 600; }
     .pp-dot.ht { background: none; border-color: transparent; color: var(--ink-2); font-size: 10px; }
-    .pp-lbl { flex: 0 0 3.25rem; margin-right: auto; padding-right: 4px; align-self: stretch; display: flex; align-items: center; gap: 0.25em; font-family: var(--font-sans); font-size: var(--fs-xs); line-height: 1; color: var(--muted); white-space: nowrap; position: sticky; left: 0; z-index: 1; background: var(--surface); }
+    .pp-lbl { flex: 0 0 4.5rem; margin-right: var(--s-3); padding-right: 4px; align-self: stretch; display: flex; align-items: center; gap: 0.25em; font-family: var(--font-sans); font-size: var(--fs-xs); line-height: 1; color: var(--muted); white-space: nowrap; position: sticky; left: 0; z-index: 1; background: var(--surface); }
+    .ex-row { display: flex; flex-wrap: wrap; gap: 6px; margin-top: var(--s-3); }
+    .ex-chip {
+      background: transparent; border: 1px solid var(--border); color: var(--ink-2);
+      padding: 4px 10px; border-radius: 999px; font-family: var(--font-mono); font-size: var(--fs-xs);
+      cursor: pointer; transition: border-color var(--dur-quick) var(--ease-out), background var(--dur-quick) var(--ease-out), color var(--dur-quick) var(--ease-out);
+    }
+    .ex-chip:hover { border-color: var(--border-strong); background: var(--well); color: var(--ink); }
     .pp-lbl .ov, .lane-step .ov { text-decoration: overline; }
     .pp-gap { margin-right: 6px; }
     .pp-dot.pp-inv { text-decoration: overline; }
@@ -196,7 +205,7 @@
       <div class="nav-group-label" id="nav-logic">Logic</div>
       <a class="nav-item" href="/kmap/">K-Map generator</a>
       <a class="nav-item" href="/circuitgen/">CircuitGen</a>
-      <a class="nav-item" href="/fsm/" data-new-until="2026-10-21">State machines</a>
+      <a class="nav-item" href="/fsm/">State machines</a>
     </div>
     <div class="nav-group" role="group" aria-labelledby="nav-arithmetic">
       <div class="nav-group-label" id="nav-arithmetic">Arithmetic</div>
@@ -291,11 +300,11 @@
             </div>
             <div>
               <label class="lbl" for="inputA">Operand A</label>
-              <input class="inp" id="inputA" data-param="a" data-param-then="#computeBtn" value="13" placeholder="0" spellcheck="false" autocomplete="off">
+              <input class="inp" id="inputA" data-literal data-step data-param="a" data-param-then="#computeBtn" placeholder="e.g. 13" spellcheck="false" autocomplete="off">
             </div>
             <div>
               <label class="lbl" for="inputB">Operand B</label>
-              <input class="inp" id="inputB" data-param="b" data-param-then="#computeBtn" value="11" placeholder="0" spellcheck="false" autocomplete="off">
+              <input class="inp" id="inputB" data-literal data-step data-param="b" data-param-then="#computeBtn" placeholder="e.g. 11" spellcheck="false" autocomplete="off">
             </div>
           </div>
 
@@ -309,7 +318,7 @@
 
           <span class="lbl">Architectures</span>
           <div class="arch-checks">
-            <label><input type="checkbox" checked data-arch="saa"> Shift-and-add</label>
+            <label><input type="checkbox" data-arch="saa"> Shift-and-add</label>
             <label><input type="checkbox" data-arch="booth"> Booth radix-2</label>
             <label><input type="checkbox" checked data-arch="array"> Array multiplier</label>
             <label>
@@ -321,7 +330,7 @@
             </label>
           </div>
 
-          <label class="call-toggle" data-new-until="2027-01-31"><input type="checkbox" id="callToggle" checked> Call the race before it runs</label>
+          <label class="call-toggle"><input type="checkbox" id="callToggle"> Call the race before it runs</label>
 
           <div class="btn-row">
             <button class="btn-go" id="computeBtn">Compute product</button>
@@ -333,7 +342,15 @@
       </div>
 
       <div class="tool-results">
-        <div id="resultsEmpty" class="section"><p class="results-empty">Set the operands and click Compute product to run the multipliers.</p></div>
+        <div id="resultsEmpty" class="section">
+          <p class="results-empty">Enter operands A and B and click Compute product, or try an example:</p>
+          <div class="ex-row" role="group" aria-label="Example operands">
+            <button class="ex-chip" type="button" data-ex-a="13" data-ex-b="11" data-ex-bits="8" data-ex-sign="unsigned">13 &times; 11</button>
+            <button class="ex-chip" type="button" data-ex-a="15" data-ex-b="15" data-ex-bits="4" data-ex-sign="unsigned">15 &times; 15 (4-bit max)</button>
+            <button class="ex-chip" type="button" data-ex-a="-6" data-ex-b="5" data-ex-bits="8" data-ex-sign="signed" data-ex-arch="booth,wallace">-6 &times; 5 (Booth)</button>
+            <button class="ex-chip" type="button" data-ex-a="19" data-ex-b="126" data-ex-bits="8" data-ex-sign="unsigned" data-ex-arch="saa,booth">19 &times; 126 (run of 1s)</button>
+          </div>
+        </div>
 
         <div id="resultSection" class="section" style="display:none;">
           <div class="result-label">Product</div>
@@ -394,18 +411,12 @@
 </footer>
 </div>
 
-<div id="toast" class="toast" style="display:none;"></div>
+<div id="toast" class="toast"></div>
 
+<script src="/lib/arith.js"></script>
 <script>
-function escapeHtml(str) { return String(str).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;'); }
-
-function showToast(msg) {
-  const t = document.getElementById('toast');
-  t.textContent = msg;
-  t.style.display = 'block';
-  clearTimeout(t._timer);
-  t._timer = setTimeout(() => { t.style.display = 'none'; }, 2000);
-}
+const escapeHtml = P14MArith.escapeHtml;
+function showToast(msg) { P14MArith.showToast(msg); }
 
 function copyLearnPrompt() {
   const prompt = `I'm learning about binary multiplier architectures using an interactive visualizer. Please explain Booth's algorithm (Radix-2) in a beginner-friendly way:
@@ -415,7 +426,7 @@ function copyLearnPrompt() {
 3. What does it mean when a partial product is "subtracted" instead of added? How does the hardware handle negative partial products using two's complement?
 4. Why does Booth's algorithm handle signed operands directly, and why must its right shift be arithmetic?
 5. Use a small concrete example (like 5 × -3) and show each step of the encoding and accumulation.`;
-  p14mCopy(prompt).then(ok => (ok && p14mCopy.shown) || showToast(ok ? 'Prompt copied. Paste it into any AI chat.' : 'Could not copy the prompt. Your browser blocked clipboard access.'));
+  P14MArith.copyLearnPrompt(prompt, 'prompt');
 }
 </script>
 
@@ -487,7 +498,7 @@ let state = {
   a: 0,
   b: 0,
   signed: false,
-  selected: ['saa', 'array', 'wallace'],
+  selected: ['array', 'wallace'],
   wtFinal: 'cla',
   simulations: {},
   animStep: -1,
@@ -495,43 +506,12 @@ let state = {
 };
 
 /* ═══════════════════════ Helpers ═══════════════════════ */
-
-// Parse an operand. Throws with a message when the text is not a number in one
-// base or does not fit in n bits. Returns the n-bit pattern.
-function parseValue(str, n, signed, label) {
-  str = str.trim().replace(/_/g, '');
-  if (str === '') return 0;
-  const m = /^(-?)(?:0x([0-9a-f]+)|0b([01]+)|0o([0-7]+)|(\d+))$/i.exec(str);
-  if (!m) throw new Error(`Operand ${label} ("${str}") is not a valid decimal, 0x hex, 0b binary or 0o octal number.`);
-  const neg = m[1] === '-';
-  const mag = m[2] ? parseInt(m[2], 16) : m[3] ? parseInt(m[3], 2) : m[4] ? parseInt(m[4], 8) : parseInt(m[5], 10);
-  const val = neg ? -mag : mag;
-  const max = Math.pow(2, n);
-  if (m[5] !== undefined && signed) {
-    // Decimal in signed mode is a value
-    if (val < -max / 2 || val > max / 2 - 1) throw new Error(`Operand ${label} (${val}) is out of ${n}-bit signed range [${-max / 2}, ${max / 2 - 1}].`);
-  } else if (neg && !signed) {
-    throw new Error(`Operand ${label} is negative. Turn on Signed to enter negative values.`);
-  } else if (mag > max - 1 || (neg && mag > max / 2)) {
-    // Hex, binary and octal give a bit pattern
-    throw new Error(`Operand ${label} (${str}) does not fit in ${n} bits.`);
-  }
-  return fromSigned(val, n);
-}
-
-function mask(n) {
-  if (n >= 32) return 0xFFFFFFFF;
-  return (1 << n) - 1;
-}
-
-function clamp(val, n) {
-  if (n >= 32) return (val & 0xFFFFFFFF) >>> 0;
-  return (val & ((1 << n) - 1)) >>> 0;
-}
-
-function bitAt(val, i) {
-  return (val >>> i) & 1;
-}
+const parseValue = P14MArith.parseValue;
+const mask = P14MArith.mask;
+const clamp = P14MArith.clamp;
+const bitAt = P14MArith.bitAt;
+const toSigned = P14MArith.toSigned;
+const fromSigned = P14MArith.fromSigned;
 
 // For 2n-bit results that may exceed 32 bits, use number division
 function bitAt2n(val, i) {
@@ -546,11 +526,9 @@ function toBin2n(val, n) {
 
 function toHex2n(val, n) {
   const digits = Math.ceil(n / 4);
-  // For values that fit in 32 bits
   if (val <= 0xFFFFFFFF) {
     return '0x' + (val >>> 0).toString(16).toUpperCase().padStart(digits, '0');
   }
-  // For larger values, build hex manually
   let hex = '';
   let v = val;
   while (v > 0) {
@@ -560,24 +538,12 @@ function toHex2n(val, n) {
   return '0x' + (hex || '0').padStart(digits, '0');
 }
 
-function toSigned(val, n) {
-  if (n >= 32) return val | 0;
-  const msb = 1 << (n - 1);
-  if (val & msb) return val - (1 << n);
-  return val;
-}
-
 function toSigned2n(val, nbits) {
-  // For 2n-bit result
   const msbPos = nbits - 1;
   if (bitAt2n(val, msbPos)) {
     return val - Math.pow(2, nbits);
   }
   return val;
-}
-
-function fromSigned(val, n) {
-  return clamp(val, n); // & wraps negatives to two's complement
 }
 
 // Test oracle only: the lanes never call this. Each lane computes its product through
@@ -1121,11 +1087,17 @@ function renderBoothDigits(boothDigits) {
   return html + '</div>';
 }
 
-// One step of a lane: its rows, then the product row (bits the datapath has settled)
+// One step of a lane: bit-position ruler, its rows, then the product row
 function renderGrid(sim, step, n) {
   const { W, gaps, resOff } = sim;
   const gap = c => (gaps.includes(c) ? ' pp-gap' : '');
-  let html = '';
+  let html = '<div class="pp-ruler" aria-hidden="true"><span class="pp-lbl">bit</span>';
+  for (let c = W - 1; c >= 0; c--) {
+    const k = c - resOff;
+    const lbl = (k >= 0 && k < 2 * n) ? String(k) : (resOff === 1 && c === 0 ? 'Q₋₁' : '');
+    html += `<span class="pp-ruler-bit${gap(c)}">${lbl}</span>`;
+  }
+  html += '</div>';
   for (const row of step.rows) {
     html += `<div class="pp-row"><span class="pp-lbl">${row.label}</span>`;
     for (let c = W - 1; c >= 0; c--) {
@@ -1311,12 +1283,13 @@ function buildTimes() {
     const sim = state.simulations[key];
     if (sim) for (const st of sim.steps) set.add(st.time);
   }
-  times = [-1, ...[...set].sort((x, y) => x - y)];
+  times = [...set].sort((x, y) => x - y);
+  if (!times.length) times = [0];
 }
 
 function playerLabel(p) {
-  if (p === 0) return 'Ready';
   const t = times[p];
+  if (t === 0) return 'After 0 gate delays: initial partial products';
   const done = state.selected.filter(k => state.simulations[k] && laneDelay(k) <= t).map(laneName);
   let text = `After ${t} gate delay${t === 1 ? '' : 's'}`;
   if (done.length === state.selected.length && done.length > 1) text += ': all done';
@@ -1326,32 +1299,24 @@ function playerLabel(p) {
 
 function showPosition(p) {
   state.animStep = times[p];
-  if (p === 0) animReset();
-  else updateRaceStep(times[p]);
-  if (p === times.length - 1 && game.locked && !game.scored) scoreCall();
+  updateRaceStep(times[p]);
+  if (p === times.length - 1) callCtrl.score();
   if (dock) dock.refresh();
-}
-
-function animReset() {
-  updateRaceStep(-1);
-  document.querySelectorAll('.progress-fill').forEach(pf => {
-    pf.style.width = '0%';
-    pf.classList.remove('done');
-  });
-  document.querySelectorAll('.lane-step').forEach(el => el.textContent = 'Ready');
-  document.querySelectorAll('.race-lane').forEach(el => el.classList.remove('finished'));
 }
 
 function setupPlayer() {
   buildTimes();
-  // About 64 ticks for the slowest lane at any width, as before
-  const tick = Math.max(1, Math.ceil(state.maxTime / 64));
   if (!player) {
     player = p14mPlayer({
       mount: document.getElementById('racePlayer'), name: 'Race', count: times.length, index: 0,
       render: showPosition, label: playerLabel, baseMs: 500,
       onState: () => { if (dock) dock.refresh(); },
-      wait: p => p === 0 ? 1 : (times[p + 1] - times[p]) / tick,
+      wait: p => {
+        // Compute tick dynamically from current maxTime (fixes stale closure across width changes)
+        const tick = Math.max(1, Math.ceil(state.maxTime / 64));
+        const dt = (times[p + 1] != null ? times[p + 1] - times[p] : tick);
+        return Math.min(2.5, Math.max(0.6, dt / tick));
+      },
     });
   } else {
     player.reset(times.length, 0);
@@ -1381,117 +1346,27 @@ function renderDock(body) {
   if (b) b.addEventListener('click', () => { player.toggle(); dock.refresh(); });
 }
 
-/* ═══════════════════════ Call the race ═══════════════════════ */
-
-// Before the race the reader picks the multiplier that finishes first and may guess
-// its delay. Delays come from the same formulas as the comparison table.
-const game = { on: true, pending: false, locked: false, scored: false, pick: null, guess: null };
-const SCORE_KEY = 'p14m.multipliers.call';
-
-function loadScore() {
-  try { return Object.assign({ score: 0, streak: 0, best: 0 }, JSON.parse(localStorage.getItem(SCORE_KEY)) || {}); }
-  catch (e) { return { score: 0, streak: 0, best: 0 }; }
-}
-function saveScore(sc) { try { localStorage.setItem(SCORE_KEY, JSON.stringify(sc)); } catch (e) {} }
-
-function raceWinners() {
-  const keys = state.selected.filter(k => state.simulations[k]);
-  const best = Math.min(...keys.map(laneDelay));
-  return { keys: keys.filter(k => laneDelay(k) === best), delay: best };
-}
-
-function scoreLine(sc) {
-  return `<p class="call-score"><span>Score <b>${sc.score}</b></span><span>Streak <b>${sc.streak}</b></span><span>Best streak <b>${sc.best}</b></span></p>`;
-}
-
-function renderCallPanel() {
-  const panel = document.getElementById('callPanel');
-  const keys = state.selected.filter(k => state.simulations[k]);
-  const multi = keys.length > 1;
-  const sc = loadScore();
-  if (game.pending) {
-    const picks = multi ? `<p class="lbl call-q" id="callQ">Which multiplier finishes first?</p>
-      <div class="call-picks" role="group" aria-labelledby="callQ">${keys.map(k =>
-        `<button class="btn-t" type="button" data-pick="${k}" aria-pressed="${game.pick === k}">${escapeHtml(laneName(k))}</button>`).join('')}</div>` : '';
-    const who = multi ? 'Its delay' : `${escapeHtml(laneName(keys[0]))} delay`;
-    panel.innerHTML = `<div class="result-label">Call the race</div>
-      ${picks}
-      <div class="call-guess"><label class="lbl" for="callGuess" style="margin:0">${who}, in gate delays${multi ? ' (optional)' : ''}</label>
-      <input class="inp" id="callGuess" inputmode="numeric" autocomplete="off" spellcheck="false"></div>
-      <div class="btn-row"><button class="btn-go" type="button" id="callGo"${multi && !game.pick ? ' disabled' : ''}>Start the race</button>
-      <button class="btn-t" type="button" id="callSkip">Skip and show</button></div>
-      ${sc.score || sc.best ? scoreLine(sc) : ''}`;
-    panel.querySelectorAll('[data-pick]').forEach(b => b.addEventListener('click', () => {
-      game.pick = b.dataset.pick;
-      panel.querySelectorAll('[data-pick]').forEach(x => x.setAttribute('aria-pressed', x === b ? 'true' : 'false'));
-      document.getElementById('callGo').disabled = false;
-    }));
-    document.getElementById('callGuess').addEventListener('keydown', e => { if (e.key === 'Enter' && !document.getElementById('callGo').disabled) lockCall(); });
-    document.getElementById('callGo').addEventListener('click', lockCall);
-    document.getElementById('callSkip').addEventListener('click', () => { game.pending = false; revealRace(); panel.hidden = true; });
-    panel.hidden = false;
-  } else if (game.locked && !game.scored) {
-    const g = game.guess != null ? `, ${game.guess} gate delays` : '';
-    panel.innerHTML = `<div class="result-label">Call the race</div><p class="call-verdict">Your call: ${escapeHtml(laneName(game.pick))}${g}. Run the race to the end to score it.</p>`;
-    panel.hidden = false;
-  }
-}
-
-function lockCall() {
-  const keys = state.selected.filter(k => state.simulations[k]);
-  if (keys.length === 1) game.pick = keys[0];
-  const raw = (document.getElementById('callGuess').value || '').trim();
-  if (raw !== '' && !/^\d{1,4}$/.test(raw)) {
-    showToast('Enter the delay as a whole number of gate delays, like 28, or leave it empty.');
-    return;
-  }
-  if (keys.length === 1 && raw === '') {
-    showToast('Enter a delay in gate delays to call it, or skip.');
-    return;
-  }
-  game.guess = raw === '' ? null : parseInt(raw, 10);
-  game.pending = false;
-  game.locked = true;
-  renderCallPanel();
-  document.getElementById('raceSection').style.display = '';
-  player.set(0);
-  if (!p14mPlayer.reducedMotion) player.play();
-  else player.el.querySelector('[data-act="fwd"]').focus();
-}
-
-function scoreCall() {
-  game.scored = true;
-  const keys = state.selected.filter(k => state.simulations[k]);
-  const w = raceWinners();
-  const sc = loadScore();
-  let pts = 0;
-  const parts = [];
-  let right = true;
-  if (keys.length > 1) {
-    const names = w.keys.map(laneName);
-    const tie = w.keys.length > 1 ? `Tie: ${names.join(' and ')} at ${w.delay} gate delays.` : `${names[0]} finishes first at ${w.delay} gate delays.`;
-    if (w.keys.includes(game.pick)) { pts += 1; parts.push('Right. ' + tie); }
-    else { right = false; parts.push('Not this time. ' + tie); }
-  }
-  if (game.guess != null) {
-    const truth = laneDelay(game.pick);
-    if (game.guess === truth) { pts += 2; parts.push(`Exact delay: ${truth}.`); }
-    else {
-      if (keys.length === 1) right = false;
-      parts.push(`${laneName(game.pick)} takes ${truth} gate delays; you said ${game.guess}.`);
-    }
-  }
-  sc.score += pts;
-  sc.streak = right ? sc.streak + 1 : 0;
-  sc.best = Math.max(sc.best, sc.streak);
-  saveScore(sc);
-  if (window.P14M && P14M.track) P14M.track('practice_answer', { tool: 'multipliers', quiz: 'race', result: right ? 'correct' : 'wrong', size: state.bitWidth, streak: sc.streak });
-  revealRace();
-  const panel = document.getElementById('callPanel');
-  panel.innerHTML = `<div class="result-label">Call the race</div>
-    <p class="call-verdict ${right ? 'right' : 'wrong'}">${escapeHtml(parts.join(' '))}${pts ? ` +${pts}` : ''}</p>${scoreLine(sc)}`;
-  panel.hidden = false;
-}
+/* ═══════════════════════ Call the race (shared, opt-in) ═══════════════════════ */
+const callCtrl = P14MArith.createCallTheRace({
+  tool: 'multipliers',
+  scoreKey: 'p14m.multipliers.call',
+  question: 'Which multiplier finishes first?',
+  getKeys: () => state.selected.filter(k => state.simulations[k]),
+  getBitWidth: () => state.bitWidth,
+  laneName,
+  laneDelay,
+  onStartAfterCall() {
+    document.getElementById('raceSection').style.display = '';
+    player.set(0);
+    if (!p14mPlayer.reducedMotion) player.play();
+    else player.el.querySelector('[data-act="fwd"]').focus();
+  },
+  onReveal(playNow) {
+    revealRace();
+    if (playNow && player && !p14mPlayer.reducedMotion) player.play();
+  },
+});
+const game = callCtrl.state;
 
 // Show what the call was hiding: lane delays and the comparison table
 function revealRace() {
@@ -1524,10 +1399,17 @@ function opsHTML(b, n) {
 function compute(fromUser) {
   const n = state.bitWidth;
   const signed = state.signed;
+  const rawA = document.getElementById('inputA').value.trim();
+  const rawB = document.getElementById('inputB').value.trim();
+  if (!rawA && !rawB) {
+    showError('Enter operands A and B (or click an example) to compute.');
+    clearResults();
+    return;
+  }
   let a, b;
   try {
-    a = parseValue(document.getElementById('inputA').value, n, signed, 'A');
-    b = parseValue(document.getElementById('inputB').value, n, signed, 'B');
+    a = parseValue(rawA, n, signed, 'A');
+    b = parseValue(rawB, n, signed, 'B');
   } catch (e) {
     showError(e.message);
     clearResults();
@@ -1600,13 +1482,9 @@ function compute(fromUser) {
   document.getElementById('resultSection').style.display = '';
   document.getElementById('resultsEmpty').style.display = 'none';
 
-  // A new round of the call: delays stay hidden until the race is called or skipped
+  // Opt-in Call the race
   game.on = document.getElementById('callToggle').checked;
-  game.pending = game.on;
-  game.locked = false;
-  game.scored = false;
-  game.pick = null;
-  game.guess = null;
+  callCtrl.prepare(fromUser === true);
 
   // Build race lanes and summary
   buildRaceLanes();
@@ -1618,7 +1496,7 @@ function compute(fromUser) {
 
   setupPlayer();
   if (game.pending) {
-    renderCallPanel();
+    callCtrl.render();
     document.getElementById('raceSection').style.display = 'none';
   } else if (fromUser === true && !p14mPlayer.reducedMotion) player.play();
 
@@ -1661,7 +1539,7 @@ function syncUrl() {
   if (aEl.value !== aEl.defaultValue) p.set('a', aEl.value);
   if (bEl.value !== bEl.defaultValue) p.set('b', bEl.value);
   const archStr = state.selected.join(',');
-  if (archStr !== 'saa,array,wallace') p.set('arch', archStr);
+  if (archStr !== 'array,wallace') p.set('arch', archStr);
   if (state.wtFinal !== 'cla') p.set('wtf', state.wtFinal);
   if (document.getElementById('resultSection').style.display !== 'none' && !p.has('a') && !p.has('b')) p.set('run', '1');
   const q = p.toString().replace(/%2C/g, ',');
@@ -1719,6 +1597,28 @@ document.addEventListener('DOMContentLoaded', function() {
     refreshIfShown();
   });
 
+  // Example chips in empty state
+  document.querySelectorAll('[data-ex-a]').forEach(btn => {
+    btn.addEventListener('click', () => {
+      document.getElementById('inputA').value = btn.dataset.exA;
+      document.getElementById('inputB').value = btn.dataset.exB;
+      const bw = document.querySelector('#bitWidthSelector [data-bits="' + (btn.dataset.exBits || '8') + '"]');
+      if (bw) { document.querySelectorAll('#bitWidthSelector .mode-btn').forEach(b => b.classList.remove('on')); bw.classList.add('on'); state.bitWidth = parseInt(bw.dataset.bits); }
+      const sg = document.querySelector('#signSelector [data-sign="' + (btn.dataset.exSign || 'unsigned') + '"]');
+      if (sg) { document.querySelectorAll('#signSelector .mode-btn').forEach(b => b.classList.remove('on')); sg.classList.add('on'); state.signed = sg.dataset.sign === 'signed'; }
+      if (btn.dataset.exArch) {
+        const want = new Set(btn.dataset.exArch.split(','));
+        state.selected = [];
+        document.querySelectorAll('.arch-checks input[type="checkbox"]').forEach(cb => {
+          cb.checked = want.has(cb.dataset.arch);
+          if (cb.checked) state.selected.push(cb.dataset.arch);
+        });
+        document.getElementById('wtFinalWrap').style.display = state.selected.includes('wallace') ? '' : 'none';
+      }
+      compute(true);
+    });
+  });
+
   // Compute button
   document.getElementById('computeBtn').addEventListener('click', () => compute(true));
   if (window.p14mRunBar) runBar = p14mRunBar({
@@ -1727,20 +1627,36 @@ document.addEventListener('DOMContentLoaded', function() {
     fields: () => [{ label: 'Operand A', source: document.getElementById('inputA') }, { label: 'Operand B', source: document.getElementById('inputB') }],
     go: { label: 'Compute product', run: () => compute(true) }
   });
-  P14M.watchReset(() => [...document.querySelectorAll('.workbench input.inp')].every(f => f.value === f.defaultValue) &&
-    (document.querySelector('[data-bits].on') || {}).dataset?.bits === '8');
-  // Reset: the operands and width the page opens with; Ctrl/Cmd+Z brings the last ones back
+  P14M.watchReset(() => !document.getElementById('inputA').value.trim() && !document.getElementById('inputB').value.trim() &&
+    state.bitWidth === 8 && !state.signed && state.selected.join(',') === 'array,wallace' &&
+    document.getElementById('resultSection').style.display === 'none');
+  // Reset: clean empty opening state; Ctrl/Cmd+Z brings the last run back
   document.getElementById('resetBtn').addEventListener('click', () => {
-    const fields = [...document.querySelectorAll('.workbench input.inp')];
-    const width = document.querySelector('[data-bits].on');
-    const before = fields.map(f => f.value);
-    P14M.history.push(() => { fields.forEach((f, i) => { f.value = before[i]; }); if (width) width.click(); compute(true); });
-    fields.forEach(f => { f.value = f.defaultValue; });
-    const first = document.querySelector('[data-bits][data-param-value="8"]');
-    if (first) first.click();
+    const snap = {
+      a: document.getElementById('inputA').value, b: document.getElementById('inputB').value,
+      bits: state.bitWidth, signed: state.signed, selected: state.selected.slice(), hadResult: document.getElementById('resultSection').style.display !== 'none',
+    };
+    P14M.history.push(() => {
+      document.getElementById('inputA').value = snap.a; document.getElementById('inputB').value = snap.b;
+      const bw = document.querySelector('#bitWidthSelector [data-bits="' + snap.bits + '"]');
+      if (bw) bw.click();
+      const sg = document.querySelector('#signSelector [data-sign="' + (snap.signed ? 'signed' : 'unsigned') + '"]');
+      if (sg) sg.click();
+      if (snap.hadResult) compute(true);
+    });
+    document.getElementById('inputA').value = '';
+    document.getElementById('inputB').value = '';
+    state.bitWidth = 8;
+    state.signed = false;
+    state.selected = ['array', 'wallace'];
+    document.querySelectorAll('#bitWidthSelector .mode-btn').forEach(b => b.classList.toggle('on', b.dataset.bits === '8'));
+    document.querySelectorAll('#signSelector .mode-btn').forEach(b => b.classList.toggle('on', b.dataset.sign === 'unsigned'));
+    document.querySelectorAll('.arch-checks input[type="checkbox"]').forEach(cb => { cb.checked = cb.dataset.arch === 'array' || cb.dataset.arch === 'wallace'; });
+    document.getElementById('wtFinalWrap').style.display = '';
+    callCtrl.reset();
+    hideError();
+    clearResults();
     if (location.search) window.history.replaceState(null, '', location.pathname);
-    compute(true);
-    if (runBar) runBar.exit(true);
   });
 
   // Enter key & live URL sync on inputs
@@ -1774,11 +1690,13 @@ document.addEventListener('DOMContentLoaded', function() {
   if (document.readyState === 'complete') finishBoot();
   else window.addEventListener('load', finishBoot);
 
-  // Calling the race is on unless the reader turned it off
+  // Calling the race is opt-in so normal runs flow straight into the visualization
   const callToggle = document.getElementById('callToggle');
-  try { callToggle.checked = localStorage.getItem('p14m.multipliers.callOff') !== '1'; } catch (e) {}
+  try { callToggle.checked = localStorage.getItem('p14m.multipliers.callOn') === '1'; } catch (e) {}
+  game.on = callToggle.checked;
   callToggle.addEventListener('change', () => {
-    try { localStorage.setItem('p14m.multipliers.callOff', callToggle.checked ? '0' : '1'); } catch (e) {}
+    game.on = callToggle.checked;
+    try { localStorage.setItem('p14m.multipliers.callOn', callToggle.checked ? '1' : '0'); } catch (e) {}
     if (!callToggle.checked && game.pending) { game.pending = false; revealRace(); document.getElementById('callPanel').hidden = true; }
   });
 });

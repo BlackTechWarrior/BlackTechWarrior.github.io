@@ -2585,6 +2585,7 @@ function replacementPolicyWidget(container) {
   const ADDRESSES = [0, 2, 4, 6, 0, 2, 8, 0, 2, 4, 10, 0, 2, 4, 8, 0];
   let policy = 'lru';
   let step = 0;
+  let randSeed = 0x5EED1234;
 
   function simulate(pol, maxStep) {
     const cache = []; // array of {addr, age, insertOrder}
@@ -2592,7 +2593,13 @@ function replacementPolicyWidget(container) {
     let misses = 0;
     const log = [];
     let insertCounter = 0;
-    function nextRand() { return Math.floor(Math.random() * WAYS); }
+    let rngState = randSeed;
+    function nextRand() {
+      rngState = (rngState + 0x6D2B79F5) | 0;
+      let t = Math.imul(rngState ^ (rngState >>> 15), 1 | rngState);
+      t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t;
+      return Math.floor((((t ^ (t >>> 14)) >>> 0) / 4294967296) * WAYS);
+    }
 
     for (let i = 0; i < maxStep; i++) {
       const addr = ADDRESSES[i];

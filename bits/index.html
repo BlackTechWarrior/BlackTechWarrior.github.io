@@ -51,22 +51,7 @@
     .var-value-input { flex: 1; max-width: 180px; padding: 6px 10px; }
     .var-eq { color: var(--muted); font-size: var(--fs-sm); }
     .var-bits { overflow-x: auto; max-width: 100%; padding-bottom: 2px; }
-    .var-icon-btn {
-      display: inline-grid; place-items: center; width: 36px; height: 36px; padding: 0;
-      border: 0; border-radius: 999px; background: transparent;
-      color: var(--ink-2); flex-shrink: 0; margin-left: auto;
-      transition: background var(--dur-quick) var(--ease-out), color var(--dur-quick) var(--ease-out), transform var(--dur-quick) var(--ease-out);
-    }
-    .var-icon-btn svg { width: 18px; height: 18px; transform-origin: center; transition: transform 180ms var(--ease-out); }
-    @media (hover: hover) {
-      .var-icon-btn:hover:not(:disabled) { background: var(--hover); color: var(--ink); }
-      #addVarBtn:hover:not(:disabled) svg { transform: rotate(90deg) scale(1.08); }
-      .var-rm-btn:hover:not(:disabled) { color: var(--error); }
-      .var-rm-btn:hover:not(:disabled) svg { transform: scaleX(1.16); }
-    }
-    .var-icon-btn:active:not(:disabled) { transform: scale(0.92); }
-    .var-icon-btn:disabled { opacity: 0.3; cursor: not-allowed; }
-    @media (prefers-reduced-motion: reduce) { .var-icon-btn, .var-icon-btn svg { transition: none; transform: none !important; } }
+    .var-top .var-icon-btn { margin-left: auto; }
 
     /* ── Bit sprint ── */
     .sprint-head { display: flex; align-items: baseline; justify-content: space-between; gap: var(--s-2) var(--s-3); flex-wrap: wrap; margin-bottom: var(--s-3); }
@@ -255,7 +240,7 @@
       <div class="nav-group-label" id="nav-logic">Logic</div>
       <a class="nav-item" href="/kmap/">K-Map generator</a>
       <a class="nav-item" href="/circuitgen/">CircuitGen</a>
-      <a class="nav-item" href="/fsm/" data-new-until="2026-10-21">State machines</a>
+      <a class="nav-item" href="/fsm/">State machines</a>
     </div>
     <div class="nav-group" role="group" aria-labelledby="nav-arithmetic">
       <div class="nav-group-label" id="nav-arithmetic">Arithmetic</div>
@@ -418,7 +403,7 @@
         </div>
         <div class="section" id="sprintSection" aria-labelledby="sprintTitle" data-quiz-hide="target">
           <div class="sprint-head">
-            <h2 class="result-label" id="sprintTitle" data-new-until="2027-01-31">Bit sprint</h2>
+            <h2 class="result-label" id="sprintTitle">Bit sprint</h2>
             <span class="sprint-clock" id="sprintClock" aria-live="off"></span>
           </div>
           <div id="sprintBody"></div>
@@ -1220,16 +1205,18 @@ function evalAST(node, env) {
       let operands = args.map(a => ({ expr: a.expr, value: a.value, fromStep: a.stepRef || null }));
       let step = {
         expr: exprStr,
-        op: n.op,
+        op: n.name === 'udiv' ? '/' : n.name === 'urem' ? '%' : n.name,
         result: result,
         operands: operands,
         operation: fn.desc,
-        overflow: null
+        overflow: null,
+        scalar: n.name === 'popcount' || n.name === 'clz' || n.name === 'ctz'
       };
       if (n.name === 'rol' || n.name === 'ror') {
-        const k = ((args[1].value % bitWidth) + bitWidth) % bitWidth;
+        const rawCount = args[1].count !== undefined ? args[1].count : toUnsigned(args[1].value);
+        const k = ((rawCount % bitWidth) + bitWidth) % bitWidth;
         step.move = { op: n.name, count: k, countText: countText(args[1]) };
-        step.operation = rotateDesc(n.name, k, toUnsigned(args[1].value));
+        step.operation = rotateDesc(n.name, k, rawCount);
       }
       steps.push(step);
       return { value: result, expr: exprStr, stepRef: steps.length };
@@ -1458,7 +1445,8 @@ function evaluate() {
         sHtml += '<div class="step-rule"></div>';
         sHtml += '<span class="step-row-lbl is-res">Result</span>';
         sHtml += '<span class="step-eq">=</span>';
-        sHtml += renderSmallBitCells(step.result, step.operands[0].value);
+        const diffBase = (step.scalar || step.op === '==' || step.op === '!=') ? undefined : step.operands[0].value;
+        sHtml += renderSmallBitCells(step.result, diffBase);
         sHtml += '<span class="step-dec is-res-val">' + escHtml(toSigned(step.result).toString()) + '</span>';
         sHtml += '<span class="step-hex is-res-val">' + escHtml(fmtHex(step.result)) + '</span>';
         sHtml += '</div></div>';
@@ -1772,8 +1760,12 @@ function resetBits() {
   const restoreVars = snapVars();
   const ex = document.getElementById('exprInput'), prevExpr = ex.value;
   P14M.history.push(() => { ex.value = prevExpr; restoreVars(); });
+  if (typeof sprint !== 'undefined' && sprint.on) stopSprint();
+  if (typeof target !== 'undefined' && target.on) stopTarget();
   variables = [{ name: 'A', value: 0 }];
   activeVarIndex = 0;
+  bitWidth = 8;
+  document.querySelectorAll('#bitWidthSelector .mode-btn').forEach(b => b.classList.toggle('on', b.dataset.bits === '8'));
   ex.value = '';
   clearChain();
   if (location.search) window.history.replaceState(null, '', location.pathname);
