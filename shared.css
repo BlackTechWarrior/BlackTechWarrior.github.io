@@ -730,6 +730,7 @@ select.inp, .select {
   font-family: var(--font-sans);
   font-size: var(--fs-xs);
   font-weight: 500;
+  line-height: 1.5; /* same height wherever it sits, whatever the box's line-height */
   transition: border-color var(--dur-quick) var(--ease-out), color var(--dur-quick) var(--ease-out);
 }
 .btn-copy:hover { border-color: var(--border-strong); color: var(--ink); }

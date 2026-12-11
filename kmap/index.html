@@ -176,7 +176,10 @@
     .steps-head { display: flex; align-items: center; justify-content: space-between; gap: 12px; flex-wrap: wrap; margin-bottom: 12px; }
     .steps-head .result-label { margin: 0; }
     .circuit-actions { display: flex; align-items: center; gap: 6px; flex-wrap: wrap; }
-    .circuit-actions .btn-copy { display: inline-flex; align-items: center; gap: 4px; text-decoration: none; cursor: pointer; }
+    .circuit-actions { flex-wrap: nowrap; }
+    .circuit-actions .btn-copy { display: inline-flex; align-items: center; gap: 4px; text-decoration: none; cursor: pointer; white-space: nowrap; }
+    .circuit-actions .btn-copy[hidden] { display: none; }
+    .circuit-actions .btn-copy.on { border-color: var(--border-strong); color: var(--ink); background: var(--well); }
     .mint-box { display: flex; align-items: center; justify-content: space-between; gap: var(--s-3); }
     .mint-box > .btn-copy { flex-shrink: 0; }
     .steps-head .mode-selector { margin-bottom: 0; max-width: 100%; }
@@ -596,10 +599,10 @@
       <div class="steps-head" style="margin-bottom:var(--s-3);">
         <div class="result-label" style="margin-top:0;">Circuit diagram</div>
         <div class="circuit-actions">
-          <button class="btn-t" type="button" id="kmapCircuitXor" aria-pressed="true" title="Draw with XOR/XNOR gates when the function has that pattern" hidden>XOR gates</button>
+          <button class="btn-copy" type="button" id="kmapCircuitXor" aria-pressed="true" title="Draw with XOR/XNOR gates when the function has that pattern" hidden>XOR</button>
           <button class="btn-copy" type="button" id="kmapCircuitSvg" title="Download the diagram as SVG"><svg width="12" height="12" viewBox="0 0 16 16" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M8 2v8M4.5 6.5 8 10l3.5-3.5M3 13h10"/></svg> SVG</button>
           <button class="btn-copy" type="button" id="kmapCircuitPng" title="Download the diagram as PNG"><svg width="12" height="12" viewBox="0 0 16 16" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M8 2v8M4.5 6.5 8 10l3.5-3.5M3 13h10"/></svg> PNG</button>
-          <a class="btn-copy" id="kmapCircuitOpen" href="/circuitgen/">Open in CircuitGen</a>
+          <a class="btn-copy" id="kmapCircuitOpen" href="/circuitgen/" aria-label="Open this circuit in CircuitGen" title="Open in CircuitGen">CircuitGen<svg viewBox="0 0 256 256" width="11" height="11" aria-hidden="true"><path fill="currentColor" d="M200,64V168a8,8,0,0,1-16,0V83.31L69.66,197.66a8,8,0,0,1-11.32-11.32L172.69,72H88a8,8,0,0,1,0-16H192A8,8,0,0,1,200,64Z"/></svg></a>
         </div>
       </div>
       <div id="circuitWrap" class="circuit-wrap"></div>
