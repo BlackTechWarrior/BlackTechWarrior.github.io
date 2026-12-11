@@ -143,7 +143,7 @@
 }
 .math-grid {
   display: grid;
-  column-gap: var(--s-2);
+  column-gap: var(--s-3);
   row-gap: 2px;
   align-items: baseline;
   width: max-content;
@@ -154,6 +154,7 @@
   color: var(--ink);
   white-space: nowrap;
 }
+.math-grid.tight { column-gap: var(--s-2); }
 .math-grid .n { text-align: right; }
 .math-grid .o { color: var(--muted); text-align: center; }
 .math-grid .b { color: var(--muted); }

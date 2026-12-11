@@ -57,15 +57,16 @@ const CATEGORIES = {
 /* Worked math (DESIGN.md, "Worked math"): one aligned grid, like Bits' step grid.
    rows: arrays of cells; a cell is text or [text, class], where class is
    n (number, right-aligned), o (operator), b (bit, muted), r (result) or s (sentence, sans).
+   tight: operators between every term, so the columns sit closer.
    The grid scrolls sideways on narrow screens instead of wrapping. */
-function mathGrid(rows, label) {
+function mathGrid(rows, label, tight) {
   const cols = Math.max(...rows.map(r => r.length));
   const cell = c => {
     const [t, k] = Array.isArray(c) ? c : [c, ''];
     return `<span${k ? ` class="${k}"` : ''}>${t}</span>`;
   };
   const body = rows.map(r => r.map(cell).join('') + '<span></span>'.repeat(cols - r.length)).join('');
-  return `<div class="math-scroll" role="group" aria-label="${label}"><div class="math-grid" style="grid-template-columns: repeat(${cols}, max-content)">${body}</div></div>`;
+  return `<div class="math-scroll" role="group" aria-label="${label}"><div class="math-grid${tight ? ' tight' : ''}" style="grid-template-columns: repeat(${cols}, max-content)">${body}</div></div>`;
 }
 
 // A two's complement pattern as its weighted sum: each bit over the term it adds,
@@ -80,7 +81,7 @@ function weightedSum(bits, result, label) {
     sum.push([term, 'n']);
   }
   sum.push(['=', 'o'], [result, 'r n']);
-  return mathGrid([top, sum], label);
+  return mathGrid([top, sum], label, true);
 }
 
 const TOPICS = [
@@ -283,10 +284,24 @@ const TOPICS = [
       problem: 'How do you represent numbers like 3.75 in hardware without a floating-point unit?',
       howItWorks: 'Fixed-point uses a regular integer with an <em>implied</em> binary point at a fixed position. The hardware does integer arithmetic; the programmer tracks where the point is.<br><br>'
         + '<strong>Q notation:</strong> Q<em>m</em>.<em>f</em> names the format: <em>m</em> integer bits (the sign bit included) and <em>f</em> fraction bits, <em>m</em> + <em>f</em> bits in all. Q4.4 is 8 bits: 4 before the point, 4 after.<br><br>'
-        + '<strong>Converting:</strong> multiply by 2<sup><em>f</em></sup> and round to the nearest integer; that integer is what is stored. To read it back, divide by 2<sup><em>f</em></sup>.<br>'
-        + 'stored = round(<em>x</em> \u00D7 2<sup><em>f</em></sup>), &nbsp;value = stored \u00F7 2<sup><em>f</em></sup><br>'
-        + 'In Q4.4, 3.75 \u00D7 2<sup>4</sup> = 60, stored as 0011 1100 and read as 0011.1100. A value that is not a multiple of 2<sup>\u2212<em>f</em></sup> rounds: 3.7 \u00D7 16 = 59.2 stores 59, which reads back as 3.6875.<br><br>'
-        + '<strong>Range:</strong> the stored integer is two\u2019s complement, so the top bit is the sign. Q<em>m</em>.<em>f</em> covers \u22122<sup><em>m</em>\u22121</sup> up to 2<sup><em>m</em>\u22121</sup> \u2212 2<sup>\u2212<em>f</em></sup>: Q4.4 runs from \u22128 to 7.9375, not up to 15. (This is the ARM convention. TI counts <em>m</em> without the sign bit, so the same 8 bits are Q3.4 there; check which one a datasheet uses.)<br><br>'
+        + '<strong>Converting:</strong> multiply by 2<sup><em>f</em></sup> and round to the nearest integer; that integer is what is stored. To read it back, divide by 2<sup><em>f</em></sup>.'
+        + mathGrid([
+          ['stored', ['=', 'o'], 'round(x \u00D7 2<sup>f</sup>)'],
+          ['value', ['=', 'o'], 'stored \u00F7 2<sup>f</sup>'],
+        ], 'Fixed-point conversion')
+        + 'In Q4.4, 3.75 converts exactly. A value that is not a multiple of 2<sup>\u2212<em>f</em></sup> rounds, like 3.7:'
+        + mathGrid([
+          [['x', 'lbl n'], '', '', '', '', ['stored', 'lbl'], ['reads back', 'lbl']],
+          [['3.75', 'n'], ['\u00D7', 'o'], '2<sup>4</sup>', ['=', 'o'], ['60', 'n'], '0011 1100', '0011.1100'],
+          [['3.7', 'n'], ['\u00D7', 'o'], '2<sup>4</sup>', ['=', 'o'], ['59.2', 'n'], '59', '3.6875'],
+        ], 'Q4.4 conversions')
+        + '<strong>Range:</strong> the stored integer is two\u2019s complement, so the top bit is the sign.'
+        + mathGrid([
+          ['', ['from', 'lbl n'], ['up to', 'lbl']],
+          ['Qm.f', ['\u22122<sup>m\u22121</sup>', 'n'], '2<sup>m\u22121</sup> \u2212 2<sup>\u2212f</sup>'],
+          ['Q4.4', ['\u22128', 'n'], '7.9375'],
+        ], 'Q format range')
+        + 'Q4.4 does not reach 15. (This is the ARM convention. TI counts <em>m</em> without the sign bit, so the same 8 bits are Q3.4 there; check which one a datasheet uses.)<br><br>'
         + '<strong>Arithmetic:</strong> Addition and subtraction work directly if both operands use the same Q format. Multiplying two Q<em>m</em>.<em>f</em> numbers gives a double-width Q(2<em>m</em>).(2<em>f</em>) product. Shift it right by <em>f</em> to get back <em>f</em> fraction bits, then keep the low <em>m</em> + <em>f</em> bits; if the bits dropped from the top are not all copies of the sign bit, the result overflowed.<br><br>'
         + '<strong>Resolution:</strong> with <em>f</em> fractional bits, the smallest representable step is 2<sup>\u2212f</sup>. Q8.8 has resolution 1/256 \u2248 0.0039. More fractional bits = finer resolution but smaller integer range.',
       keyInsight: 'Fixed-point is just integer arithmetic with a bookkeeping convention. The hardware is identical to an integer ALU: no FPU needed.',
