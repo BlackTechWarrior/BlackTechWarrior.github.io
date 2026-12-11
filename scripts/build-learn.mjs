@@ -27,8 +27,8 @@ const bodyOpen = shell.match(/<body[^>]*>/)[0];
 const themeBoot = shell.slice(shell.indexOf(bodyOpen) + bodyOpen.length, shell.indexOf('<a class="skip-link"')).trim();
 
 const GA = `<!-- Google Analytics -->
-  <script async src="https://www.googletagmanager.com/gtag/js?id=G-JTNTDY1XRQ"></script>
-  <script>window.dataLayer=window.dataLayer||[];function gtag(){dataLayer.push(arguments);}gtag('js',new Date());gtag('config','G-JTNTDY1XRQ');</script>`;
+  <script>try{if(localStorage.getItem('p14m.analytics.optout')==='1')window['ga-disable-G-JTNTDY1XRQ']=true;}catch(e){}window.dataLayer=window.dataLayer||[];function gtag(){dataLayer.push(arguments);}gtag('js',new Date());(function(){var cfg={page_location:location.origin+location.pathname};if(document.referrer&&document.referrer.indexOf(location.origin)===0)cfg.page_referrer=document.referrer.split(/[?#]/)[0];gtag('config','G-JTNTDY1XRQ',cfg);})();</script>
+  <script async src="https://www.googletagmanager.com/gtag/js?id=G-JTNTDY1XRQ"></script>`;
 
 const strip = s => String(s).replace(/<[^>]+>/g, '').replace(/&nbsp;/g, ' ').replace(/\s+/g, ' ').trim();
 const esc = s => String(s).replace(/&(?![a-z#0-9]+;)/g, '&amp;').replace(/"/g, '&quot;');
