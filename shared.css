@@ -2107,6 +2107,9 @@ h1[tabindex="-1"]:focus, #sheet-title:focus { outline: none; }
 }
 .search-dlg[open] { display: flex; animation: search-in 160ms var(--ease-out); }
 .search-dlg::backdrop { background: rgba(20, 16, 10, .28); }
+/* dark: the box and the page are nearly one colour and a shadow can't show on black, so dim the page more and give the box a lighter edge */
+body.dark .search-dlg { border-color: #4A433A; box-shadow: 0 24px 64px rgba(0,0,0,.7); }
+body.dark .search-dlg::backdrop { background: rgba(0, 0, 0, .62); }
 @keyframes search-in { from { opacity: 0; transform: translateY(-6px) scale(.99); } }
 @media (max-width: 600px) { .search-dlg { margin-top: 8px; } }
 .search-field { display: flex; align-items: center; gap: var(--s-3); padding: 0 var(--s-4); border-bottom: 1px solid var(--border); }
