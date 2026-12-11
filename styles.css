@@ -97,11 +97,11 @@ body.view-src .length { margin: 0 0 var(--s-5); }
    categories do. On phones it's a strip on the page ground; beside the list it simply holds its place. */
 .tools-hub .tool-group h2 {
   position: sticky; top: var(--masthead-h, 56px); z-index: 1;
-  background: var(--bg); box-shadow: 0 0 0 100vmax var(--bg); clip-path: inset(0 -100vmax);
+  background: var(--bg);
   padding: var(--s-2) 0; margin-bottom: var(--s-1);
 }
 @media (min-width: 760px) {
-  .tools-hub .tool-group h2 { top: calc(var(--masthead-h, 64px) + var(--s-3)); box-shadow: none; clip-path: none; padding: 0; }
+  .tools-hub .tool-group h2 { top: calc(var(--masthead-h, 64px) + var(--s-3)); padding: 0; }
 }
 
 /* ── Project page ────────────────────────────────────────────── */
@@ -152,6 +152,7 @@ body.view-src .length { margin: 0 0 var(--s-5); }
 .cv-dl dt { font-weight: 600; font-size: var(--fs-ui); min-width: 0; }
 .cv-dl dd { margin: 0; color: var(--ink-2); font-size: var(--fs-ui); min-width: 0; }
 @media (max-width: 600px) {
+  .cv-mail .copy-note { position: static; transform: none; }
   .cv-dl { grid-template-columns: minmax(0, 1fr); gap: 0; }
   .cv-dl dd { margin-bottom: var(--s-3); }
 }
