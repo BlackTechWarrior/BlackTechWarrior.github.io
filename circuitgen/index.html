@@ -54,7 +54,7 @@
       min-height: 240px; position: relative; touch-action: pan-x pan-y pinch-zoom;
     }
     .diagram-wrap > svg, .diagram-wrap > .diagram-empty { display: block; margin: auto; flex-shrink: 0; }
-    .diagram-wrap > .diagram-empty { display: flex; flex-shrink: 1; max-width: 100%; }
+    .diagram-wrap > .diagram-empty { display: flex; }
     /* Empty state: an AND gate draws itself, then its output lights */
     .diagram-wrap svg.cg-mark { width: 42px; height: 42px; overflow: visible; fill: none; stroke: currentColor; stroke-width: 1.6; stroke-linecap: round; stroke-linejoin: round; }
     .cg-mark path { stroke-dasharray: 1; stroke-dashoffset: 1; animation: cg-draw var(--dur, 420ms) var(--ease-out) var(--d, 0ms) forwards; }
@@ -292,7 +292,7 @@
           </div>
         </div>
         <div class="diagram-wrap" id="diagramWrap">
-          <div class="diagram-empty"><svg class="cg-mark" viewBox="0 0 28 28" aria-hidden="true"><path pathLength="1" d="M3 10.5H9" style="--d:0ms"/><path pathLength="1" d="M3 17.5H9" style="--d:70ms"/><path pathLength="1" d="M9 6.5H14.5A7.5 7.5 0 0 1 14.5 21.5H9Z" style="--d:130ms;--dur:480ms"/><path pathLength="1" d="M22 14H24.2" style="--d:480ms;--dur:200ms"/><circle class="cg-mark-led" cx="25" cy="14" r="2.2"/></svg><span>Type an expression to draw its circuit</span></div>
+          <div class="diagram-empty"><svg class="cg-mark" viewBox="0 0 28 28" aria-hidden="true"><path pathLength="1" d="M3 10.5H9" style="--d:0ms"/><path pathLength="1" d="M3 17.5H9" style="--d:70ms"/><path pathLength="1" d="M9 6.5H14.5A7.5 7.5 0 0 1 14.5 21.5H9Z" style="--d:130ms;--dur:480ms"/><path pathLength="1" d="M22 14H24.2" style="--d:480ms;--dur:200ms"/><circle class="cg-mark-led" cx="25" cy="14" r="2.2"/></svg><span>Type an expression or switch to Truth table to draw a circuit</span></div>
         </div>
         <div id="synthBar" class="synth-bar" hidden>
           <span><span id="synthLabel">Minimized SOP</span>: <span class="synth-expr" id="synthExpr"></span></span>
