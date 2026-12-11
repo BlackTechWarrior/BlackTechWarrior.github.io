@@ -368,8 +368,15 @@ document.getElementById('btnExpand').addEventListener('click', function () {
 var currentAst = null, currentVars = [], currentCircuit = null, currentMode = 'natural';
 var inputMode = 'expr'; // 'expr' | 'truth'
 var ttVars = [], ttValues = [], lastSynthExpr = '';
-// A truth table that is an XOR pattern draws with XOR gates by default (fewest gates); SOP draws the two-level AND-OR
-var ttDraw = 'xor';
+// A truth table that is an XOR pattern draws with XOR gates by default (fewest gates); SOP draws the two-level AND-OR.
+// Expression mode supports the same XOR/SOP toggle via exprDraw (null = draw as typed).
+var ttDraw = 'xor', exprDraw = null;
+
+function astHasXor(node) {
+  if (!node) return false;
+  if (node.op === 'XOR' || node.op === 'XNOR') return true;
+  return astHasXor(node.left) || astHasXor(node.right) || astHasXor(node.operand);
+}
 
 function escapeHtml(s) {
   return String(s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
@@ -538,6 +545,7 @@ function generate() {
       var chip = document.getElementById('xorChip');
       chip.hidden = !xor;
       chip.classList.toggle('on', useXor); chip.setAttribute('aria-pressed', String(useXor));
+      document.getElementById('editExprBtn').hidden = false;
       document.getElementById('synthBar').hidden = false;
       updateKmapLink();
       applyOverlay();
@@ -567,7 +575,36 @@ function generate() {
 
     var tokens = tokenize(expr);
     var ast = parse(tokens);
-    drawCircuit(ast, vars, warning);
+    var drawAst = ast;
+    var xor = null;
+    if (vars.length >= 2 && vars.length <= 6 && window.XorForm) {
+      var ttRows = computeTruthTable(ast, vars);
+      var ttVals = ttRows.map(function (r) { return r.result; });
+      var sopSynth = synthesizeTruthTable(vars, ttVals);
+      xor = XorForm.fromValues(vars, ttVals, sopSynth.sopExpr);
+      if (xor) {
+        var typedXor = astHasXor(ast);
+        var useXor = exprDraw === 'xor' || (exprDraw === null && typedXor);
+        var barLabel = 'XOR form', barExpr = xor.expr;
+        if (exprDraw === 'xor') {
+          try { drawAst = parse(tokenize(xor.expr)); } catch (e) { drawAst = ast; useXor = typedXor; }
+        } else if (exprDraw === 'sop') {
+          drawAst = sopSynth.ast;
+          barLabel = 'Minimized SOP';
+          barExpr = sopSynth.sopExpr;
+          useXor = false;
+        }
+        document.getElementById('synthLabel').textContent = barLabel;
+        document.getElementById('synthExpr').textContent = barExpr;
+        var eChip = document.getElementById('xorChip');
+        eChip.hidden = false;
+        eChip.classList.toggle('on', useXor);
+        eChip.setAttribute('aria-pressed', String(useXor));
+        document.getElementById('editExprBtn').hidden = true;
+        document.getElementById('synthBar').hidden = false;
+      }
+    }
+    drawCircuit(drawAst, vars, warning);
     updateKmapLink();
     applyOverlay();
     checkFullAdder();
@@ -597,6 +634,7 @@ function shareQuery() {
   } else {
     var expr = document.getElementById('exprInput').value.trim();
     if (expr) add('expr', expr);
+    if (exprDraw === 'xor' || exprDraw === 'sop') add('draw', exprDraw);
   }
   if (currentMode === 'two') add('mode', 'two');
   if (simOn && critOn) add('ov', 'both');
@@ -963,6 +1001,7 @@ function snapState() {
     ttVars: ttVars.slice(),
     ttValues: ttValues.slice(),
     ttDraw: ttDraw,
+    exprDraw: exprDraw,
     currentMode: currentMode,
     simOn: simOn,
     critOn: critOn,
@@ -980,6 +1019,7 @@ function restoreState(s) {
   critOn = !!s.critOn;
   setInputMode(s.inputMode);
   ttDraw = s.ttDraw || 'xor';
+  exprDraw = s.exprDraw || null;
   buildTruthEditor();
   generate();
 }
@@ -988,7 +1028,7 @@ document.addEventListener('DOMContentLoaded', function() {
   var input = document.getElementById('exprInput'), ttVarsEl = document.getElementById('ttVarsInput'), debounce, ttDebounce;
   P14M.watchReset(function () {
     return inputMode === 'expr' && !input.value.trim() && !ttVarsEl.value.trim() && ttValues.every(function (v) { return v === 0; })
-      && currentMode === 'natural' && !simOn && !critOn && ttDraw === 'xor';
+      && currentMode === 'natural' && !simOn && !critOn && ttDraw === 'xor' && exprDraw === null;
   });
   // Reset: clears both inputs, truth table, overlays, and returns to Expression mode; Ctrl/Cmd+Z brings it back
   document.getElementById('resetBtn').addEventListener('click', function () {
@@ -1000,6 +1040,7 @@ document.addEventListener('DOMContentLoaded', function() {
     ttValues = [];
     TruthTableInput.forget(ttMemory);
     ttDraw = 'xor';
+    exprDraw = null;
     setGateMode('natural');
     simOn = false;
     critOn = false;
@@ -1012,14 +1053,29 @@ document.addEventListener('DOMContentLoaded', function() {
 
   document.querySelectorAll('#inputMode .mode-btn').forEach(function (btn) {
     btn.addEventListener('click', function () {
-      if (btn.dataset.in === inputMode) return;
-      setInputMode(btn.dataset.in);
+      var next = btn.dataset.in;
+      if (next === inputMode) return;
+      // Carry the current function cleanly when switching between equal input modes
+      if (next === 'truth' && currentAst && currentVars.length >= 1 && currentVars.length <= 6) {
+        try {
+          var carried = computeTruthTable(currentAst, currentVars);
+          ttVars = currentVars.slice();
+          ttValues = carried.map(function (r) { return r.result; });
+          ttVarsEl.value = ttVars.join(', ');
+          TruthTableInput.forget(ttMemory);
+          buildTruthEditor();
+        } catch (e) {}
+      } else if (next === 'expr' && !input.value.trim() && lastSynthExpr) {
+        input.value = lastSynthExpr;
+        exprDraw = null;
+      }
+      setInputMode(next);
       generate();
     });
   });
 
-  input.addEventListener('input', function() { clearTimeout(debounce); debounce = setTimeout(generate, 300); });
-  input.addEventListener('keydown', function(e) { if (e.key === 'Enter') { clearTimeout(debounce); generate(); } });
+  input.addEventListener('input', function() { exprDraw = null; clearTimeout(debounce); debounce = setTimeout(generate, 300); });
+  input.addEventListener('keydown', function(e) { if (e.key === 'Enter') { exprDraw = null; clearTimeout(debounce); generate(); } });
 
   ttVarsEl.addEventListener('input', function () { clearTimeout(ttDebounce); ttDebounce = setTimeout(generate, 300); });
   ttVarsEl.addEventListener('keydown', function (e) { if (e.key === 'Enter') { clearTimeout(ttDebounce); generate(); } });
@@ -1037,8 +1093,14 @@ document.addEventListener('DOMContentLoaded', function() {
   });
 
   document.getElementById('xorChip').addEventListener('click', function () {
-    ttDraw = ttDraw === 'xor' ? 'sop' : 'xor';
-    if (window.P14M && P14M.track) P14M.track('feature_use', { tool: 'circuitgen', feature: 'draw_' + ttDraw });
+    if (inputMode === 'truth') {
+      ttDraw = ttDraw === 'xor' ? 'sop' : 'xor';
+      if (window.P14M && P14M.track) P14M.track('feature_use', { tool: 'circuitgen', feature: 'draw_' + ttDraw });
+    } else {
+      var wasOn = this.getAttribute('aria-pressed') === 'true';
+      exprDraw = wasOn ? 'sop' : 'xor';
+      if (window.P14M && P14M.track) P14M.track('feature_use', { tool: 'circuitgen', feature: 'draw_' + exprDraw });
+    }
     generate();
   });
 
@@ -1092,7 +1154,8 @@ document.addEventListener('DOMContentLoaded', function() {
 
   var params = new URLSearchParams(location.search.replace(/\+/g, '%2B'));
   if (params.get('mode') === 'two') setGateMode('two');
-  if (params.get('draw') === 'sop') ttDraw = 'sop';
+  if (params.get('draw') === 'sop') { ttDraw = 'sop'; exprDraw = 'sop'; }
+  else if (params.get('draw') === 'xor') exprDraw = 'xor';
   var ovParam = params.get('ov');
   if (ovParam === 'sim') simOn = true;
   else if (ovParam === 'crit') critOn = true;

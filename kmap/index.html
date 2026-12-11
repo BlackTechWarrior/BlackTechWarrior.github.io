@@ -585,7 +585,10 @@
 
     <!-- Circuit Panel -->
     <div id="circuitPanel" class="section" style="display: none;">
-      <div class="result-label" style="margin-top:0;">Circuit diagram</div>
+      <div class="steps-head" style="margin-bottom:var(--s-3);">
+        <div class="result-label" style="margin-top:0;">Circuit diagram</div>
+        <button class="btn-t" type="button" id="kmapCircuitXor" aria-pressed="true" title="Draw with XOR/XNOR gates when the function has that pattern" hidden>XOR gates</button>
+      </div>
       <div id="circuitWrap" class="circuit-wrap"></div>
     </div>
     <div id="emptyState" class="empty-state">Enter an expression and generate the map.</div>
@@ -746,6 +749,7 @@ let state = {
   stepsView: 'kmap', // 'kmap', 'algebra' or 'qm'
   checkWrong: new Set(), // "r,c" cells the checked answer gets wrong
   showCircuit: false,
+  circuitXor: true,
   manualOverrides: {},
   manualMode: false,
   inputMode: 'expression', // 'expression', 'truth', 'minterms', 'maxterms'
@@ -858,7 +862,8 @@ function setInputMode(mode, skipCarry) {
   // Show/hide operator reference (only relevant for expression mode)
   refSection.hidden = mode !== 'expression';
 
-  // Carry the current map into Truth table mode when switching from another mode
+  // Carry the current map into Truth table mode when switching from another mode,
+  // and carry truth-table edits into Minterms / Maxterms / Expression when switching out into an empty field.
   if (mode === 'truth' && prevMode !== 'truth' && !skipCarry) {
     const eff = getEffectiveResult();
     if (eff && eff.varNames && eff.truthTable) {
@@ -867,6 +872,31 @@ function setInputMode(mode, skipCarry) {
       TruthTableInput.forget(ttMemory);
     }
     renderTruthEditor();
+  } else if (prevMode === 'truth' && mode !== 'truth' && !skipCarry) {
+    const ones = [], zeros = [], dcs = [];
+    state.ttValues.forEach((v, i) => {
+      if (v === 1) ones.push(i);
+      else if (v === 'X') dcs.push(i);
+      else zeros.push(i);
+    });
+    if (ones.length || dcs.length) {
+      if (mode === 'minterms' && !mintermsInput.value.trim()) {
+        mintermsInput.value = ones.join(', ');
+        if (dcs.length && !dcInput.value.trim()) dcInput.value = dcs.join(', ');
+      } else if (mode === 'maxterms' && !maxtermsInput.value.trim()) {
+        maxtermsInput.value = zeros.join(', ');
+        if (dcs.length && !dcInput.value.trim()) dcInput.value = dcs.join(', ');
+      } else if (mode === 'expression' && !exprInput.value.trim()) {
+        const eff = getEffectiveResult();
+        if (eff && eff.kmap) {
+          const g = findMinimalGroups(eff.kmap, 1);
+          const s = g.length > 0 ? computeSOP(g, eff.kmap) : '0';
+          const x = XorForm.detect(s, eff.truthTable, eff.varNames);
+          exprInput.value = x ? x.expr : s;
+          if (dcs.length && !dcInput.value.trim()) dcInput.value = dcs.join(', ');
+        }
+      }
+    }
   }
 }
 
@@ -2066,6 +2096,7 @@ function render() {
       <div class="expr-box">
         <span class="expr-text">${xorDetected.expr}</span>
         <button class="btn-copy" data-copy="${encodeURIComponent(xorDetected.expr)}" data-label="XOR">Copy</button>
+        <a class="btn-copy" href="/circuitgen/?expr=${encodeURIComponent(xorDetected.expr)}" style="text-decoration:none;">View circuit</a>
       </div>`;
   }
 
@@ -2075,6 +2106,7 @@ function render() {
       <div class="expr-box">
         <span class="expr-text">${posExpr}</span>
         <button class="btn-copy" data-copy="${encodeURIComponent(posExpr)}" data-label="POS">Copy</button>
+        <a class="btn-copy" href="/circuitgen/?expr=${encodeURIComponent(posExpr)}" style="text-decoration:none;">View circuit</a>
       </div>`;
     if (zeroGroups.exact === false) html += `<p class="lbl-hint">Correct, but may not be minimal: the search for a minimum stopped at its step limit.</p>`;
   }
@@ -2273,11 +2305,19 @@ function render() {
 
   // Circuit diagram
   const circuitRun = ++circuitToken;
-  if (state.showCircuit && !hide && typeof Circuit !== 'undefined' && sopExpr && sopExpr !== '0') {
+  const kmapXorBtn = document.getElementById('kmapCircuitXor');
+  const useCircuitXor = !!(xorDetected && state.circuitXor);
+  const circuitExpr = useCircuitXor ? xorDetected.expr : sopExpr;
+  if (kmapXorBtn) {
+    kmapXorBtn.hidden = !xorDetected;
+    kmapXorBtn.classList.toggle('on', useCircuitXor);
+    kmapXorBtn.setAttribute('aria-pressed', String(useCircuitXor));
+  }
+  if (state.showCircuit && !hide && typeof Circuit !== 'undefined' && circuitExpr && circuitExpr !== '0') {
     const draw = () => {
       if (circuitRun !== circuitToken) return;   // a newer map replaced this one while it waited
       try {
-        const tokens = tokenize(sopExpr, varNames);
+        const tokens = tokenize(circuitExpr, varNames);
         const ast = parse(tokens);
         const circuit = Circuit.build(ast, 'natural');
         const svg = Circuit.render(circuit);
@@ -2292,7 +2332,7 @@ function render() {
     };
     circuitPanel.style.display = 'block';
     // A large circuit takes seconds to lay out on a phone: say so, let the page paint, then draw it
-    if (sopExpr.length > 60) {
+    if (circuitExpr.length > 60) {
       circuitWrap.innerHTML = '<p class="qm-note" role="status" style="margin:0;padding:var(--s-4) 0;">Drawing the circuit\u2026</p>';
       requestAnimationFrame(() => setTimeout(draw, 0));
     } else draw();
@@ -2716,6 +2756,10 @@ circuitBtn.addEventListener('click', () => {
   state.showCircuit = !state.showCircuit;
   circuitBtn.classList.toggle('on', state.showCircuit);
   if (state.showCircuit && window.P14M && P14M.track) P14M.track('feature_use', { tool: 'kmap', feature: 'circuit' });
+  render();
+});
+document.getElementById('kmapCircuitXor').addEventListener('click', () => {
+  state.circuitXor = !state.circuitXor;
   render();
 });
 

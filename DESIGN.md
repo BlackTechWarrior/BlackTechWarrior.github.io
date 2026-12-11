@@ -246,6 +246,13 @@ wondering what to type or what just happened:
 - **Compose complementary overlays.** Modes that share the same model
   (such as CircuitGen's unit-delay Simulate and Longest path) should toggle
   independently and compose rather than forcing mutually exclusive tabs.
+- **Equal input modes, equal capabilities.** When a tool presents peer input
+  modes in a segmented control (such as Expression vs. Truth table in
+  CircuitGen or Expression / Truth table / Minterms / Maxterms in K-Map),
+  analysis and drawing controls that depend on the underlying function (like
+  XOR/SOP gate switching or "View circuit") must work across every peer mode,
+  and switching modes should carry the current function over rather than
+  dropping the reader onto a blank form.
 - **One source of truth.** Logic, parsers, editors or UI widgets shared by
   two or more pages live in `/lib/` and `shared.css` rather than being
   copied into inline `<script>` or `<style>` blocks.
