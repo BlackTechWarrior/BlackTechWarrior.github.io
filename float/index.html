@@ -348,6 +348,7 @@
       line-height: 1.6;
       max-width: 72ch;
     }
+    .fp-note-f { display: block; margin-bottom: 2px; font-family: var(--font-mono); font-variant-numeric: tabular-nums; color: var(--ink-2); white-space: nowrap; }
 
     /* ── category pill (Normal / Subnormal / Inf / NaN / Zero) */
     .fp-pill {
@@ -1388,8 +1389,9 @@ function makeField(cls, indices, label, sub) {
 }
 
 function biasNoteFor(fmt) {
-  return 'bias = 2<sup>' + fmt.expBits + '&minus;1</sup> &minus; 1 = ' + fmt.bias +
-    '. Stored exponent is the true exponent plus ' + fmt.bias +
+  // The formula on its own mono line, the explanation as a sentence below it
+  return '<span class="fp-note-f">bias = 2<sup>' + fmt.expBits + '&minus;1</sup> &minus; 1 = ' + fmt.bias + '</span>' +
+    'Stored exponent is the true exponent plus ' + fmt.bias +
     ', so the exponent field represents powers of two from 2<sup>' + fmt.emin + '</sup> (subnormal boundary)' +
     ' up to 2<sup>' + fmt.emax + '</sup>.';
 }

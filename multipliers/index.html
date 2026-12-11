@@ -147,7 +147,11 @@
     .summary-tbl .arch-name { font-family: var(--font-sans); font-weight: 500; color: var(--ink); }
     .summary-tbl .best { color: var(--d5); font-weight: 600; }
     .summary-tbl tr:last-child td { border-bottom: none; }
-    .formula-hint { font-size: var(--fs-xs); color: var(--muted); font-family: var(--font-mono); font-weight: 400; margin-left: 4px; }
+    .formula-hint { display: block; font-size: var(--fs-xs); color: var(--muted); font-family: var(--font-mono); font-weight: 400; white-space: nowrap; margin-top: 2px; }
+    /* Area breakdown: one term per row, operator column, counts right-aligned */
+    .formula-terms { display: grid; grid-template-columns: max-content max-content max-content; column-gap: 6px; width: max-content; margin-top: 2px; font-size: var(--fs-xs); color: var(--muted); font-weight: 400; white-space: nowrap; }
+    .formula-terms .ft-n { text-align: right; }
+    .formula-terms .ft-all { grid-column: span 2; }
 
     .results-empty { margin: 0; color: var(--muted); font-size: var(--fs-ui); }
     .tool-actions { margin-top: var(--s-4); }
@@ -1241,6 +1245,16 @@ function updateRaceStep(currentTime) {
 
 /* ═══════════════════════ Summary Table ═══════════════════════ */
 
+// The area breakdown ("64 AND + 42 FA + 7 HA + RCA(7)") as one term per row: the +
+// in its own column, counts right-aligned, so it never wraps with a + dangling
+function areaTerms(f) {
+  const rows = f.split(' + ').map((t, i) => {
+    const m = t.match(/^(\d+) (.+)$/);
+    return `<span class="ft-op">${i ? '+' : ''}</span>` + (m ? `<span class="ft-n">${m[1]}</span><span>${m[2]}</span>` : `<span class="ft-all">${t}</span>`);
+  });
+  return `<span class="formula-terms">${rows.join('')}</span>`;
+}
+
 function updateSummaryTable() {
   const n = state.bitWidth;
   const tbody = document.getElementById('summaryBody');
@@ -1268,8 +1282,8 @@ function updateSummaryTable() {
     const tr = document.createElement('tr');
     tr.innerHTML = `
       <td class="arch-name">${r.label}</td>
-      <td class="${r.area === minArea ? 'best' : ''}">${r.area} <span class="formula-hint">${r.areaF}</span></td>
-      <td class="${r.delay === minDelay ? 'best' : ''}">${r.delay} <span class="formula-hint">${r.delayF}</span></td>
+      <td class="${r.area === minArea ? 'best' : ''}">${r.area}${areaTerms(r.areaF)}</td>
+      <td class="${r.delay === minDelay ? 'best' : ''}">${r.delay}<span class="formula-hint">${r.delayF}</span></td>
       <td class="${r.ad === minAD ? 'best' : ''}">${r.ad}</td>
     `;
     tbody.appendChild(tr);
