@@ -1302,6 +1302,7 @@ function buildTimes() {
 
 function playerLabel(p) {
   const t = times[p];
+  if (t === undefined) return '';
   if (t === 0) return 'After 0 gate delays: initial partial products';
   const done = state.selected.filter(k => state.simulations[k] && laneDelay(k) <= t).map(laneName);
   let text = `After ${t} gate delay${t === 1 ? '' : 's'}`;

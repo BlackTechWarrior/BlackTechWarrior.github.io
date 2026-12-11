@@ -292,8 +292,10 @@
     .ob-log-head { display: flex; align-items: center; justify-content: space-between; gap: var(--s-2) var(--s-3); flex-wrap: wrap; margin-bottom: var(--s-3); }
     .ob-log-head .ob-card-title { margin: 0; }
     /* While matching steps play, the order form folds to its title so the player sits higher */
-    .ob-entry-head { display: flex; align-items: center; justify-content: space-between; gap: var(--s-3); flex-wrap: wrap; }
+    .ob-entry-head { display: flex; align-items: center; justify-content: space-between; gap: var(--s-2) var(--s-3); flex-wrap: wrap; }
     .ob-entry-head:has(#ob-entry-open:not([hidden])) .ob-card-title { margin: 0; }
+    .ob-entry-actions { display: flex; align-items: center; gap: var(--s-2); flex-wrap: wrap; }
+    .ob-entry-actions [hidden] { display: none; }
     #ob-entry-body[hidden] { display: none; }
     .ob-log-head .mode-btn { min-height: 34px; }
     /* Narrow cards scroll the log sideways instead of clipping columns; wide cards fill full width */
@@ -502,7 +504,10 @@
       <section class="ob-card workbench" aria-labelledby="ob-place-h">
         <div class="ob-entry-head">
           <h2 class="ob-card-title" id="ob-place-h">Place an order</h2>
-          <button class="btn-t" type="button" id="ob-entry-open" hidden aria-controls="ob-entry-body" aria-expanded="false" onclick="foldEntry(false, true)">Show order form</button>
+          <div class="ob-entry-actions">
+            <button class="btn-t" type="button" id="ob-entry-open" hidden aria-controls="ob-entry-body" aria-expanded="false" onclick="foldEntry(false, true)">Show order form</button>
+            <button class="btn-t" type="button" id="ob-entry-reset" hidden onclick="resetBook()">Reset book</button>
+          </div>
         </div>
         <div id="ob-entry-body">
         <div class="ob-side-toggle">
@@ -1229,6 +1234,54 @@ function queueStepOrder(side, type, price, qty, opts) {
 let tl = null;      // { frames, segs, reg, maxShown, guesses, scored, egged }
 let player = null;
 let dock = null;
+function fullSnap() {
+  const states = {};
+  for (const id in allOrders) {
+    const o = allOrders[id];
+    states[id] = { remaining: o.remaining, filled: o.filled, status: o.status, hiddenRemaining: o.hiddenRemaining };
+  }
+  return {
+    states,
+    bids: book.bids.map(l => ({ price: l.price, ids: l.orders.map(o => o.id) })),
+    asks: book.asks.map(l => ({ price: l.price, ids: l.orders.map(o => o.id) })),
+    trades: trades.slice(),
+    nextOrderId,
+  };
+}
+
+function restoreFull(snap) {
+  allOrders = {};
+  for (const id in snap.states) {
+    const o = tl.reg[id];
+    Object.assign(o, snap.states[id]);
+    allOrders[id] = o;
+  }
+  book.bids = snap.bids.map(l => ({ price: l.price, orders: l.ids.map(id => allOrders[id]) }));
+  book.asks = snap.asks.map(l => ({ price: l.price, orders: l.ids.map(id => allOrders[id]) }));
+  trades = snap.trades.slice();
+  nextOrderId = snap.nextOrderId;
+}
+
+function highlightFor(steps, i) {
+  // The resting order at the front of the queue, on a fill or just before one
+  const pick = st => st && st.type === 'FILL' ? { orderId: st.restingId, price: st.price, position: st.fifoPos, total: st.fifoTotal } : null;
+  return pick(steps[i]) || pick(steps[i + 1]);
+}
+
+// The order form folds while a timeline plays. Opening it by hand keeps it open (orders placed
+// from it play without folding it) until the next scenario.
+let entryHeldOpen = false;
+function foldEntry(fold, byHand) {
+  if (byHand) entryHeldOpen = !fold;
+  document.getElementById('ob-entry-body').hidden = fold;
+  const open = document.getElementById('ob-entry-open');
+  open.hidden = !fold;
+  open.setAttribute('aria-expanded', String(!fold));
+  const headReset = document.getElementById('ob-entry-reset');
+  if (headReset) headReset.hidden = !fold;
+  if (!fold && byHand) document.getElementById('ob-side-buy').focus();
+}
+
 let activeGhost = null;
 let instantOutcome = null;
 

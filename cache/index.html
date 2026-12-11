@@ -62,6 +62,17 @@
     .ca-fixed { display: inline-block; font-family: var(--font-mono); font-size: var(--fs-md); font-weight: 500; padding: 7px 0; font-variant-numeric: tabular-nums; }
 
     .ca-access-row { display: flex; gap: 8px; align-items: flex-end; flex-wrap: wrap; margin-bottom: 16px; }
+    .ca-access-row[hidden] { display: none; }
+    .ca-pattern-bar {
+      display: flex; align-items: center; justify-content: space-between; gap: 8px 12px; flex-wrap: wrap;
+      margin-bottom: 12px;
+    }
+    .ca-pattern-bar[hidden] { display: none; }
+    .ca-pattern-title { display: flex; align-items: baseline; gap: 8px; flex-wrap: wrap; min-width: 0; }
+    .ca-pattern-title .lbl { margin: 0; }
+    .ca-pattern-name { font-weight: 600; font-size: var(--fs-ui); color: var(--ink); }
+    .ca-pattern-actions { display: flex; gap: 8px; flex-wrap: wrap; }
+    .ca-queue[hidden] { display: none; }
     .ca-access-row .ca-addr-field { flex: 0 1 180px; }
     .ca-access-row input {
       width: 100%; padding: 9px 12px; border: 1px solid var(--border); border-radius: var(--radius-control);
@@ -463,12 +474,23 @@
         </div>
       </div>
 
+      <div class="ca-pattern-bar" id="ca-pattern-bar" hidden>
+        <div class="ca-pattern-title">
+          <span class="lbl">Pattern</span>
+          <span class="ca-pattern-name" id="ca-pattern-name"></span>
+        </div>
+        <div class="ca-pattern-actions">
+          <button class="btn-t" type="button" onclick="switchToManual()">Enter address</button>
+          <button class="btn-t" type="button" onclick="resetCache()">Reset cache</button>
+        </div>
+      </div>
+
       <div class="ca-breakdown" id="ca-breakdown">
         Enter an address (0&ndash;255) to see its tag, set index and offset bits
       </div>
       <div class="ca-narration" id="ca-narration"></div>
 
-      <div class="ca-queue">
+      <div class="ca-queue" id="ca-queue-wrap" hidden>
         <span class="lbl">Access queue</span>
         <div class="ca-queue-chips" id="ca-queue"></div>
         <div class="ca-player" id="ca-player" hidden></div>
@@ -651,6 +673,7 @@ function initCache() {
 function resetCache() {
   if (completionTimeout) { clearTimeout(completionTimeout); completionTimeout = null; }
   if (flashTimeout) { clearTimeout(flashTimeout); flashTimeout = null; }
+  endPattern();
   initCache();
   accessHistory = [];
   stats = { hits: 0, misses: 0 };
@@ -667,15 +690,16 @@ function resetCache() {
   if (addrEl) addrEl.value = '';
   document.querySelectorAll('.ca-preset-fix').forEach(function (el) { el.remove(); });
   document.querySelectorAll('.ca-preset-btn[aria-expanded]').forEach(function (b) { b.removeAttribute('aria-expanded'); });
+  renderPresetHints();
   document.getElementById('ca-narration').textContent = '';
   document.getElementById('ca-narration').className = 'ca-narration';
   document.getElementById('ca-breakdown').innerHTML =
     'Enter an address (0\u2013255) to see its tag, set index and offset bits';
-  endPattern();
   renderCache();
   renderHistory();
   renderStats();
   renderQueue();
+  if (dock) dock.refresh();
   try { sessionStorage.removeItem(CACHE_SESSION_KEY); } catch (e) {}
   if (location.search) try { history.replaceState(null, '', location.pathname); } catch (e) {}
   showToast('Cache reset');
@@ -1028,15 +1052,18 @@ function showPatternPos(p) {
 }
 
 function patternCounter(p) {
+  if (!pattern) return '';
   var B = briefing.length, N = accessQueue.length;
   if (p < B) return B === 1 ? 'Intro' : 'Intro ' + (p + 1) + ' of ' + B;
   return 'Access ' + (p - B + 1) + ' of ' + N;
 }
 
 function patternLabel(p) {
+  if (!pattern) return '';
   var B = briefing.length, N = accessQueue.length;
   if (p < B) return '';
   var k = p - B + 1, r = queueResults[k - 1];
+  if (!r) return '';
   var text = 'Address ' + r.addr + ', ' + (r.hit ? 'hit' : 'miss');
   if (k === N) {
     var total = stats.hits + stats.misses;
@@ -1066,6 +1093,10 @@ function startPattern() {
   if (!reloadForConfig) configHeldOpen = false;
   foldConfig(!configHeldOpen);
   pattern = { seed: (Math.random() * 4294967296) >>> 0, revealed: 0, done: false, rateGuess: null, calls: {}, right: 0, called: 0, streak: 0, last: null };
+  document.getElementById('ca-access-row').hidden = true;
+  document.getElementById('ca-pattern-name').textContent = lastPresetName || '';
+  document.getElementById('ca-pattern-bar').hidden = false;
+  document.getElementById('ca-queue-wrap').hidden = false;
   var wrap = document.getElementById('ca-player');
   wrap.hidden = false;
   if (!player) {
@@ -1087,7 +1118,27 @@ function endPattern() {
   foldConfig(false);
   if (player) player.pause();
   document.getElementById('ca-player').hidden = true;
+  document.getElementById('ca-queue-wrap').hidden = true;
+  document.getElementById('ca-pattern-bar').hidden = true;
+  document.getElementById('ca-access-row').hidden = false;
   renderCallPanel();
+}
+
+// Exit pattern mode to probe manually while keeping the current cache state intact
+function switchToManual() {
+  endPattern();
+  accessQueue = []; queuePos = 0; queueResults = []; briefing = []; briefingIndex = 0; afterword = [];
+  lastPresetKey = ''; lastPresetName = '';
+  renderQueue();
+  if (accessHistory.length === 0) {
+    document.getElementById('ca-breakdown').innerHTML =
+      'Enter an address (0\u2013255) to see its tag, set index and offset bits';
+    document.getElementById('ca-narration').textContent = '';
+    document.getElementById('ca-narration').className = 'ca-narration';
+  }
+  saveCacheSession();
+  var addrEl = document.getElementById('ca-addr');
+  if (addrEl) addrEl.focus();
 }
 
 // ── Calls: hit or miss before each access, and a hit-rate guess ──
