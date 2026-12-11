@@ -246,6 +246,8 @@
     /* the other groups keep their hue a notch down; their outlines are muted in JS (shared table borders ignore opacity) */
     .km-tbl.km-focus .km-cell:not(.km-in) { opacity: .32; }
     /* a lit cell takes its lit group's hue a step stronger, so a shared cell shows which group is meant */
+    /* while a term is in focus its cells speak for that term alone: other groups' inner rings step aside */
+    .km-tbl.km-focus .km-cell::before, .km-tbl.km-focus .km-cell::after { opacity: 0; }
     .km-tbl.km-focus .km-cell.km-in { background: color-mix(in srgb, var(--lit) 22%, transparent) !important; }
     .km-cell { transition: opacity var(--dur-quick) var(--ease-out), background var(--dur-quick) var(--ease-out); }
     .km-term { border-radius: 4px; padding: 1px 2px; cursor: default; white-space: nowrap; }
