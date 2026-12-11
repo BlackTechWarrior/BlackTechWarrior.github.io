@@ -92,8 +92,8 @@
     body.dark .km-cell.v0 { color: var(--muted); }
     body.dark .km-cell.vx { color: var(--warn); }
     .km-cell.click { cursor: pointer; }
-    .km-cell.click:hover { border-color: var(--border-strong); background: var(--well) !important; }
-    body.dark .km-cell.click:hover { border-color: var(--border-strong); background: var(--well) !important; }
+    .km-tbl:not(.km-pick) .km-cell.click:hover { border-color: var(--border-strong); background: var(--well) !important; }
+    .km-tbl.km-pick .km-cell[data-gp], .km-tbl-dock .km-cell[data-gp] { cursor: pointer; }
 
     .tt {
       border-collapse: collapse;
@@ -243,9 +243,19 @@
     .group-swatch { width: 14px; height: 14px; border-radius: 3px; flex-shrink: 0; }
 
     /* Group highlight: pointing at a term or legend swatch dims the other cells */
-    .km-tbl.km-focus .km-cell:not(.km-in) { opacity: .3; }
+    /* the other groups keep their hue a notch down; their outlines are muted in JS (shared table borders ignore opacity) */
+    .km-tbl.km-focus .km-cell:not(.km-in) { opacity: .4; }
     .km-cell { transition: opacity var(--dur-quick) var(--ease-out), background var(--dur-quick) var(--ease-out); }
     .km-term { border-radius: 4px; padding: 1px 2px; cursor: default; white-space: nowrap; }
+    /* A sum of products, one term per row: the operator in its own column, so the terms line up */
+    .sop-stack { display: inline-grid; grid-template-columns: max-content max-content; column-gap: 10px; row-gap: 2px; align-items: baseline; font-family: var(--f-mono); }
+    .sop-stack .sop-op { color: var(--muted); text-align: right; }
+    .sop-stack .sop-t { color: var(--ink); white-space: nowrap; justify-self: start; }
+    .alg-end .sop-stack { display: grid; width: max-content; margin-top: 6px; font-size: var(--fs-sm); }
+    .qm-chart .qm-pat { color: var(--muted); }
+    .qm-chart .qm-tag-cell { text-align: left; padding-right: 12px; }
+    .lbl-short { display: none; }
+    @media (max-width: 600px) { .lbl-long { display: none; } .lbl-short { display: inline; } }
     #kmRest > .result-label:first-child { margin-top: var(--s-5); }
     .km-term.on, .km-term:hover { background: var(--select); }
     .group-item { border-radius: 999px; padding: 2px 8px 2px 4px; cursor: default; }
@@ -287,10 +297,16 @@
 
     .kmap-header {
       display: flex;
+      flex-wrap: wrap;
       align-items: center;
       justify-content: space-between;
+      gap: 8px 12px;
       margin-bottom: 15px;
     }
+    /* title and its pills wrap as a row; the edit note takes its own line below */
+    .kmap-header .result-label { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
+    .kmap-header .result-label .btn-copy { margin-left: 0 !important; }
+    .kmap-header .manual-indicator { flex-basis: 100%; }
 
     .circuit-wrap {
       overflow: auto; -webkit-overflow-scrolling: touch;
@@ -922,6 +938,7 @@ let state = {
   showVerilog: false,
   showVHDL: false,
   showSteps: false,
+  editCells: false,   // with Steps open a click picks a group; this turns cell editing back on
   stepsView: 'kmap', // 'kmap', 'algebra' or 'qm'
   checkWrong: new Set(), // "r,c" cells the checked answer gets wrong
   showCircuit: false,
@@ -1314,9 +1331,27 @@ function detectXORFromSOP(sopExpr, truthTable, varNames) {
   }
 
   // Step 5: Format and compare
+  // XOR is associative and commutative, so a nest of them reads flat and in variable order: (B⊕C)⊕A → (A ⊕ B ⊕ C)
+  const varRank = (x) => { const i = varNames.indexOf(x); return i < 0 ? 99 : i; };
+  function xorOperands(atom) {
+    if (!(atom.startsWith("(") && atom.endsWith(")"))) return [atom];
+    const inner = atom.slice(1, -1);
+    let depth = 0;
+    for (let k = 0; k < inner.length; k++) {
+      if (inner[k] === '(') depth++;
+      else if (inner[k] === ')') depth--;
+      else if (inner[k] === '\u2295' && depth === 0) return [...xorOperands(inner.slice(0, k)), ...xorOperands(inner.slice(k + 1))];
+    }
+    return [atom];
+  }
+  function atomDisplay(atom) {
+    const ops = xorOperands(atom);
+    if (ops.length < 2) return atom;
+    return "(" + ops.sort((a, b) => varRank(a) - varRank(b)).join(" \u2295 ") + ")";
+  }
   function factorToString(f) {
-    if (f.neg) return f.atom + "'";
-    return f.atom;
+    if (f.neg) return atomDisplay(f.atom) + "'";
+    return atomDisplay(f.atom);
   }
 
   function termToString(term) {
@@ -1340,19 +1375,22 @@ function detectXORFromSOP(sopExpr, truthTable, varNames) {
       // The complement applies to the outermost XOR: find it with the same depth scan
       // the Verilog path uses, and write that one as XNOR
       const inner = terms[0][0].atom.slice(1, -1);
-      const sp = (x) => x.replace(/\u2295/g, " \u2295 ");
       let depth = 0;
       for (let k = 0; k < inner.length; k++) {
         if (inner[k] === '(') depth++;
         else if (inner[k] === ')') depth--;
         else if (inner[k] === '\u2295' && depth === 0) {
-          return sp(inner.slice(0, k)) + " \u2299 " + sp(inner.slice(k + 1));
+          // the side holding the earliest variable goes first
+          const sides = [inner.slice(0, k), inner.slice(k + 1)].map(atomDisplay)
+            .sort((a, b) => varRank(a.replace(/[()]/g, '').split(' ')[0]) - varRank(b.replace(/[()]/g, '').split(' ')[0]));
+          return sides.join(" \u2299 ");
         }
       }
-      return sp(inner);
+      return atomDisplay(terms[0][0].atom);
     }
     let s = exprToString(terms);
-    s = s.replace(/\u2295/g, " \u2295 ");
+    // a lone XOR needs no outer parentheses
+    if (terms.length === 1 && terms[0].length === 1 && !terms[0][0].neg && s.startsWith("(") && s.endsWith(")") && xorOperands(terms[0][0].atom).length > 1) s = s.slice(1, -1);
     return s;
   }
 
@@ -2023,6 +2061,12 @@ function openStepsHelp(view) {
 
 /* ────────── Quine-McCluskey view ────────── */
 
+// One term per row with the + in its own column (DESIGN: worked math); link ties each term to its group on the map
+function sopStack(terms, link, lead) {
+  return '<span class="sop-stack">' + terms.map((t, i) =>
+    `<span class="sop-op">${i ? '+' : (lead || '')}</span><span class="sop-t${link ? ' km-term" data-g="' + i : ''}">${escapeHtml(t)}</span>`).join('') + '</span>';
+}
+
 function renderQMSteps(result, sopExpr) {
   const { varNames, truthTable } = result;
   const n = varNames.length;
@@ -2062,12 +2106,13 @@ function renderQMSteps(result, sopExpr) {
   h += `<p class="qm-note" style="margin-left:20px;">✓ means the entry combined into a larger group. Entries that never combine are prime implicants. One made only of don't-cares is not needed.</p>`;
 
   h += '<div class="alg-step"><div class="alg-law"><span class="step-num">3.</span> Prime implicant chart</div>';
-  h += '<div class="qm-chart-wrap"><table class="qm-chart"><thead><tr><th>Prime implicant</th>';
+  const anyEss = primes.some(p => essKeys.has(key(p)));
+  h += `<div class="qm-chart-wrap"><table class="qm-chart"><thead><tr><th>Prime implicant</th><th></th>${anyEss ? '<th></th>' : ''}`;
   ones.forEach(m => { h += `<th>m${m}</th>`; });
   h += '</tr></thead><tbody>';
   primes.forEach(p => {
     const chosen = coverKeys.has(key(p)), ess = essKeys.has(key(p));
-    h += `<tr class="${chosen ? 'qm-chosen' : ''}"><td>${term(p)} <span style="color:var(--muted)">${pat(p)}</span>${ess ? ' <span class="tag">essential</span>' : ''}</td>`;
+    h += `<tr class="${chosen ? 'qm-chosen' : ''}"><td>${term(p)}</td><td class="qm-pat">${pat(p)}</td>${anyEss ? `<td class="qm-tag-cell">${ess ? '<span class="tag">essential</span>' : ''}</td>` : ''}`;
     ones.forEach(m => {
       const covers = (m & p.mask) === p.value;
       const only = covers && primes.filter(q => (m & q.mask) === q.value).length === 1;
@@ -2088,7 +2133,10 @@ function renderQMSteps(result, sopExpr) {
     h += '<li>The essential primes cover every minterm.</li>';
   }
   h += '</ul></div>';
-  h += `<p class="alg-end">F = <code>${escapeHtml(sopExpr)}</code>, the same cover as the K-map groups.</p>`;
+  const fTerms = sopExpr.split(' + ');
+  h += fTerms.length > 1
+    ? `<div class="alg-end">The same cover as the K-map groups:${sopStack(fTerms, false, 'F =')}</div>`
+    : `<p class="alg-end">F = <code>${escapeHtml(sopExpr)}</code>, the same cover as the K-map groups.</p>`;
   return h;
 }
 
@@ -2340,9 +2388,9 @@ function render() {
   });
 
   let html = `<div class="kmap-header">
-    <div class="result-label" style="margin: 0;">Karnaugh map <button class="btn-copy" id="copyLinkBtn" style="margin-left:8px;">Copy link</button></div>
-    ${state.manualMode && !practice.on ? '<span class="manual-indicator">Manual mode: click a cell to cycle 0, 1, X</span>' : ''}
-    ${!practice.on && !state.manualMode && Object.keys(state.manualOverrides).length > 0 ? '<span class="manual-indicator">Edited: click a cell to cycle 0, 1, X &nbsp; <button class="btn-copy" onclick="state.manualOverrides={};render();">Revert to input</button></span>' : ''}
+    <div class="result-label" style="margin: 0;">Karnaugh map <button class="btn-copy" id="copyLinkBtn" style="margin-left:8px;">Copy link</button>${state.showSteps && !practice.on ? `<button class="btn-copy" type="button" id="editCellsBtn" aria-pressed="${state.editCells}" style="margin-left:8px;" title="${state.editCells ? 'Back to clicking a group to highlight its step' : 'Click cells to change them between 0, 1 and X'}">${state.editCells ? 'Done editing' : 'Edit cells'}</button>` : ''}</div>
+    ${cellsPick() ? '' : state.manualMode && !practice.on ? '<span class="manual-indicator">Manual mode: click a cell to cycle 0, 1, X</span>' : ''}
+    ${!cellsPick() && !practice.on && !state.manualMode && Object.keys(state.manualOverrides).length > 0 ? '<span class="manual-indicator">Edited: click a cell to cycle 0, 1, X &nbsp; <button class="btn-copy" onclick="state.manualOverrides={};render();">Revert to input</button></span>' : ''}
   </div>`;
   const headHtml = html;
   html = '';
@@ -2351,7 +2399,7 @@ function render() {
   const groupKey = showGroups ? JSON.stringify(cellGroupMap) : '';
   const drawGroups = groupKey && groupKey !== lastGroupKey;
   lastGroupKey = groupKey;
-  html += `<div style="overflow-x: auto; padding: 2px 0;"><table class="km-tbl${drawGroups ? ' km-draw' : ''}${kmap.colCodes.length >= 8 ? ' km-wide' : ''}" data-rove="kmap" data-rove-grid><thead><tr>`;
+  html += `<div style="overflow-x: auto; padding: 2px 0;"><table class="km-tbl${drawGroups ? ' km-draw' : ''}${cellsPick() ? ' km-pick' : ''}${kmap.colCodes.length >= 8 ? ' km-wide' : ''}" data-rove="kmap" data-rove-grid><thead><tr>`;
   html += `<th class="km-hdr" style="border-bottom: 2px solid; border-right: 2px solid;">${kmap.rowVars.join('')} \\ ${kmap.colVars.join('')}</th>`;
   kmap.colCodes.forEach(cc => {
     html += `<th class="km-hdr" style="border-bottom: 2px solid;">${cc}</th>`;
@@ -2398,8 +2446,9 @@ function render() {
       const borderStyle = border ? `border: ${border};` : '';
 
       const drawVar = showing ? `--gd:${gIdxs[0]};` : '';
+      const gpAttr = showing ? ` data-gp="${gIdxs[0]}"` : '';
       const roveAttr = practice.on ? '' : ` data-rove-item aria-label="${kmap.rowCodes[ri]} ${kmap.colCodes[ci]}: ${val}"`;
-      html += `<td class="km-cell ${cls}${practice.on ? '' : ' click'}${state.checkWrong.has(key) ? ' km-wrong' : ''}" data-r="${ri}" data-c="${ci}"${roveAttr}${extra2Attr}${extra1}${extra2Var}${drawVar}background: ${bg}; ${borderStyle}">
+      html += `<td class="km-cell ${cls}${practice.on ? '' : ' click'}${state.checkWrong.has(key) ? ' km-wrong' : ''}" data-r="${ri}" data-c="${ci}"${gpAttr}${roveAttr}${extra2Attr}${extra1}${extra2Var}${drawVar}background: ${bg}; ${borderStyle}">
         <span>${val === 'X' ? 'X' : val}</span>
       </td>`;
     });
@@ -2425,9 +2474,8 @@ function render() {
   }
   // Each SOP term is tied to its group, so pointing at a term lights its cells
   const sopTerms = sopExpr.split(' + ');
-  const sopHtml = !state.showPOS && showGroups && sopTerms.length === oneGroups.length && oneGroups.length > 1
-    ? sopTerms.map((t, i) => `<span class="km-term" data-g="${i}">${t}</span>`).join(' + ')
-    : sopExpr;
+  const linkTerms = !state.showPOS && showGroups && sopTerms.length === oneGroups.length && oneGroups.length > 1;
+  const sopHtml = sopTerms.length > 1 ? sopStack(sopTerms, linkTerms) : sopExpr;
   if (sopExpr && !hide) {
     html += `<div class="result-label">Minimized SOP<span class="tag">sum of products</span></div>
       <div class="expr-box">
@@ -2558,8 +2606,17 @@ function render() {
 
   kmapPanel.querySelectorAll('.km-cell.click').forEach(cell => {
     cell.addEventListener('click', () => {
-      handleCellClick(parseInt(cell.dataset.r), parseInt(cell.dataset.c));
+      if (cellsPick()) pickFromCell(cell);
+      else handleCellClick(parseInt(cell.dataset.r), parseInt(cell.dataset.c));
     });
+  });
+  const editCellsBtn = document.getElementById('editCellsBtn');
+  if (editCellsBtn) editCellsBtn.addEventListener('click', () => {
+    state.editCells = !state.editCells;
+    pinnedGroup = null;
+    render();
+    const b = document.getElementById('editCellsBtn');
+    if (b) b.focus({ preventScroll: true });
   });
 
   kmapPanel.querySelectorAll('.btn-copy[data-copy]').forEach(btn => {
@@ -2593,7 +2650,7 @@ function render() {
       <div class="mode-selector" role="group" aria-label="Steps view">
         <button class="mode-btn${view === 'kmap' ? ' on' : ''}" data-steps-view="kmap" aria-pressed="${view === 'kmap'}">K-map</button>
         <button class="mode-btn${view === 'algebra' ? ' on' : ''}" data-steps-view="algebra" aria-pressed="${view === 'algebra'}" data-new-until="2026-10-21">Algebra</button>
-        <button class="mode-btn${view === 'qm' ? ' on' : ''}" data-steps-view="qm" aria-pressed="${view === 'qm'}" data-new-until="2026-10-21">Quine-McCluskey</button>
+        <button class="mode-btn${view === 'qm' ? ' on' : ''}" data-steps-view="qm" aria-pressed="${view === 'qm'}" aria-label="Quine-McCluskey" data-new-until="2026-10-21"><span class="lbl-long">Quine-McCluskey</span><span class="lbl-short">QM</span></button>
       </div>
     </div>`;
     sHtml += '<div class="steps-box">';
@@ -2692,7 +2749,28 @@ function highlightGroups(gis) {
     document.querySelectorAll(`#kmapPanel [data-g="${gi}"], #stepsPanel [data-g="${gi}"]`).forEach(el => el.classList.add('on'));
   });
   stepsPanel.querySelectorAll('.step[data-g]').forEach(el => el.setAttribute('aria-pressed', String(pinnedGroup !== null && +el.dataset.g === pinnedGroup)));
+  paintBorders(tbl, gis);
   if (dock) dock.refresh();
+}
+// The map is a border-collapsed table, so a cell's outline belongs to the table and ignores the cell's opacity.
+// While a group is lit, every other group's outline is drawn muted, and a side shared with a lit cell takes the lit colour.
+function paintBorders(tbl, gis) {
+  const lit = new Map();
+  gis.forEach(gi => shownGroups[gi].cells.forEach(([r, c]) => { const k = r + ',' + c; if (!lit.has(k)) lit.set(k, GROUP_BORDERS[gi % GROUP_BORDERS.length]); }));
+  const sides = [['Top', -1, 0], ['Right', 0, 1], ['Bottom', 1, 0], ['Left', 0, -1]];
+  tbl.querySelectorAll('.km-cell[data-r]').forEach(cell => {
+    const r = +cell.dataset.r, c = +cell.dataset.c, gp = cell.dataset.gp;
+    const own = gp != null ? GROUP_BORDERS[+gp % GROUP_BORDERS.length] : '';
+    sides.forEach(([side, dr, dc]) => {
+      let col = own;
+      if (lit.size) {
+        if (lit.has(r + ',' + c)) col = lit.get(r + ',' + c);
+        else if (lit.has((r + dr) + ',' + (c + dc))) col = lit.get((r + dr) + ',' + (c + dc));
+        else if (own) col = `color-mix(in srgb, ${own} 35%, transparent)`;
+      }
+      cell.style['border' + side + 'Color'] = col;
+    });
+  });
 }
 function highlightGroup(gi) { highlightGroups(gi === null ? null : [gi]); }
 function restoreHighlight() { highlightGroups(pinnedGroup === null ? null : [pinnedGroup]); }
@@ -2727,6 +2805,21 @@ function togglePin(step) {
   pinnedGroup = pinnedGroup === gi ? null : gi;
   highlightGroups(pinnedGroup === null ? [gi] : [pinnedGroup]);
 }
+// With Steps open, a click on the map picks the group it lands in; the same group again, or a click elsewhere, lets go
+function cellsPick() { return state.showSteps && !state.editCells && !practice.on; }
+function pickFromCell(cell) {
+  const gis = groupsOfCell(cell);
+  pinnedGroup = pinnedGroup !== null && gis.includes(pinnedGroup) ? null : (gis.length ? gis[0] : null);
+  restoreHighlight();
+}
+document.addEventListener('click', e => {
+  const dockCell = e.target.closest('.km-tbl-dock .km-cell[data-r]');
+  if (dockCell) { pickFromCell(dockCell); return; }
+  if (pinnedGroup === null) return;
+  if (e.target.closest('.km-cell[data-r], [data-g], .dock, #editCellsBtn, .steps-head')) return;
+  pinnedGroup = null;
+  restoreHighlight();
+});
 stepsPanel.addEventListener('click', e => {
   const step = e.target.closest('.step[data-g]');
   if (step && !e.target.closest('a, button')) togglePin(step);
@@ -3002,6 +3095,7 @@ vhdlBtn.addEventListener('click', () => {
 
 stepsBtn.addEventListener('click', () => {
   state.showSteps = !state.showSteps;
+  state.editCells = false;
   stepsBtn.classList.toggle('on', state.showSteps);
   render();
 });
