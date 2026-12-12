@@ -427,7 +427,7 @@
 </footer>
 </div>
 
-  <div id="toast" class="toast" style="display:none;"></div>
+  <div id="toast" class="toast" role="status" aria-live="polite" hidden></div>
 
 <script>
 /* ═══════════════════════ Theme ═══════════════════════ */
@@ -465,10 +465,21 @@ let shownExpr = null;   // the expression whose result is on screen outside chai
 
 const toast = document.getElementById('toast');
 
+let toastTimer = null;
 function showToast(msg) {
-  toast.textContent = msg;
-  toast.style.display = 'block';
-  setTimeout(() => { toast.style.display = 'none'; }, 1800);
+  const text = msg == null ? '' : String(msg).trim();
+  if (!text) return;
+  toast.textContent = text;
+  toast.hidden = false;
+  toast.classList.remove('show');
+  void toast.offsetWidth;
+  toast.classList.add('show');
+  clearTimeout(toastTimer);
+  toastTimer = setTimeout(() => {
+    toast.classList.remove('show');
+    toast.hidden = true;
+    toast.textContent = '';
+  }, 1800);
 }
 
 function copyText(text, label) {

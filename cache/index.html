@@ -593,7 +593,7 @@
 </footer>
 </div>
 
-  <div class="ca-toast" id="ca-toast"></div>
+  <div class="ca-toast" id="ca-toast" role="status" aria-live="polite"></div>
 
 <script>
 // ── Configuration ──
@@ -1636,9 +1636,11 @@ document.addEventListener('keyup', function (e) {
 // ── Toast ──
 var toastTimer;
 function showToast(msg) {
+  var text = msg == null ? '' : String(msg).trim();
+  if (!text) return;
   var el = document.getElementById('ca-toast');
   if (!el.onclick) el.onclick = function (e) { e.preventDefault(); clearTimeout(toastTimer); el.classList.remove('visible'); };
-  el.textContent = msg;
+  el.textContent = text;
   el.classList.add('visible');
   clearTimeout(toastTimer);
   toastTimer = setTimeout(function() { el.classList.remove('visible'); }, 2000);

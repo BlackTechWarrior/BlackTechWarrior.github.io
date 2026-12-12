@@ -424,7 +424,7 @@
 </footer>
 </div>
 
-<div id="toast" class="toast"></div>
+<div id="toast" class="toast" role="status" aria-live="polite" hidden></div>
 
 <script src="/lib/arith.js"></script>
 <script>
@@ -1535,6 +1535,7 @@ function clearResults() {
     document.getElementById(id).style.display = 'none';
   });
   document.getElementById('resultsEmpty').style.display = '';
+  if (dock) dock.refresh();
 }
 
 // After a setting changes, recompute if results are showing
@@ -1642,13 +1643,13 @@ document.addEventListener('DOMContentLoaded', function() {
     go: { label: 'Compute product', run: () => compute(true) }
   });
   P14M.watchReset(() => !document.getElementById('inputA').value.trim() && !document.getElementById('inputB').value.trim() &&
-    state.bitWidth === 8 && !state.signed && state.selected.join(',') === 'array,wallace' &&
+    state.bitWidth === 8 && !state.signed && state.selected.join(',') === 'array,wallace' && state.wtFinal === 'cla' &&
     document.getElementById('resultSection').style.display === 'none');
   // Reset: clean empty opening state; Ctrl/Cmd+Z brings the last run back
   document.getElementById('resetBtn').addEventListener('click', () => {
     const snap = {
       a: document.getElementById('inputA').value, b: document.getElementById('inputB').value,
-      bits: state.bitWidth, signed: state.signed, selected: state.selected.slice(), hadResult: document.getElementById('resultSection').style.display !== 'none',
+      bits: state.bitWidth, signed: state.signed, selected: state.selected.slice(), wtFinal: state.wtFinal, hadResult: document.getElementById('resultSection').style.display !== 'none',
     };
     P14M.history.push(() => {
       document.getElementById('inputA').value = snap.a; document.getElementById('inputB').value = snap.b;
@@ -1656,6 +1657,15 @@ document.addEventListener('DOMContentLoaded', function() {
       if (bw) bw.click();
       const sg = document.querySelector('#signSelector [data-sign="' + (snap.signed ? 'signed' : 'unsigned') + '"]');
       if (sg) sg.click();
+      const want = new Set(snap.selected);
+      state.selected = [];
+      document.querySelectorAll('.arch-checks input[type="checkbox"]').forEach(cb => {
+        cb.checked = want.has(cb.dataset.arch);
+        if (cb.checked) state.selected.push(cb.dataset.arch);
+      });
+      state.wtFinal = snap.wtFinal;
+      document.getElementById('wtFinal').value = snap.wtFinal;
+      document.getElementById('wtFinalWrap').style.display = state.selected.includes('wallace') ? '' : 'none';
       if (snap.hadResult) compute(true);
     });
     document.getElementById('inputA').value = '';
@@ -1663,6 +1673,8 @@ document.addEventListener('DOMContentLoaded', function() {
     state.bitWidth = 8;
     state.signed = false;
     state.selected = ['array', 'wallace'];
+    state.wtFinal = 'cla';
+    document.getElementById('wtFinal').value = 'cla';
     document.querySelectorAll('#bitWidthSelector .mode-btn').forEach(b => b.classList.toggle('on', b.dataset.bits === '8'));
     document.querySelectorAll('#signSelector .mode-btn').forEach(b => b.classList.toggle('on', b.dataset.sign === 'unsigned'));
     document.querySelectorAll('.arch-checks input[type="checkbox"]').forEach(cb => { cb.checked = cb.dataset.arch === 'array' || cb.dataset.arch === 'wallace'; });

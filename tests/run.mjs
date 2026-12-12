@@ -26,6 +26,7 @@ const ORDER = [
   'adders.test.mjs',
   'multipliers.test.mjs',
   'learn.test.mjs',
+  'ui-invariants.test.mjs',
 ];
 
 const present = fs.readdirSync(DIR).filter(f => f.endsWith('.test.mjs'));

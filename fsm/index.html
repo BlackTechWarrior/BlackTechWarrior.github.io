@@ -561,7 +561,7 @@
 </footer>
 </div>
 
-  <div id="toast" class="toast" style="display: none;" role="status"></div>
+  <div id="toast" class="toast" role="status" aria-live="polite" hidden></div>
 
 <script src="/lib/dock.js"></script>
 <script src="/lib/logicmin.js"></script>
@@ -2992,11 +2992,20 @@
 
   var toastTimer = null;
   function toast(msg, ms) {
+    var text = msg == null ? '' : String(msg).trim();
+    if (!text) return;
     var t = $('toast');
-    t.textContent = msg;
-    t.style.display = 'block';
+    t.textContent = text;
+    t.hidden = false;
+    t.classList.remove('show');
+    void t.offsetWidth;
+    t.classList.add('show');
     clearTimeout(toastTimer);
-    toastTimer = setTimeout(function () { t.style.display = 'none'; }, ms || 2200);
+    toastTimer = setTimeout(function () {
+      t.classList.remove('show');
+      t.hidden = true;
+      t.textContent = '';
+    }, ms || 2200);
   }
 
   // ── Lit state: the current state of a step-through or of Reach a state ──

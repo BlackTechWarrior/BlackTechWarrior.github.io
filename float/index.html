@@ -1786,16 +1786,27 @@ function formatMantissa(mant, fmt, subnormal) {
 // ── Toast ─────────────────────────────────────────────────────
 let toastTimer = null;
 function showToast(msg) {
+  const text = msg == null ? '' : String(msg).trim();
+  if (!text) return;
   let el = document.querySelector('.toast');
   if (!el) {
     el = document.createElement('div');
     el.className = 'toast';
+    el.setAttribute('role', 'status');
+    el.setAttribute('aria-live', 'polite');
     document.body.appendChild(el);
   }
-  el.textContent = msg;
-  el.style.display = '';
+  el.textContent = text;
+  el.hidden = false;
+  el.classList.remove('show');
+  void el.offsetWidth;
+  el.classList.add('show');
   clearTimeout(toastTimer);
-  toastTimer = setTimeout(() => { el.style.display = 'none'; }, 1600);
+  toastTimer = setTimeout(() => {
+    el.classList.remove('show');
+    el.hidden = true;
+    el.textContent = '';
+  }, 1600);
 }
 
 // ── Exponent rounds ──────────────────────────────────────────

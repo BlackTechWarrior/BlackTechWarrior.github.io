@@ -627,7 +627,7 @@
 </footer>
 </div>
 
-  <div id="toast" class="toast" style="display: none;"></div>
+  <div id="toast" class="toast" role="status" aria-live="polite" hidden></div>
 
 <script src="/lib/dock.js"></script>
 <script src="/lib/circuit.js"></script>
@@ -826,10 +826,21 @@ function hideError() {
   errorBox.style.display = 'none';
 }
 
+let toastTimer = null;
 function showToast(msg) {
-  toast.textContent = msg;
-  toast.style.display = 'block';
-  setTimeout(() => { toast.style.display = 'none'; }, 1800);
+  const text = msg == null ? '' : String(msg).trim();
+  if (!text) return;
+  toast.textContent = text;
+  toast.hidden = false;
+  toast.classList.remove('show');
+  void toast.offsetWidth;
+  toast.classList.add('show');
+  clearTimeout(toastTimer);
+  toastTimer = setTimeout(() => {
+    toast.classList.remove('show');
+    toast.hidden = true;
+    toast.textContent = '';
+  }, 1800);
 }
 
 function copyText(text, label) {
